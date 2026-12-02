@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**2 December 2026.** The private desk keeps one errand across restarts. The practice household can book a free visit, hold a revised bill for approval and verify a refund against a matching posted credit. All 228 automated checks passed on the audited build. The open questions are whether a live planner helps on unfamiliar wording and whether people can hand off an errand with less effort. [Project audit and reproduced results](docs/project-audit.md) · [Run the desk](docs/build.md#run-the-local-build)
+**2 December 2026.** The private desk keeps one errand across restarts. The practice household can book a free visit, hold a revised bill for approval and verify a refund against a matching posted credit. After the 228-test audit, the desk added a live public-deadline comparison, a Cyberwave equipment check, and a read-only preview of free visit times. Independent planner and participant results are still open. [Audited baseline](docs/project-audit.md) · [Source checks](docs/demo.md#compare-the-public-deadline)
 
 ## Build order
 
@@ -21,7 +21,7 @@ Use a new revision for fixes and keep the original scores. If the evaluation rev
 
 | Priority | Next change | Acceptance check |
 | --- | --- | --- |
-| 1 · Show times before booking | Fulfil the existing “see the times first” request. A person may grant offer and calendar reads while declining a reservation. | The brief shows the eligible free 3 pm slot, source and check time. It explains any missing read permission. Native records show zero reservation or calendar write attempts, and the brief reveals no meeting title. [Existing rehearsal case](fixtures/planner-rehearsal.json) · [Visit controller](src/visit.mjs) |
+| Done · Show times before booking | A person may grant offer and calendar reads while declining a reservation. | The rehearsal brief shows the eligible free 3 pm slot, provider and check time. Native records show zero reservation or calendar write attempts, and the brief reveals no meeting title. [Rehearsal case](fixtures/planner-rehearsal.json) · [Visit controller](src/visit.mjs) |
 | 2 · Carry a new refund or bill from intake to proof | Start with a synthetic refund on a newly saved errand, then repeat for one synthetic invoice. Let the person confirm the subject, evidence and permissions on that errand. | From a cold desk, the saved ID persists through restart, consent and readback. A wrong-order credit leaves the refund open. An above-cap revision requires exact approval and only its matching settlement closes it. The seeded household receives zero effects. [Delegation contract](docs/architecture.md#what-counts-as-done) |
 | 3 · Keep the measured paths reproducible | Add a clean-checkout CI run for the supported Node floor and the audit runtime. Capture a browser replay of the first-use and warm bill paths as those screens change. | The offline suite and paired rehearsals run without credentials. The keyboard and narrow-screen replay shows the chosen Friday date, the bill terms and focus after a decision. Keep the independent live comparison separately identified. [Build commands and prior browser checks](docs/build.md#run-the-local-build) |
 

@@ -1,6 +1,7 @@
 import { grantActiveAt, grantStateAt, orderChecks, reviewNeeded } from '../shared/brief-order.mjs';
 import { evidenceInstant } from '../shared/evidence-time.mjs';
 import { action, addText, fact, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
+import { bindSourceChecks } from './source-checks.mjs';
 
 const element = id => document.getElementById(id);
 const intake = element('intake');
@@ -15,6 +16,7 @@ const statusMessage = element('intake-status');
 const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
+const openSourceChecks = bindSourceChecks(request);
 const format = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
 });
@@ -857,6 +859,7 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
     const newErrand = intake.closest('section');
     const work = errands.closest('section');
     if (work.previousElementSibling === newErrand) newErrand.before(work);
+    openSourceChecks();
   }
   records = items;
   showErrands();

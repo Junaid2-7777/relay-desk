@@ -27,6 +27,12 @@ Use `npm run reset` to start the three-errand practice household on 23 November 
 
 Run `npm run check:n8n` to check the optional planner setup offline. When you are ready to try model-backed intake, import the workflow into n8n and attach your OpenAI credential there. [Connect the practice planner](docs/n8n.md)
 
+### Follow evidence beyond the household
+
+In the practice desk, open **Source checks** and choose **Compare notices**. Relay shows where the Ministry moved an NMMSS district verification deadline from **30 November to 15 December 2026**, with the exact passages, source links and check times. A separate **Check equipment connection** reads the practice visit twin's latest connection event. The appointment still needs provider and calendar confirmation. [Olostep live evidence](docs/olostep.md) · [Cyberwave setup](docs/cyberwave.md)
+
+Use `npm run demo:sources -- --reset` to load optional provider credentials from the ignored `.env`. The default `npm run reset` runs both source checks as labeled offline replays. [Source check walkthrough](docs/demo.md#compare-the-public-deadline)
+
 Run `npm run evaluate` for automated checks, or `npm run compare:planners` to replay twelve synthetic scenarios against fixed rules and authored planner responses. The comparison reports each interpretation and provider outcome. [Build and verification commands](docs/build.md#run-the-local-build)
 
 Run `npm run compare:morning` to compare scripted manual follow-up with fixed rules for the cold and warm practice mornings. [Scripted morning baseline](docs/evaluation.md#scripted-morning-baseline)

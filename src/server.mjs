@@ -5,8 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { zonedInstant } from '../shared/evidence-time.mjs';
 import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
+import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
 import { DeskError, openDesk } from './desk.mjs';
 import { createN8nPlannerFromEnv } from './n8n-planner.mjs';
+import { createPublicNoticeReader } from './olostep.mjs';
 import { openOutboxFixture } from './outbox-fixture.mjs';
 import { checkReceipt, ReceiptPlanError } from './receipt.mjs';
 import { openReceiptFixture } from './receipt-fixture.mjs';
@@ -23,6 +25,7 @@ const assets = new Map([
   ['/shared/evidence-time.mjs', ['../shared/evidence-time.mjs', 'text/javascript']],
   ['/shared/grant-time.mjs', ['../shared/grant-time.mjs', 'text/javascript']],
   ['/household.mjs', ['../public/household.mjs', 'text/javascript']],
+  ['/source-checks.mjs', ['../public/source-checks.mjs', 'text/javascript']],
   ['/wordmark.svg', ['../docs/brand/wordmark.svg', 'image/svg+xml']],
   ['/mark.svg', ['../docs/brand/mark.svg', 'image/svg+xml']]
 ]);
@@ -65,7 +68,8 @@ async function jsonBody(request) {
 }
 
 export function createDeskServer({
-  dataDir, clock, fixtureMode = false, householdMode = false, reset = false, warm = true, planner
+  dataDir, clock, fixtureMode = false, householdMode = false, reset = false, warm = true, planner,
+  notices, siteReadiness
 } = {}) {
   if (planner && !householdMode) throw new TypeError('Use planner proposals in the practice household.');
   if (householdMode) fixtureMode = true;
@@ -84,6 +88,20 @@ export function createDeskServer({
     outbox: { fixture: openOutboxFixture({ dataDir, clock }) }
   } : undefined;
   const desk = openDesk({ dataDir, clock, refundFixture, household, planner });
+  const pendingSources = new Map();
+  if (household) {
+    notices ??= createPublicNoticeReader({ apiKey: '', clock });
+    siteReadiness ??= createCyberwaveReaderFromEnv({});
+  }
+  function sourceSession(request) {
+    if (!request.headers['x-relay-desk']) throw new DeskError('Open the practice desk before checking sources.', 409);
+  }
+  async function checkSource(key, read) {
+    if (pendingSources.has(key)) return pendingSources.get(key);
+    const pending = read().finally(() => pendingSources.delete(key));
+    pendingSources.set(key, pending);
+    return pending;
+  }
   async function checkedBody(request) {
     const body = await jsonBody(request);
     desk.checkDeskContext();
@@ -104,6 +122,34 @@ export function createDeskServer({
       }
       if (method === 'GET' && pathname === '/api/desk') return send(response, 200, desk.readWithContext(desk.brief));
       if (method === 'GET' && pathname === '/api/inspect') return send(response, 200, desk.readWithContext(desk.inspect));
+      if (household && pathname === '/api/practice/sources' && method === 'GET') {
+        sourceSession(request);
+        return send(response, 200, {
+          notices: { mode: notices.mode, sources: notices.sources },
+          siteReadiness: { mode: siteReadiness.mode }
+        });
+      }
+      if (household && pathname === '/api/practice/public-notice' && method === 'POST') {
+        sourceSession(request);
+        const body = await checkedBody(request);
+        if (Object.keys(body).length !== 1 || !notices.sources.some(source => source.id === body.sourceId)) {
+          throw new DeskError('Choose one of the registered Ministry notices.', 400);
+        }
+        const result = await checkSource(body.sourceId, () => notices.check(body.sourceId));
+        desk.checkDeskContext();
+        return send(response, 200, result);
+      }
+      if (household && pathname === '/api/errands/demo-visit/equipment-connection' && method === 'POST') {
+        sourceSession(request);
+        const body = await checkedBody(request);
+        if (Object.keys(body).length) throw new DeskError('Only the practice equipment can be checked.');
+        const visit = () => desk.readWithContext(() => desk.brief().errands.find(errand => errand.id === 'demo-visit'));
+        const record = visit();
+        if (!record || record.status === 'stopped') throw new DeskError('Resume the practice visit before checking the site.', 409);
+        const result = await checkSource('equipment-connection', () => siteReadiness.check());
+        if (visit()?.status === 'stopped') throw new DeskError('The practice visit was stopped during the check.', 409);
+        return send(response, 200, result);
+      }
       if (method === 'GET' && pathname === '/api/fixture/refund' && refundFixture) {
         return send(response, 200, desk.readWithContext(refundFixture.inspect));
       }
@@ -202,18 +248,20 @@ async function startCli(args) {
   if (args.includes('--help') || args.includes('-h')) {
     console.log('Use npm start for the private desk, npm run demo to reopen practice, or npm run reset to start a fresh practice household.');
     console.log('Add -- --cold to reset with no grants. Choose --recorded or --n8n for an alternate practice planner.');
+    console.log('Use npm run demo:sources to load the optional source settings from .env.');
     return;
   }
-  const known = ['--fixture', '--reset', '--cold', '--recorded', '--n8n'];
+  const known = ['--fixture', '--reset', '--cold', '--recorded', '--n8n', '--sources'];
   if (args.some(arg => !known.includes(arg))) throw new Error('Unknown desk option. Use npm start -- --help to see the available modes.');
   const fixtureMode = args.includes('--fixture');
   const reset = args.includes('--reset');
   const cold = args.includes('--cold');
   const recorded = args.includes('--recorded');
   const n8n = args.includes('--n8n');
+  const sources = args.includes('--sources');
   if (cold && (!reset || !fixtureMode)) throw new Error('Use npm run reset -- --cold to start a practice household with no grants.');
   if (reset && !fixtureMode) throw new Error('Use npm run reset to reset the practice household.');
-  if ((recorded || n8n) && !fixtureMode) throw new Error('Use --recorded or --n8n with the practice household.');
+  if ((recorded || n8n || sources) && !fixtureMode) throw new Error('Use --recorded, --n8n or --sources with the practice household.');
   if (recorded && n8n) throw new Error('Choose one practice planner mode.');
   const portValue = process.env.RELAY_PORT ?? '4173';
   if (!/^\d+$/u.test(portValue) || Number(portValue) > 65535) throw new Error('Set RELAY_PORT to a whole number from 0 to 65535.');
@@ -233,7 +281,11 @@ async function startCli(args) {
     planner = createN8nPlannerFromEnv();
   }
   const server = createDeskServer({
-    dataDir, clock, fixtureMode, householdMode: fixtureMode, reset, warm: !cold, planner
+    dataDir, clock, fixtureMode, householdMode: fixtureMode, reset, warm: !cold, planner,
+    ...(sources && {
+      notices: createPublicNoticeReader(),
+      siteReadiness: createCyberwaveReaderFromEnv()
+    })
   });
   server.listen(Number(portValue), '127.0.0.1', () => {
     console.log(`Relay Desk is open at http://127.0.0.1:${server.address().port}`);

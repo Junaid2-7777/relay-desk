@@ -9,6 +9,14 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 - **0:46–1:04.** The shop promise and a same-value credit for another return leave the refund open. The fixture operator publishes the ₹1,249 credit for `return-demo-1249`.
 - **1:04–1:13.** The next check verifies the refund. Open **Refund evidence and access** to read **Posted credit demo-posted-refund** alongside the verified status. The bill still awaits a decision.
 
+## Compare the public deadline
+
+The 28-second recording shows a live comparison from the running desk. First open **Source checks**, then compare the notices. Both publisher links, the dates checked and the original verification rows are visible in the result. [Live Olostep recording](media/relay-desk-olostep.mp4)
+
+Open the practice desk with `npm run demo:sources -- --reset`. With an Olostep key configured, the desk reads both registered Ministry notices and shows the district deadline change from 30 November to 15 December 2026. Open either source to check the date independently. A student still needs the district's own verification receipt to know what happened to an application. [Olostep configuration and live evidence](olostep.md)
+
+Choose **Check equipment connection** to see the most recent event for the practice equipment twin. The labeled replay shows a disconnect. Point out separately what the broadband provider confirmed and what the calendar recorded. A fresh connection event can help someone prepare for the visit. [Cyberwave configuration and replay](cyberwave.md)
+
 ## Live walkthrough plan
 
 **Demonstration plan · 2 minutes 20 seconds.** Open with one person typing one errand into an empty desk. Then switch to the practice household and show what the desk can do with scoped permission. Keep the simulated clock and planner mode visible in the recording. Every message, account, amount and appointment in the practice household is synthetic. [Run the local build](build.md#run-the-local-build)

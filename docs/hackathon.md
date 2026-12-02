@@ -26,3 +26,10 @@ The submission window is **4–6 December 2026**, closing at **23:59 IST on 6 De
 - [ ] Submit the repository and video from the participant dashboard and reopen the saved entry. A deployed link and pitch deck are optional. [Edition rules and submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules) · [Participant dashboard](https://hackathon.homingo.co.in/me)
 
 The independent planner comparison and participant observations are project evidence goals. At submission, include the results available, label any prerecorded planner trace at playback and identify any pending trials or sessions. [Evidence roadmap](../roadmap.md#build-order)
+
+## Sponsor entries
+
+- [x] Record the working comparison with **Live via Olostep** visible and both passages behind the deadline change. [Live recording](demo.md#compare-the-public-deadline)
+- [ ] Publish a LinkedIn or X post tagging Olostep. The sponsor selects winners from those posts. [Live results and reproduction](olostep.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#olostep)
+- [x] Verify an authenticated Cyberwave read on the hosted practice twin. The provider returned empty history and the desk displayed an unknown connection state. [Hosted observation](cyberwave.md#hosted-observation)
+- [ ] Record a matching live connection event if the provider persists one. The labeled replay demonstrates the disconnect path. Include the Cyberwave integration when submitting through the participant dashboard. [Cyberwave setup](cyberwave.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#cyberwave)
