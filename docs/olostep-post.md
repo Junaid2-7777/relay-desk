@@ -7,20 +7,20 @@ Choose one version. On LinkedIn, select the company from the mention picker. On 
 ```text
 I built Relay Desk for Homingo Hack Days to keep track of the errands that are still open when the call ends.
 
-I tried it on an Indian Ministry scholarship notice. Olostep Scrapes retrieved two published editions. The newer one moved the district verification deadline from 30 November to 15 December 2026. Relay shows both source passages, then lets you save the new deadline with a date of your own to check again.
+I tried it on two editions of an Indian Ministry scholarship notice. Olostep Scrapes retrieved both. The newer edition moved the institute deadline to 30 November and the district deadline to 15 December 2026. Relay shows the office and exact passage for each date, then lets you choose when to check your own case.
 
-I used a synthetic application to test the part that matters next. A receipt for another application left the errand open. The matching district receipt completed the same saved errand. The clip shows the live Olostep read and the practice receipt.
+The 33-second clip opens with an earlier live district check, then replays the archived notices for both offices. It follows a synthetic application through two receipts. A receipt for another application left it open. The matching district receipt verified the original saved errand.
 
 @Olostep
 
-https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4
+https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4
 https://github.com/Junaid2-7777/relay-desk
 ```
 
 ## X draft
 
 ```text
-A scholarship deadline moved from 30 Nov to 15 Dec. Relay Desk found the date with @olostep, saved the source passage and kept the case open until a matching district receipt arrived in our simulation. Built for Homingo Hack Days.
+@olostep helped Relay Desk read a scholarship deadline change. The clip opens with the live district read, then replays both offices' deadlines and follows a synthetic case to its matching receipt. Built for Homingo Hack Days.
 
-https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4
+https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4
 ```

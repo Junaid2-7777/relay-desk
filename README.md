@@ -35,7 +35,9 @@ The published planner matched 9 of 12 and 10 of 12 initial interpretations in tw
 
 ### From a public deadline to your own follow-up
 
-Run `npm run reset -- --cold`, open **Source checks** and choose **Compare notices**. Relay shows where the Ministry moved an NMMSS district verification deadline from **30 November to 15 December 2026**. Save a synthetic application and your chosen next check. The same errand can track the practice district's matching receipt after you grant access. [Walk through the case](docs/demo.md#compare-the-public-deadline) · [Watch the live Olostep demo](docs/media/relay-desk-olostep.mp4)
+Run `npm run reset -- --cold`, open **Source checks** and choose **Compare notices**. The Ministry moved institute verification from **15 to 30 November** and district verification from **30 November to 15 December 2026**. Relay shows the exact passage for each office. Save a synthetic application and your own next check, then confirm what happened using the practice district's matching receipt. [Walk through the case](docs/demo.md#compare-the-public-deadline) · [Watch the 33-second Olostep demo](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4)
+
+The clip opens with an earlier live Olostep district comparison. The next scenes replay both archived notices and show a synthetic application staying open after the wrong receipt and completing on the matching district receipt. A separate live run retrieved all four dates. [Live observations](docs/olostep.md#live-observations)
 
 Use `npm run demo:sources -- --reset` to load credentials from the ignored `.env`. The ordinary reset includes labeled offline replays. **Check equipment connection** reads the designated practice twin. The visit still needs provider and calendar confirmation. [Olostep live evidence](docs/olostep.md) · [Cyberwave setup](docs/cyberwave.md)
 
