@@ -6,6 +6,7 @@ import { kolkataDay, zonedInstant } from '../shared/evidence-time.mjs';
 import { maximumPrivateBackupBytes } from '../shared/private-backup.mjs';
 import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
+import { createCompanyLookup } from './crustdata.mjs';
 import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
 import { DeskError, openDesk } from './desk.mjs';
 import { openEquipmentEvidence } from './equipment-evidence.mjs';
@@ -82,7 +83,7 @@ async function jsonBody(request, maximumBytes = 65536) {
 
 export function createDeskServer({
   dataDir, clock, fixtureMode = false, householdMode = false, reset = false, warm = true, planner,
-  notices, siteReadiness
+  notices, siteReadiness, companyLookup
 } = {}) {
   if (planner && !householdMode) throw new TypeError('Use planner proposals in the practice household.');
   if (householdMode) fixtureMode = true;
@@ -107,6 +108,7 @@ export function createDeskServer({
   if (household) {
     notices ??= createPublicNoticeReader({ apiKey: '', clock });
     siteReadiness ??= createCyberwaveReaderFromEnv({});
+    companyLookup ??= createCompanyLookup({ apiKey: '', clock });
   }
   const equipmentScope = siteReadiness && JSON.stringify([siteReadiness.mode, siteReadiness.cacheScope ?? null]);
   function sourceSession(request) {
@@ -166,8 +168,19 @@ export function createDeskServer({
           notices: { mode: notices.mode, sources: notices.sources,
             checks: desk.readWithContext(() => noticeEvidence.latest(desk.deskContext(), notices.mode)) },
           siteReadiness: { mode: siteReadiness.mode,
-            ...desk.readWithContext(() => equipmentEvidence.current(desk.deskContext(), equipmentScope)) }
+            ...desk.readWithContext(() => equipmentEvidence.current(desk.deskContext(), equipmentScope)) },
+          companyLookup: { mode: companyLookup.mode, options: companyLookup.options }
         });
+      }
+      if (household && pathname === '/api/practice/company-lookup' && method === 'POST') {
+        sourceSession(request);
+        const body = await checkedBody(request, 1024);
+        if (Object.keys(body).length !== 1 || !companyLookup.options.some(option => option.id === body.optionId)) {
+          throw new DeskError('Choose one of the listed practice companies.', 400);
+        }
+        const context = desk.deskContext();
+        const result = await checkSource(`company-lookup:${context}:${body.optionId}`, () => companyLookup.check(body.optionId));
+        return send(response, 200, desk.readWithContext(() => result));
       }
       if (household && pathname === '/api/practice/public-notice' && method === 'POST') {
         sourceSession(request);
@@ -380,7 +393,8 @@ async function startCli(args) {
     dataDir, clock, fixtureMode, householdMode: fixtureMode, reset, warm: !cold, planner,
     ...(sources && {
       notices: createPublicNoticeReader(),
-      siteReadiness: createCyberwaveReaderFromEnv()
+      siteReadiness: createCyberwaveReaderFromEnv(),
+      companyLookup: createCompanyLookup()
     })
   });
   server.listen(Number(portValue), '127.0.0.1', () => {
