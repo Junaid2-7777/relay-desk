@@ -231,6 +231,8 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 .updates ol { margin: 0; padding-inline-start: 1.25rem; }
 .updates li + li, .updates form { border-block-start: 1px solid var(--line); padding-block-start: .75rem; }
 .updates time { font-size: .9375rem; }
+.update-date-feedback:empty { display: none; }
+.update-date-feedback:not(:empty) { font-weight: 700; }
 .updates button { margin-block: .75rem; }
 .updates p:empty { padding: 0; }
 .edit, .draft { margin-block-start: 1rem; padding-block-start: 1rem; border-top: 1px solid var(--line); }

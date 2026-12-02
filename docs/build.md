@@ -50,7 +50,7 @@ The returning private desk opens on **Your errands**. Open checks appear in chec
 
 In the private desk, **Draft a follow-up** opens an editable message that you can copy. Choose **Save draft** to keep the exact wording on this computer, then open **Draft a follow-up** again after a restart. If another tab saved a newer draft, compare both versions. **Use saved draft** loads the other version. **Keep my edits** keeps your own wording available for a separate **Save draft** action.
 
-After a check, open **Your follow-up updates** below the original note. For example, record that the shop promised to check again on Tuesday. The dated entry stays on this computer alongside the original note, and the refund stays open. You can read earlier updates after stopping tracking and add another when you resume.
+After a check, open **Your follow-up updates** and describe what you found. If the errand still needs another look, choose **Next check** before saving. The update and its chosen date are saved together, and the errand stays open. Leave the date blank to keep its current value. You can read earlier updates after stopping tracking and add another when you resume.
 
 Use **Mark resolved** after seeing the outcome yourself. Include a dated account if it helps. The card shows **Resolved by you** and retains the report when you reopen the errand. Choose **Download private errands** for a plain-text JSON copy of every private errand, including entries hidden by a filter. [Download format](private-export.md) · [Private desk browser tests](verification.md#replay-the-browser-checks)
 

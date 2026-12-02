@@ -63,7 +63,8 @@ export function bindPrivateWorkspace(errands) {
     reveal(card) {
       if (enabled && card?.hidden) reset();
     },
-    focusResults() {
+    focusResults(message) {
+      if (message) results.textContent = [message, results.textContent].filter(Boolean).join(' ');
       (results.textContent ? results : get('errands-heading')).focus();
     }
   };

@@ -267,7 +267,7 @@ function renderPrivateResolution(panel, record, cardControls, replaceCard) {
 function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
   const { id, status } = record;
   const path = `/api/errands/${id}/updates`;
-  const state = localUpdates.get(id) ?? { open: false, text: '', requestId: null };
+  const state = localUpdates.get(id) ?? { open: false, text: '', nextCheckDate: '', requestId: null };
   localUpdates.set(id, state);
 
   const details = document.createElement('details');
@@ -279,22 +279,27 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
   details.append(history);
   const message = addText(details, 'p', '');
   message.setAttribute('role', 'status');
+  const dateFeedback = addText(details, 'p', state.dateFeedback ?? '');
+  dateFeedback.className = 'update-date-feedback';
+  dateFeedback.setAttribute('role', 'status');
+  dateFeedback.tabIndex = -1;
   const failure = addText(details, 'p', '');
   failure.setAttribute('role', 'alert');
   const retry = action(details, 'Retry loading updates', () => load({ fromRetry: true }));
   retry.hidden = true;
 
-  let form, input, save;
+  let form, input, nextCheck, save;
   let updates = [];
   let loadVersion = 0;
   let saving = false;
 
   function showHistory() {
-    history.replaceChildren(...updates.map(({ text, recordedAt }) => {
+    history.replaceChildren(...updates.map(({ text, recordedAt, nextCheckDate }) => {
       const entry = document.createElement('li');
       const at = evidenceInstant(recordedAt);
       if (Number.isFinite(at)) addText(entry, 'time', `${updateTimeFormat.format(at)} IST`).dateTime = recordedAt;
       addText(entry, 'p', text);
+      if (nextCheckDate) addText(entry, 'p', `Check date chosen with this update: ${dateLabel(nextCheckDate)}`);
       return entry;
     }));
     history.hidden = updates.length === 0;
@@ -307,10 +312,13 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
     updates = [];
     showHistory();
     state.text = '';
+    state.nextCheckDate = '';
+    dateFeedback.textContent = state.dateFeedback = '';
     state.requestId = null;
     if (form) {
       form.hidden = true;
       input.value = '';
+      nextCheck.value = '';
     }
   }
 
@@ -357,35 +365,65 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
     input.value = state.text;
     addText(form, 'label', 'New update').htmlFor = input.id;
     form.append(input);
+    nextCheck = document.createElement('input');
+    nextCheck.type = 'date';
+    nextCheck.id = `update-date-${id}`;
+    nextCheck.value = state.nextCheckDate;
+    nextCheck.setAttribute('aria-describedby', `update-date-hint-${id}`);
+    const nextCheckLabel = addText(form, 'label', 'Next check');
+    nextCheckLabel.htmlFor = nextCheck.id;
+    addText(nextCheckLabel, 'span', 'Optional').className = 'optional';
+    form.append(nextCheck);
+    const dateHint = addText(form, 'p', record.checkDate
+      ? `Your saved date is ${dateLabel(record.checkDate)}. Leave blank to keep it.`
+      : 'Choose a date if you want this errand to appear as due when you return.');
+    dateHint.id = nextCheck.getAttribute('aria-describedby');
+    dateHint.className = 'hint';
     save = addText(form, 'button', 'Save update');
     save.type = 'submit';
     details.append(form);
 
-    input.addEventListener('input', () => {
-      if (state.text !== input.value) state.requestId = null;
-      state.text = input.value;
-      input.removeAttribute('aria-invalid');
+    form.addEventListener('input', ({ target }) => {
+      const key = target === input ? 'text' : 'nextCheckDate';
+      if (state[key] !== target.value) state.requestId = null;
+      state[key] = target.value;
+      target.removeAttribute('aria-invalid');
       failure.textContent = '';
     });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (saving || form.hidden) return;
-      if (!validate([[input, 'Enter an update.']], failure)) return;
+      if (!validate([[input, 'Enter an update.'], [nextCheck, 'Choose a valid check date.']], failure)) return;
       state.requestId ??= crypto.randomUUID();
       const locked = cardControls.filter(control => !control.disabled);
       locked.forEach(control => { control.disabled = true; });
       saving = true;
       save.disabled = true;
       input.readOnly = true;
+      nextCheck.readOnly = true;
       message.textContent = 'Saving update…';
+      dateFeedback.textContent = state.dateFeedback = '';
       failure.textContent = '';
       let nextFocus = save;
       try {
-        const added = await request(path, { method: 'POST', body: { requestId: state.requestId, text: state.text } });
-        if (!updates.some(update => update.id === added.id)) updates.push(added);
-        showHistory();
+        const body = { requestId: state.requestId, text: state.text };
+        if (state.nextCheckDate) Object.assign(body, { nextCheckDate: state.nextCheckDate, revision: record.revision });
+        const added = await request(path, { method: 'POST', body });
         state.requestId = null;
         input.value = state.text = '';
+        nextCheck.value = state.nextCheckDate = '';
+        if (added.errand) {
+          const current = records.find(item => item.id === id);
+          const saved = current?.revision > added.errand.revision ? current : added.errand;
+          const feedback = saved.checkDate === added.nextCheckDate
+            ? `Update saved. Next check ${dateLabel(added.nextCheckDate)}.`
+            : 'Update saved. A later change to the check date is shown on the card.';
+          state.dateFeedback = feedback;
+          replaceCard(saved, false, feedback);
+          return;
+        }
+        if (!updates.some(update => update.id === added.id)) updates.push(added);
+        showHistory();
         message.textContent = 'Update saved on this computer.';
         nextFocus = input;
         if (details.open) await load({ saved: true });
@@ -396,7 +434,13 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
           try {
             const { errands } = await request('/api/desk');
             const current = errands.find(item => item.id === id);
-            if (current && current.status !== status && details.isConnected) replaceCard(current);
+            if (current && details.isConnected) {
+              if (current.status !== status) replaceCard(current);
+              else if (error.code === 'update-date-conflict' && current.revision !== record.revision) {
+                state.dateFeedback = 'This errand changed in another tab. Review the saved date below, then save your update.';
+                replaceCard(current, false, state.dateFeedback);
+              }
+            }
           } catch (refreshError) {
             if (refreshError.code === 'desk-context-changed') showError(refreshError);
           }
@@ -406,6 +450,7 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
         saving = false;
         save.disabled = false;
         input.readOnly = false;
+        nextCheck.readOnly = false;
         locked.forEach(control => { control.disabled = false; });
         if (details.open && document.activeElement === save) nextFocus.focus();
         else if (details.open) restoreFocus(nextFocus);
@@ -649,7 +694,7 @@ function renderErrand(record, accessState) {
     savedNote.querySelector('summary').textContent = 'Follow-up you saved';
     showPublicNotice(savedNote, record.publicNotice);
   }
-  const replaceCard = (result, showEvidence = false) => {
+  const replaceCard = (result, showEvidence = false, updateFeedback = '') => {
     openEdits.delete(`setup-${id}`);
     updateCheckpointButton();
     const current = records.find(item => item.id === id);
@@ -660,7 +705,11 @@ function renderErrand(record, accessState) {
     showErrands(id);
     const updated = element(card.id);
     if (privateDesk && updated?.hidden) {
-      privateWorkspace.focusResults();
+      privateWorkspace.focusResults(updateFeedback);
+      return;
+    }
+    if (updateFeedback) {
+      updated.querySelector('.update-date-feedback')?.focus();
       return;
     }
     if (showEvidence) {

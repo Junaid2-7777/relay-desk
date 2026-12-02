@@ -109,7 +109,7 @@ test('save a private refund by keyboard and find the original Friday check after
   clock.now = '2026-11-27T09:00:00+05:30';
   await page.reload();
   await card.getByText('Check today', { exact: true }).waitFor();
-  await card.getByText(/Fri.*27 Nov.*2026/).waitFor();
+  await card.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
   const source = card.locator('summary').filter({ hasText: 'From your note' });
   const preview = source.getByText(note, { exact: true });
   await preview.waitFor();
@@ -132,7 +132,9 @@ test('recognize two saved refund notes and show due errands by keyboard', { time
   for (const [note, checkDate] of [[lampNote, '2026-11-27'], [kettleNote, '2026-11-28']]) {
     await page.getByLabel('Your errand', { exact: true }).fill(note);
     await page.getByRole('button', { name: 'Review errand' }).click();
-    assert.equal(await page.getByLabel('What you want to happen').inputValue(), 'Check for my refund');
+    const reviewedGoal = page.getByLabel('What you want to happen');
+    await reviewedGoal.waitFor();
+    assert.equal(await reviewedGoal.inputValue(), 'Check for my refund');
     assert.equal(await page.getByLabel('Your check date').inputValue(), checkDate);
     await page.getByRole('button', { name: 'Save errand' }).click();
     await page.locator('.receipt-note-preview', { hasText: note }).waitFor();
@@ -216,6 +218,69 @@ test('find private errands at 320 pixels and update the due list without interru
   await filter.selectOption('all');
   await second.waitFor();
   assert.equal(await backdate.inputValue(), '2026-11-22');
+});
+
+test('record a pending check and move its date without resolving the errand', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-update-next-check', width: 320 });
+  const goal = 'Check the lamp refund';
+  const card = await savePrivateErrand(page, {
+    note: 'Blue River promised to refund the lamp.', goal, checkDate: '2026-11-23'
+  });
+  const due = page.getByRole('button', { name: 'Show due errands' });
+  await tabTo(page, due);
+  await page.keyboard.press('Enter');
+  const history = card.locator('details.updates');
+  await history.getByText('Your follow-up updates', { exact: true }).click();
+  const update = 'I checked my bank account. The refund has not arrived.';
+  await history.getByLabel('New update').fill(update);
+  await history.getByLabel('Next check').fill('2026-11-27');
+  await history.getByRole('button', { name: 'Save update' }).press('Enter');
+  await card.waitFor({ state: 'hidden' });
+  const result = page.getByText(/Update saved\. Next check Fri.*Showing 0 of 1 errand/);
+  await result.waitFor();
+  assert.equal(await result.evaluate(message => message === document.activeElement), true);
+  await page.reload();
+  await card.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
+  await history.getByText('Your follow-up updates', { exact: true }).click();
+  await history.getByText(update, { exact: true }).waitFor();
+  await history.getByText(/Check date chosen with this update: Fri.*27 Nov.*2026/).waitFor();
+  const inspection = await readLocal(page, origin, '/api/inspect');
+  assert.equal(inspection.errands[0].status, 'open');
+  assert.deepEqual(inspection.grants, []);
+  assert.deepEqual(inspection.effects, []);
+});
+
+test('keep a private check draft when another tab changes the saved date', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-update-date-conflict', width: 640 });
+  const card = await savePrivateErrand(page, {
+    note: 'The library will reply about my hold.', goal: 'Check the library hold', checkDate: '2026-11-25'
+  });
+  const history = card.locator('details.updates');
+  await history.getByText('Your follow-up updates', { exact: true }).click();
+  const text = history.getByLabel('New update');
+  const date = history.getByLabel('Next check');
+  await text.fill('The library is still looking.');
+  await date.fill('2026-11-28');
+  const { deskContext, errands: [record] } = await readLocal(page, origin, '/api/desk');
+  const competing = await page.request.put(`${origin}/api/errands/${record.id}`, {
+    headers: { 'X-Relay-Desk': deskContext },
+    data: { goal: record.goal, checkDate: '2026-11-27', revision: record.revision }
+  });
+  assert.equal(competing.status(), 200);
+
+  await history.getByRole('button', { name: 'Save update' }).click();
+  const conflict = history.getByText('This errand changed in another tab. Review the saved date below, then save your update.');
+  await conflict.waitFor();
+  assert.equal(await conflict.evaluate(message => message === document.activeElement), true);
+  await history.getByText(/Your saved date is Fri.*27 Nov.*2026/).waitFor();
+  assert.equal(await text.inputValue(), 'The library is still looking.');
+  assert.equal(await date.inputValue(), '2026-11-28');
+  await history.getByText('No follow-up updates yet.', { exact: true }).waitFor();
+  await history.getByRole('button', { name: 'Save update' }).click();
+  await history.getByText(/Update saved\. Next check Sat.*28 Nov.*2026/).waitFor();
+  await history.getByText('The library is still looking.', { exact: true }).waitFor();
+  const saved = await readLocal(page, origin, '/api/desk');
+  assert.equal(saved.errands[0].checkDate, '2026-11-28');
 });
 
 test('resolve an errand, download the full private desk and reopen the errand', { timeout: 60_000 }, async t => {
@@ -303,7 +368,7 @@ test('preview a downloaded backup and restore it into an empty private desk at 3
   assert.equal(await page.locator('#restore-existing').textContent(), '1');
   assert.equal(await apply.count(), 0);
   await page.reload();
-  await newCard.getByText(/Fri.*27 Nov.*2026/).waitFor();
+  await newCard.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
   const inspection = await readLocal(page, origin, '/api/inspect');
   assert.equal(inspection.errands.length, 1);
   assert.deepEqual(inspection.grants, []);
