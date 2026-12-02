@@ -704,7 +704,7 @@ test('source setup and stale scholarship evidence can recover without losing a d
   const { deskContext } = await readLocal(page, origin, '/api/desk');
   unavailable = true;
   const otherTab = await page.request.post(`${origin}/api/practice/public-notice`, {
-    data: { sourceId: newer.id }, headers: { 'X-Relay-Desk': deskContext }
+    data: { sourceId: newer.id, mode: 'olostep' }, headers: { 'X-Relay-Desk': deskContext }
   });
   assert.equal(otherTab.status(), 504);
   const save = page.getByRole('button', { name: 'Save scholarship follow-up' });
@@ -726,6 +726,29 @@ test('source setup and stale scholarship evidence can recover without losing a d
   assert.equal(followup.publicNotice.sourceId, newer.id);
   assert.equal(followup.checkDate, '2026-12-12');
   assert.equal(errands.some(record => record.publicNotice?.sourceId === earlier.id), false);
+});
+
+test('an old source view asks for a reload before a notice can be checked in another mode', { timeout: 60_000 }, async t => {
+  const { page } = await openDesk(t, { name: 'ministry-mode-change', width: 390, householdMode: true, warm: false });
+  const compare = page.getByRole('button', { name: 'Compare notices' });
+  await compare.click();
+  await page.getByText('Both releases checked.', { exact: true }).waitFor();
+  const reference = page.getByLabel('Synthetic application reference');
+  await reference.fill('nmmss-mode-17');
+  const message = 'The public notice mode changed. Reload the desk before checking the notices.';
+  const requests = [];
+  await page.route('**/api/practice/public-notice', async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ status: 409, json: { code: 'notice-mode-changed', error: message } });
+  });
+  const recheck = page.getByRole('button', { name: 'Recheck this edition from 31 Oct 2026' });
+  await recheck.press('Enter');
+  await page.getByText(message, { exact: true }).waitFor();
+  assert.deepEqual(requests, [{ sourceId: 'pib-2330936', mode: 'replay' }]);
+  assert.equal(await reference.inputValue(), 'nmmss-mode-17');
+  assert.equal(await recheck.isDisabled(), true);
+  assert.equal(await compare.isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Save scholarship follow-up' }).isDisabled(), true);
 });
 
 test('confirm a practice company for follow-up without overwriting an unsaved note', { timeout: 60_000 }, async t => {

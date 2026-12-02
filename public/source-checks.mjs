@@ -172,6 +172,7 @@ function bindPublicNotices(request, showFollowup, notices) {
     openFollowup.hidden = !current;
     save.ariaDisabled = String(!current || saving);
     saveEvidence.textContent = current ? `Ministry district deadline on this follow-up · ${date(current.deadline)}`
+      : contextError ? 'Your entries are still here. Copy them before reloading the desk.'
       : 'Your entries are still here. Check the newer edition before saving.';
   }
 
@@ -186,11 +187,13 @@ function bindPublicNotices(request, showFollowup, notices) {
     updateComparison();
     await Promise.all(targets.map(async state => {
       try {
-        const latest = await request('/api/practice/public-notice', { method: 'POST', body: { sourceId: state.edition.id } });
+        const latest = await request('/api/practice/public-notice', {
+          method: 'POST', body: { sourceId: state.edition.id, mode: notices.mode }
+        });
         state.latest = latest;
         if (latest.status === 'found') state.confirmed = latest;
       } catch (error) {
-        if (error.code === 'desk-context-changed') contextError = error.message;
+        if (error.code === 'desk-context-changed' || error.code === 'notice-mode-changed') contextError = error.message;
         else state.latest = { status: 'unavailable' };
       } finally {
         state.pending = false;

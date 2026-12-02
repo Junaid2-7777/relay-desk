@@ -185,10 +185,17 @@ export function createDeskServer({
       }
       if (household && pathname === '/api/practice/public-notice' && method === 'POST') {
         sourceSession(request);
-        const body = await checkedBody(request);
-        const source = notices.sources.find(edition => edition.id === body.sourceId);
-        if (Object.keys(body).length !== 1 || !source) {
+        const { sourceId, mode, ...unexpected } = await checkedBody(request);
+        const source = notices.sources.find(edition => edition.id === sourceId);
+        if (Object.keys(unexpected).length || !source) {
           throw new DeskError('Choose one of the registered Ministry notices.', 400);
+        }
+        if (mode !== undefined && mode !== 'replay' && mode !== 'olostep') {
+          throw new DeskError('Choose a supported public notice mode.', 400);
+        }
+        if (mode !== notices.mode) {
+          throw new DeskError('The public notice mode changed. Reload the desk before checking the notices.',
+            409, 'notice-mode-changed');
         }
         const context = desk.deskContext();
         const snapshot = await checkSource(`public-notice:${context}:${source.id}`, async () => {

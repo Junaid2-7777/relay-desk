@@ -142,7 +142,7 @@ const scholarshipReport = () => replay('scholarship', async ({ dataDir, request,
   const notices = [];
   let latest;
   for (const sourceId of ['pib-2317657', 'pib-2330936']) {
-    latest = await request('/api/practice/public-notice', { sourceId });
+    latest = await request('/api/practice/public-notice', { sourceId, mode: 'replay' });
     assert.equal(latest.mode, 'replay');
     assert.equal(latest.status, 'found');
     assert.equal(latest.institute.status, 'found');
