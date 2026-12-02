@@ -111,14 +111,56 @@ test('save a private refund by keyboard and find the original Friday check after
   await card.getByText('Check today', { exact: true }).waitFor();
   await card.getByText(/Fri.*27 Nov.*2026/).waitFor();
   const source = card.locator('summary').filter({ hasText: 'From your note' });
-  if (!(await card.getByText(note, { exact: true }).isVisible())) {
-    await tabTo(page, source);
-    await page.keyboard.press('Enter');
-  }
-  await card.getByText(note, { exact: true }).waitFor();
+  const preview = source.getByText(note, { exact: true });
+  await preview.waitFor();
+  await tabTo(page, source);
+  await page.keyboard.press('Enter');
+  await card.locator('[data-note]').waitFor();
+  assert.equal(await card.locator('[data-note]').textContent(), note);
+  await preview.waitFor({ state: 'hidden' });
   const inspection = await readLocal(page, origin, '/api/inspect');
   assert.equal(inspection.errands.length, 1);
   assert.equal(inspection.errands[0].status, 'open');
+  assert.deepEqual(inspection.grants, []);
+  assert.deepEqual(inspection.effects, []);
+});
+
+test('recognize two saved refund notes and show due errands by keyboard', { timeout: 60_000 }, async t => {
+  const { page, clock, origin } = await openDesk(t, { name: 'private-return-refunds', width: 320 });
+  const lampNote = 'Blue River promised to refund the lamp. I want to check on Friday.';
+  const kettleNote = 'Red Vale promised to refund the kettle. I want to check on Saturday.';
+  for (const [note, checkDate] of [[lampNote, '2026-11-27'], [kettleNote, '2026-11-28']]) {
+    await page.getByLabel('Your errand', { exact: true }).fill(note);
+    await page.getByRole('button', { name: 'Review errand' }).click();
+    assert.equal(await page.getByLabel('What you want to happen').inputValue(), 'Check for my refund');
+    assert.equal(await page.getByLabel('Your check date').inputValue(), checkDate);
+    await page.getByRole('button', { name: 'Save errand' }).click();
+    await page.locator('.receipt-note-preview', { hasText: note }).waitFor();
+  }
+
+  clock.now = '2026-11-27T09:00:00+05:30';
+  await page.reload();
+  const refunds = page.getByRole('article', { name: 'Check for my refund' });
+  const lamp = refunds.filter({ has: page.locator('.receipt-note-preview', { hasText: lampNote }) });
+  const kettle = refunds.filter({ has: page.locator('.receipt-note-preview', { hasText: kettleNote }) });
+  await lamp.getByText('Check today', { exact: true }).waitFor();
+  await kettle.locator('.receipt-note-preview').waitFor();
+  assert.equal(await lamp.getAttribute('aria-describedby'), await lamp.locator('.receipt-note-preview').getAttribute('id'));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  const search = page.getByLabel('Find an errand');
+  await search.fill('kettle');
+  await lamp.waitFor({ state: 'hidden' });
+  const due = page.getByRole('button', { name: 'Show due errands' });
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await due.evaluate(button => button === document.activeElement), true);
+  await page.keyboard.press('Enter');
+  await lamp.waitFor();
+  await kettle.waitFor({ state: 'hidden' });
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await page.getByLabel('Show', { exact: true }).inputValue(), 'due');
+  const results = page.getByText('Showing 1 of 2 errands');
+  assert.equal(await results.evaluate(message => message === document.activeElement), true);
+  const inspection = await readLocal(page, origin, '/api/inspect');
   assert.deepEqual(inspection.grants, []);
   assert.deepEqual(inspection.effects, []);
 });

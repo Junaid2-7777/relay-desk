@@ -609,7 +609,17 @@ function renderErrand(record, accessState) {
   part('goal').id = `goal-${id}`;
   card.setAttribute('aria-labelledby', part('goal').id);
   part('note').textContent = note;
-  if (privateDesk) part('note').closest('details').open = false;
+  const originalNote = part('note').closest('details');
+  if (privateDesk) originalNote.open = false;
+  if (privateDesk && kind === 'refund') {
+    const characters = [...note.trim().replace(/\s+/gu, ' ')];
+    const excerpt = characters.slice(0, 120).join('') + (characters.length > 120 ? '…' : '');
+    const preview = addText(originalNote.querySelector('summary'), 'span', excerpt);
+    preview.className = 'receipt-note-preview';
+    preview.id = `note-preview-${id}`;
+    card.setAttribute('aria-describedby', preview.id);
+    part('goal').after(originalNote);
+  }
   const reviewing = reviewNeeded(record, deskTime);
   part('status').textContent = record.publicNotice && record.status !== 'stopped'
     ? (record.status === 'verified' ? 'District verification complete' : 'Waiting for the district receipt')

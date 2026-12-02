@@ -127,7 +127,19 @@ button:disabled { cursor: default; opacity: .65; }
 .returning { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
 .returning .intake h2, .household .intake h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
 .private-workspace { padding-block-start: .8rem; }
+.private-due {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem .65rem;
+  padding: .55rem .75rem;
+  border-inline-start: .2rem solid var(--violet);
+  background: var(--carbon);
+}
 .private-attention { margin: 0; font-weight: 700; }
+.private-due button { color: var(--violet); border-color: transparent; }
+.private-due button:hover { border-color: var(--violet); }
 .private-filters {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -207,6 +219,14 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 .source { background: var(--carbon); padding: 0 .75rem; }
 .source summary { min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 700; }
 .source p { margin: 0; padding-bottom: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.receipt h3 + .source { margin-block-start: .75rem; }
+.receipt-note-preview {
+  display: block;
+  margin-block-start: .22rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.source[open] .receipt-note-preview { display: none; }
 .updates { margin-block-start: .75rem; }
 .updates ol { margin: 0; padding-inline-start: 1.25rem; }
 .updates li + li, .updates form { border-block-start: 1px solid var(--line); padding-block-start: .75rem; }

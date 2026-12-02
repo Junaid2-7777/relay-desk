@@ -4,7 +4,9 @@ export function bindPrivateWorkspace(errands) {
   const get = id => document.getElementById(id);
   const workspace = get('private-workspace');
   const filters = get('private-filters');
+  const dueSummary = get('private-due');
   const attentionLabel = get('private-attention');
+  const showDue = get('private-show-due');
   const search = get('private-search');
   const view = get('private-view');
   const results = get('private-results');
@@ -19,9 +21,11 @@ export function bindPrivateWorkspace(errands) {
     for (const card of errands.querySelectorAll('article')) card.hidden = !ids.has(card.id);
     empty.hidden = !records.length || visible.length > 0;
     const { today: dueToday, overdue } = attention;
-    attentionLabel.hidden = dueToday + overdue === 0;
+    dueSummary.hidden = dueToday + overdue === 0;
     attentionLabel.textContent = [dueToday && `${dueToday} to check today`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ');
-    const filtered = view.value !== 'all' || Boolean(search.value.trim());
+    const searching = Boolean(search.value.trim());
+    showDue.hidden = view.value === 'due' && !searching;
+    const filtered = view.value !== 'all' || searching;
     filters.hidden = !filtered && records.length < 2 && records.every(record => record.status === 'open');
     results.textContent = filtered
       ? `Showing ${visible.length} of ${records.length} ${records.length === 1 ? 'errand' : 'errands'}`
@@ -36,6 +40,12 @@ export function bindPrivateWorkspace(errands) {
 
   search.addEventListener('input', render);
   view.addEventListener('change', render);
+  showDue.addEventListener('click', () => {
+    search.value = '';
+    view.value = 'due';
+    render();
+    results.focus();
+  });
   get('private-reset').addEventListener('click', () => {
     reset();
     (filters.hidden ? get('errands-heading') : search).focus();

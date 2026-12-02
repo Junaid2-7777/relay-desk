@@ -32,6 +32,7 @@ npm run check:browser
 
 - **Private first use, 1280 CSS pixels.** A keyboard user types the refund note, reviews Friday, and saves. After a reload at Friday's fixture clock the same note is due, with the refund open. The local inspector shows zero grants and provider effects.
 - **Returning private desk, 320 CSS pixels.** Search saved notes, clear a filter with focus on the search box, and bring the desk to the foreground at Friday midnight IST. The due label and count update while the open edit retains its text and keyboard focus.
+- **Two saved refund notes, 320 CSS pixels.** Reopen the desk with two refunds that have the same default goal. Read each person's original words on its card. Use the due shortcut by keyboard to clear a search and see the refund due on Friday. The inspector shows zero grants and provider effects.
 - **Private resolution and export, 640 CSS pixels.** Resolve a due errand, download both records while viewing only resolved errands, and reopen the same errand. The downloaded history identifies the person as the source. The due date is retained and the inspector shows zero grants and provider effects.
 - **Private backup and restore, 320 CSS pixels.** Download an actual private desk backup, reject an invalid file, preview one errand before it is saved, then restore it by keyboard. Previewing the same backup again reports that the errand is already saved. The original report and check date survive reload.
 - **Edits during private restore.** Delay the restore's desk refresh while saving one edit and typing another. The newer saved version and the other edit's text and keyboard focus survive the delayed response.
@@ -61,4 +62,11 @@ Build the public files and play the replay from a local server. The check exerci
 ```console
 node hosted/build.mjs
 node hosted/check.mjs
+```
+
+The public product site adds a playable receipt, a setup guide and a link to the full practice desk. Its browser check exercises the receipt, the setup clipboard, the practice round trip and recovery after a failed replay load. [Live product site](https://relay-desk-site.vercel.app/) · [Product site build](../website/README.md)
+
+```console
+node website/build.mjs
+node website/check-lab.mjs
 ```
