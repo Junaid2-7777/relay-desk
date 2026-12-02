@@ -138,6 +138,9 @@ button:disabled { cursor: default; opacity: .65; }
   background: var(--carbon);
 }
 .private-attention { margin: 0; font-weight: 700; }
+.private-attention-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.private-attention-actions:has(> :not([hidden])) { margin-inline-start: auto; }
+.private-attention-actions:not(:has(> :not([hidden]))) { display: none; }
 .private-due button { color: var(--violet); border-color: transparent; }
 .private-due button:hover { border-color: var(--violet); }
 .private-filters {

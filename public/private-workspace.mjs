@@ -4,13 +4,15 @@ export function bindPrivateWorkspace(errands) {
   const get = id => document.getElementById(id);
   const workspace = get('private-workspace');
   const filters = get('private-filters');
-  const dueSummary = get('private-due');
+  const attentionPanel = get('private-due');
   const attentionLabel = get('private-attention');
   const showDue = get('private-show-due');
+  const showUnscheduled = get('private-show-unscheduled');
   const search = get('private-search');
   const view = get('private-view');
   const results = get('private-results');
   const empty = get('private-no-results');
+  const emptyMessage = empty.querySelector('p');
   let records = [];
   let today;
   let enabled = false;
@@ -20,11 +22,19 @@ export function bindPrivateWorkspace(errands) {
     const ids = new Set(visible.map(record => `errand-${record.id}`));
     for (const card of errands.querySelectorAll('article')) card.hidden = !ids.has(card.id);
     empty.hidden = !records.length || visible.length > 0;
-    const { today: dueToday, overdue } = attention;
-    dueSummary.hidden = dueToday + overdue === 0;
-    attentionLabel.textContent = [dueToday && `${dueToday} to check today`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ');
     const searching = Boolean(search.value.trim());
-    showDue.hidden = view.value === 'due' && !searching;
+    emptyMessage.textContent = view.value === 'unscheduled' && !searching
+      ? 'No open errands without a check date.'
+      : 'No errands match these filters.';
+    const { today: dueToday, overdue, unscheduled } = attention;
+    attentionPanel.hidden = dueToday + overdue + unscheduled === 0;
+    attentionLabel.textContent = [
+      dueToday && `${dueToday} to check today`,
+      overdue && `${overdue} overdue`,
+      unscheduled && `${unscheduled} without a check date`
+    ].filter(Boolean).join(' · ');
+    showDue.hidden = dueToday + overdue === 0 || (view.value === 'due' && !searching);
+    showUnscheduled.hidden = unscheduled === 0 || (view.value === 'unscheduled' && !searching);
     const filtered = view.value !== 'all' || searching;
     filters.hidden = !filtered && records.length < 2 && records.every(record => record.status === 'open');
     results.textContent = filtered
@@ -32,22 +42,22 @@ export function bindPrivateWorkspace(errands) {
       : '';
   }
 
-  function reset() {
+  function show(viewName) {
     search.value = '';
-    view.value = 'all';
+    view.value = viewName;
     render();
   }
 
   search.addEventListener('input', render);
   view.addEventListener('change', render);
-  showDue.addEventListener('click', () => {
-    search.value = '';
-    view.value = 'due';
-    render();
+  function showAndFocus(viewName) {
+    show(viewName);
     results.focus();
-  });
+  }
+  showDue.addEventListener('click', () => showAndFocus('due'));
+  showUnscheduled.addEventListener('click', () => showAndFocus('unscheduled'));
   get('private-reset').addEventListener('click', () => {
-    reset();
+    show('all');
     (filters.hidden ? get('errands-heading') : search).focus();
   });
 
@@ -61,7 +71,7 @@ export function bindPrivateWorkspace(errands) {
       else empty.hidden = true;
     },
     reveal(card) {
-      if (enabled && card?.hidden) reset();
+      if (enabled && card?.hidden) show('all');
     },
     focusResults(message) {
       if (message) results.textContent = [message, results.textContent].filter(Boolean).join(' ');

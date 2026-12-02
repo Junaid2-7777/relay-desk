@@ -220,6 +220,42 @@ test('find private errands at 320 pixels and update the due list without interru
   assert.equal(await backdate.inputValue(), '2026-11-22');
 });
 
+test('schedule a private errand from the missing-date view and recover it on its check day', { timeout: 60_000 }, async t => {
+  const { page, clock, origin } = await openDesk(t, { name: 'private-no-check-date', width: 320 });
+  const goal = 'Check the kettle refund';
+  const kettle = await savePrivateErrand(page, { note: 'Red Vale promised a kettle refund.', goal });
+  const { id } = (await readLocal(page, origin, '/api/inspect')).errands[0];
+  const missingDate = page.getByRole('button', { name: 'Show errands without dates' });
+  const result = page.locator('#private-results');
+
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.getByText('1 without a check date', { exact: true }).waitFor();
+  await tabTo(page, missingDate);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.getByLabel('Show', { exact: true }).inputValue(), 'unscheduled');
+  assert.equal(await result.textContent(), 'Showing 1 of 1 errand');
+  assert.equal(await result.evaluate(node => node === document.activeElement), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+
+  await tabTo(page, kettle.getByRole('button', { name: 'Edit errand' }));
+  await page.keyboard.press('Enter');
+  await kettle.getByLabel('Your check date').fill('2026-11-27');
+  await tabTo(page, kettle.getByRole('button', { name: 'Save changes' }));
+  await page.keyboard.press('Enter');
+  await page.getByText('No open errands without a check date.').waitFor();
+  await kettle.waitFor({ state: 'hidden' });
+  assert.equal(await result.textContent(), 'Showing 0 of 1 errand');
+  assert.equal(await result.evaluate(node => node === document.activeElement), true);
+
+  clock.now = '2026-11-27T09:00:00+05:30';
+  await page.reload();
+  await kettle.getByText('Check today', { exact: true }).waitFor();
+  const inspection = await readLocal(page, origin, '/api/inspect');
+  assert.deepEqual(inspection.errands.map(record => [record.id, record.status, record.checkDate]), [[id, 'open', '2026-11-27']]);
+  assert.deepEqual(inspection.grants, []);
+  assert.deepEqual(inspection.effects, []);
+});
+
 test('record a pending check and move its date without resolving the errand', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'private-update-next-check', width: 320 });
   const goal = 'Check the lamp refund';

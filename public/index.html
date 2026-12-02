@@ -125,7 +125,10 @@
         <section id="private-workspace" class="private-workspace" aria-label="Find a saved errand" hidden>
           <div id="private-due" class="private-due" hidden>
             <p id="private-attention" class="private-attention"></p>
-            <button id="private-show-due" type="button">Show due errands</button>
+            <div class="private-attention-actions">
+              <button id="private-show-due" type="button">Show due errands</button>
+              <button id="private-show-unscheduled" type="button">Show errands without dates</button>
+            </div>
           </div>
           <div id="private-filters" class="private-filters" hidden>
             <div>
@@ -137,6 +140,7 @@
               <select id="private-view">
                 <option value="all">All errands</option>
                 <option value="due">Due or overdue</option>
+                <option value="unscheduled">No check date</option>
                 <option value="open">Open</option>
                 <option value="resolved">Resolved by you</option>
                 <option value="stopped">Stopped</option>

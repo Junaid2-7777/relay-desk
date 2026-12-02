@@ -48,6 +48,8 @@ If the outbox reply is lost, **Review pending follow-up** reopens the approved r
 
 The returning private desk opens on **Your errands**. Open checks appear in check-date order, followed by resolved and stopped errands. The due count and **Due or overdue** view update when the desk advances to the next date in India. An open form keeps its text and focus as the date changes. Search matches words in saved goals and original notes. A check date controls when the errand appears as due on the desk.
 
+Use **Show errands without dates** to find open errands you saved without a check date. Choose **Edit errand** to set a date on the same note. The errand leaves this view after saving and appears as due on its check day.
+
 In the private desk, **Draft a follow-up** opens an editable message that you can copy. Choose **Save draft** to keep the exact wording on this computer, then open **Draft a follow-up** again after a restart. If another tab saved a newer draft, compare both versions. **Use saved draft** loads the other version. **Keep my edits** keeps your own wording available for a separate **Save draft** action.
 
 After a check, open **Your follow-up updates** and describe what you found. If the errand still needs another look, choose **Next check** before saving. The update and its chosen date are saved together, and the errand stays open. Leave the date blank to keep its current value. You can read earlier updates after stopping tracking and add another when you resume.
