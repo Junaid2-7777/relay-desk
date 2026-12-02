@@ -45,7 +45,7 @@ test('restore requires the current private context, a valid export and the match
   assert.equal((await post(previewPath, emptyFile, { Origin: 'https://example.test' })).status, 403);
   assert.equal((await post(previewPath, emptyFile, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await post(applyPath, emptyFile)).status, 409);
-  const malformed = await post(previewPath, { ...emptyFile, version: 2 });
+  const malformed = await post(previewPath, { ...emptyFile, version: 3 });
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).code, 'private-restore-invalid');
   const invalidUtf8 = await fetch(origin + previewPath, {

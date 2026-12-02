@@ -44,12 +44,16 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
     checkDate: '2026-11-24'
   });
   source.addUpdate(errand.id, { requestId: randomUUID(), text: '  The shop replied.\r\n' });
-  source.addUpdate(errand.id, { requestId: randomUUID(), text: 'I checked again.' });
+  const dated = { requestId: randomUUID(), text: 'I checked again.', nextCheckDate: '2026-11-25', revision: errand.revision };
+  const { errand: rescheduled, ...entry } = source.addUpdate(errand.id, dated);
   source.saveLocalDraft(errand.id, { text: '  Hello,\r\nwhere is the refund?\n ', draftRevision: 0 });
-  source.resolution(errand.id, { choice: 'resolve', text: 'I saw the credit.', reportedOn: '2026-11-22', revision: 1 });
+  const resolved = source.resolution(errand.id, {
+    choice: 'resolve', text: 'I saw the credit.', reportedOn: '2026-11-22', revision: rescheduled.revision
+  });
   const stopped = source.save({ note: 'Ask the library about the old membership.' });
   source.tracking(stopped.id, { choice: 'stop', revision: 1 });
   const snapshot = exportSnapshot(source);
+  assert.equal(snapshot.version, 2);
   const preview = target.previewPrivateRestore(snapshot);
   assert.deepEqual(preview, { add: 2, alreadySaved: 0, keepLocal: 0, previewToken: preview.previewToken });
   assert.match(preview.previewToken, /^[a-f0-9]{64}$/u);
@@ -59,11 +63,12 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   assert.deepEqual(target.privateExport(), snapshot);
   assert.deepEqual(target.inspect().grants, []);
   assert.deepEqual(target.inspect().effects, []);
-  target.edit(errand.id, { goal: 'Record the lamp credit', checkDate: '2026-11-24', revision: 2 });
+  const edited = target.edit(errand.id, { goal: 'Record the lamp credit', checkDate: '2026-11-26', revision: resolved.revision });
   target.close();
 
   const reopened = host.desk('target');
   assert.deepEqual(reopened.applyPrivateRestore(snapshot, preview.previewToken), restored);
+  assert.deepEqual(reopened.addUpdate(errand.id, dated), { ...entry, errand: edited });
   const after = reopened.privateExport();
   assert.equal(after.errands.length, 2);
   assert.equal(after.errands[0].goal, 'Record the lamp credit');
@@ -73,23 +78,26 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   assert.deepEqual(reopened.privateExport(), after);
 });
 
-test('SQLite reads and restore keep exact private text containing NUL', async t => {
+test('the legacy SQLite schema migrates without changing private text containing NUL', async t => {
   const host = await workspace(t);
-  const source = host.desk('source');
+  const legacyDesk = host.desk('source');
   const target = host.desk('target');
-  const errand = source.save({ note: 'Check for a letter.' });
+  const errand = legacyDesk.save({ note: 'Check for a letter.' });
+  legacyDesk.close();
   const draftText = '  \u0000Please send the reference for ₹500.\r\n ';
   const updateText = '\u0000The letter arrived today.';
   const updateId = randomUUID();
-  // The existing TEXT schema may already contain these bytes from an older desk.
+  // Recreate the old update schema and its existing data before reopening the desk.
   const database = new DatabaseSync(join(host.data('source'), 'desk.sqlite'));
   try {
+    database.exec('ALTER TABLE errand_updates DROP COLUMN nextCheckDate');
     database.prepare('INSERT INTO local_drafts VALUES (?, ?, ?)').run(errand.id, 1, draftText);
     database.prepare('INSERT INTO errand_updates VALUES (?, ?, ?, ?)').run(updateId, errand.id, updateText, instant);
   } finally {
     database.close();
   }
 
+  const source = host.desk('source');
   const expectedDraft = { text: draftText, draftRevision: 1 };
   const expectedUpdate = { id: updateId, text: updateText, recordedAt: instant };
   assert.deepEqual(source.draft(errand.id), expectedDraft);
@@ -98,6 +106,7 @@ test('SQLite reads and restore keep exact private text containing NUL', async t 
   assert.deepEqual(source.addUpdate(errand.id, { text: updateText, requestId: updateId }), expectedUpdate);
 
   const snapshot = exportSnapshot(source);
+  assert.equal(snapshot.version, 1);
   assert.deepEqual(snapshot.errands[0].draft, expectedDraft);
   assert.deepEqual(snapshot.errands[0].updates, [expectedUpdate]);
   const { previewToken } = target.previewPrivateRestore(snapshot);

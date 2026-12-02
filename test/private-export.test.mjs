@@ -109,7 +109,8 @@ test('a mixed directory exports only personal fields and both practice modes rej
     // Legacy seeds may have only their fixed ID; newer practice errands carry a marker.
     for (const [id, flags] of [['demo-refund', {}], [randomUUID(), { practiceCase: true }]]) {
       insert.run(id, JSON.stringify({ ...personal, id, note: hidden, ...flags }));
-      database.prepare('INSERT INTO errand_updates VALUES (?, ?, ?, ?)').run(randomUUID(), id, hidden, instant);
+      database.prepare('INSERT INTO errand_updates (id, errandId, text, recordedAt) VALUES (?, ?, ?, ?)')
+        .run(randomUUID(), id, hidden, instant);
       database.prepare('INSERT INTO local_drafts VALUES (?, 1, ?)').run(id, hidden);
     }
     const updated = {
@@ -138,19 +139,27 @@ test('concurrent private edits and updates enter the next export together', asyn
   const host = await workspace(t);
   const writer = host.desk();
   const original = writer.save({ note: 'Check for a letter.' });
+  const nextCheckDate = '2026-11-27';
   let writeDuringExport = true;
   const reader = host.desk({ clock: () => {
     if (writeDuringExport) {
       writeDuringExport = false;
-      writer.edit(original.id, { goal: 'Collect the letter.', revision: 1 });
-      writer.addUpdate(original.id, { requestId: randomUUID(), text: 'The letter is ready.' });
+      const edited = writer.edit(original.id, { goal: 'Collect the letter.', revision: original.revision });
+      writer.addUpdate(original.id, { requestId: randomUUID(), text: 'The letter is ready.', nextCheckDate, revision: edited.revision });
     }
     return clock();
   } });
-  const [before] = reader.privateExport().errands;
+  const olderExport = reader.privateExport();
+  const [before] = olderExport.errands;
+  assert.equal(olderExport.version, 1);
   assert.equal(before.goal, original.goal);
+  assert.equal(before.checkDate, original.checkDate);
   assert.deepEqual(before.updates, []);
-  const [after] = reader.privateExport().errands;
+  const newerExport = reader.privateExport();
+  const [after] = newerExport.errands;
+  assert.equal(newerExport.version, 2);
   assert.equal(after.goal, 'Collect the letter.');
+  assert.equal(after.checkDate, nextCheckDate);
   assert.equal(after.updates[0].text, 'The letter is ready.');
+  assert.equal(after.updates[0].nextCheckDate, nextCheckDate);
 });

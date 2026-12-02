@@ -58,16 +58,17 @@ function validateTimestamp(value, label) {
   return instant;
 }
 
-function validateUpdate(value, label, seen) {
-  fields(value, label, ['id', 'text', 'recordedAt']);
-  const { id, text, recordedAt } = value;
+function validateUpdate(value, label, seen, version) {
+  fields(value, label, ['id', 'text', 'recordedAt'], version === 2 ? ['nextCheckDate'] : []);
+  const { id, text, recordedAt, nextCheckDate } = value;
   validateId(id, `${label} ID`);
   if (id !== id.toLowerCase()) invalid(`${label} must use its original update ID.`);
   if (seen.has(id)) invalid('The file contains a duplicate update reference.');
   seen.add(id);
   validateText(text, `${label} text`, 2000);
   validateTimestamp(recordedAt, `${label} saved time`);
-  return { id, text, recordedAt };
+  if (Object.hasOwn(value, 'nextCheckDate')) validateDate(nextCheckDate, `${label} next check date`);
+  return { id, text, recordedAt, ...(nextCheckDate !== undefined && { nextCheckDate }) };
 }
 
 function validateDraft(value, label) {
@@ -100,8 +101,8 @@ function validateResolution(value, label, errandRevision, previous) {
 export function validatePrivateSnapshot(input) {
   fields(input, 'The restore file', ['format', 'version', 'exportedAt', 'errands']);
   const { format, version, exportedAt } = input;
-  if (format !== 'relay-desk-private' || version !== 1) {
-    invalid('Choose a version 1 Relay Desk private export.');
+  if (format !== 'relay-desk-private' || (version !== 1 && version !== 2)) {
+    invalid('Choose a version 1 or 2 Relay Desk private export.');
   }
   validateTimestamp(exportedAt, 'The export time');
   if (!Array.isArray(input.errands) || input.errands.length > maxErrands) {
@@ -135,7 +136,7 @@ export function validatePrivateSnapshot(input) {
     historyRows += value.updates.length + value.resolutionHistory.length;
     if (historyRows > maxHistoryRows) invalid(`Choose an export with up to ${maxHistoryRows.toLocaleString('en-IN')} history entries.`);
 
-    const updates = Array.from(value.updates, (entry, at) => validateUpdate(entry, `${label} update ${at + 1}`, seenUpdates));
+    const updates = Array.from(value.updates, (entry, at) => validateUpdate(entry, `${label} update ${at + 1}`, seenUpdates, version));
     const draft = validateDraft(value.draft, `${label} draft`);
     const resolutionHistory = [];
     for (const [at, entry] of value.resolutionHistory.entries()) {

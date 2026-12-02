@@ -3,6 +3,10 @@ export function decodePrivateText(row) {
   return { ...row, text: Buffer.from(row.text).toString('utf8') };
 }
 
+export function decodePrivateUpdate({ id, text, recordedAt, nextCheckDate }) {
+  return { ...decodePrivateText({ id, text }), recordedAt, ...(nextCheckDate !== null && { nextCheckDate }) };
+}
+
 export function privateSnapshotErrand({ record, text, draftRevision }) {
   const {
     id, revision, kind, note, goal, checkDate = null, merchantDeadline = null, owner = null, status, stoppedStatus,
@@ -32,15 +36,17 @@ export function readPrivateExport(database, clock, checkDeskContext) {
     const errands = rows.map(privateSnapshotErrand);
     const byId = new Map(errands.map(errand => [errand.id, errand]));
     const updates = database.prepare(`
-      SELECT u.errandId, u.id, CAST(u.text AS BLOB) AS text, u.recordedAt
+      SELECT u.errandId, u.id, CAST(u.text AS BLOB) AS text, u.recordedAt, u.nextCheckDate
       FROM errand_updates AS u JOIN visible_errands AS e ON e.id = u.errandId
       ORDER BY u.rowid
     `).all();
+    let version = 1;
     for (const { errandId, ...update } of updates) {
-      byId.get(errandId).updates.push(decodePrivateText(update));
+      if (update.nextCheckDate !== null) version = 2;
+      byId.get(errandId).updates.push(decodePrivateUpdate(update));
     }
     database.exec('COMMIT');
-    return { format: 'relay-desk-private', version: 1, exportedAt, errands };
+    return { format: 'relay-desk-private', version, exportedAt, errands };
   } catch (error) {
     database.exec('ROLLBACK');
     throw error;

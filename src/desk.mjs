@@ -14,7 +14,7 @@ import { activeGrant, makeGrant, sameInvoice, scopes, seedHousehold } from './ho
 import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
 import { districtProof, districtSource } from './notice-evidence.mjs';
-import { decodePrivateText, readPrivateExport } from './private-export.mjs';
+import { decodePrivateText, decodePrivateUpdate, readPrivateExport } from './private-export.mjs';
 import { openPrivateRestore, PrivateRestoreConflict } from './private-restore.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
@@ -87,6 +87,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   mkdirSync(dataDir, { recursive: true });
   const directory = realpathSync(dataDir);
   const database = openDatabase(join(directory, 'desk.sqlite'));
+  let transactionOpen = false;
   database.exec(`
     PRAGMA foreign_keys = ON;
     CREATE TABLE IF NOT EXISTS errands (
@@ -107,7 +108,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       id TEXT PRIMARY KEY,
       errandId TEXT NOT NULL REFERENCES errands (id) ON DELETE CASCADE,
       text TEXT NOT NULL,
-      recordedAt TEXT NOT NULL
+      recordedAt TEXT NOT NULL,
+      nextCheckDate TEXT
     ) STRICT;
     CREATE INDEX IF NOT EXISTS updates_by_errand ON errand_updates (errandId);
     CREATE TABLE IF NOT EXISTS receipt_checkpoints (
@@ -125,6 +127,11 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       role TEXT NOT NULL
     ) STRICT;
   `);
+  const hasUpdateDate = () => database.prepare('PRAGMA table_info(errand_updates)').all()
+    .some(column => column.name === 'nextCheckDate');
+  if (!hasUpdateDate()) transaction(() => {
+    if (!hasUpdateDate()) database.exec('ALTER TABLE errand_updates ADD COLUMN nextCheckDate TEXT');
+  }, { recovery: true });
   database.prepare('INSERT INTO desk_identity (singleton, id) VALUES (1, ?) ON CONFLICT (singleton) DO NOTHING').run(randomUUID());
   const readIdentity = database.prepare(`
     SELECT id, resetVersion, practice_reset.role AS resetting FROM desk_identity
@@ -177,10 +184,14 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   const insert = database.prepare('INSERT OR IGNORE INTO errands VALUES (?, ?, ?)');
   const insertSave = database.prepare('INSERT INTO errand_saves VALUES (?, ?)');
   const listUpdates = database.prepare(`
-    SELECT id, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid
+    SELECT id, CAST(text AS BLOB) AS text, recordedAt, nextCheckDate FROM errand_updates WHERE errandId = ? ORDER BY rowid
   `);
-  const getUpdate = database.prepare('SELECT errandId, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE id = ?');
-  const insertUpdate = database.prepare('INSERT INTO errand_updates (id, errandId, text, recordedAt) VALUES (?, ?, ?, ?)');
+  const getUpdate = database.prepare(`
+    SELECT id, errandId, CAST(text AS BLOB) AS text, recordedAt, nextCheckDate FROM errand_updates WHERE id = ?
+  `);
+  const insertUpdate = database.prepare(`
+    INSERT INTO errand_updates (id, errandId, text, recordedAt, nextCheckDate) VALUES (?, ?, ?, ?, ?)
+  `);
   const findLocalDraft = database.prepare('SELECT CAST(text AS BLOB) AS text, draftRevision FROM local_drafts WHERE errandId = ?');
   const readLocalDraft = id => {
     const saved = findLocalDraft.get(id);
@@ -193,7 +204,6 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   const seenReceiptCheck = database.prepare('SELECT 1 FROM receipt_checkpoints WHERE errandId = ? AND checkpointId = ?');
   const rememberReceiptCheck = database.prepare('INSERT INTO receipt_checkpoints VALUES (?, ?)');
   const update = database.prepare('UPDATE errands SET record = ?, revision = ? WHERE id = ? AND revision = ?');
-  let transactionOpen = false;
   function revise(record, revision) {
     return write(() => {
       const next = { ...record, revision: revision + 1 };
@@ -443,7 +453,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     updates(id) {
       if (practice) throw new DeskError('Follow-up notes are available in the private desk.', 404);
       find(id);
-      return { updates: listUpdates.all(id).map(decodePrivateText) };
+      return { updates: listUpdates.all(id).map(decodePrivateUpdate) };
     },
     resolution(id, { choice, text, reportedOn, revision }) {
       if (practice) throw new DeskError('Personal resolution reports are available in the private desk.', 404);
@@ -473,25 +483,34 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         return { ...record, status: choice === 'resolve' ? 'resolved' : 'open', resolutionHistory: [...history, event] };
       });
     },
-    addUpdate(id, { requestId, text }) {
+    addUpdate(id, { requestId, text, nextCheckDate, revision }) {
       if (practice) throw new DeskError('Follow-up notes are available in the private desk.', 404);
       if (typeof requestId !== 'string' || !requestIdPattern.test(requestId)) throw new DeskError('Use a valid update reference.');
       if (typeof text !== 'string' || !text.trim() || text.length > 2000) throw new DeskError('Enter an update of up to 2000 characters.');
+      const date = optionalDate(nextCheckDate);
+      if (nextCheckDate !== undefined) {
+        if (date === null) throw new DeskError('Choose a valid check date.');
+        if (!Number.isSafeInteger(revision) || revision < 1) throw new DeskError('Use the current errand revision.');
+      }
       const updateId = requestId.toLowerCase();
       return transaction(() => {
         const errand = find(id);
         const previous = getUpdate.get(updateId);
         if (previous) {
-          if (previous.errandId !== id || decodePrivateText(previous).text !== text) {
+          const saved = decodePrivateUpdate(previous);
+          if (previous.errandId !== id || saved.text !== text || previous.nextCheckDate !== date) {
             throw new DeskError('This update reference has already been used.', 409);
           }
-          return { id: updateId, text, recordedAt: previous.recordedAt };
+          return date ? { ...saved, errand } : saved;
         }
+        if (date) requireRevision(errand, revision, 'update-date-conflict');
         if (errand.status === 'stopped') throw new DeskError('Resume tracking before adding a follow-up update.', 409);
         if (errand.status === 'resolved') throw new DeskError('Reopen the errand before adding a follow-up update.', 409);
         const recordedAt = clock().toISOString();
-        insertUpdate.run(updateId, id, text, recordedAt);
-        return { id: updateId, text, recordedAt };
+        insertUpdate.run(updateId, id, text, recordedAt, date);
+        const saved = { id: updateId, text, recordedAt };
+        if (!date) return saved;
+        return { ...saved, nextCheckDate: date, errand: revise({ ...errand, checkDate: date }, revision) };
       });
     },
     draft(id) {

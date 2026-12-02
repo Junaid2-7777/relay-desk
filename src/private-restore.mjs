@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { decodePrivateText, privateSnapshotErrand } from './private-export.mjs';
+import { decodePrivateUpdate, privateSnapshotErrand } from './private-export.mjs';
 
 const fingerprint = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 const changed = () => new PrivateRestoreConflict('The desk or file changed. Preview the restore again.');
@@ -27,14 +27,15 @@ export function openPrivateRestore(database) {
     WHERE e.id = ?
   `);
   const readUpdates = database.prepare(`
-    SELECT id, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid
+    SELECT id, CAST(text AS BLOB) AS text, recordedAt, nextCheckDate FROM errand_updates WHERE errandId = ? ORDER BY rowid
   `);
   const insertErrand = database.prepare(`
     INSERT INTO errands (id, revision, record) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING
   `);
   const insertDraft = database.prepare('INSERT INTO local_drafts (errandId, text, draftRevision) VALUES (?, ?, ?)');
   const insertUpdate = database.prepare(`
-    INSERT INTO errand_updates (id, errandId, text, recordedAt) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING
+    INSERT INTO errand_updates (id, errandId, text, recordedAt, nextCheckDate)
+    VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING
   `);
   const readReceipt = database.prepare(`
     SELECT added, alreadySaved, keepLocal FROM private_restore_receipts WHERE token = ? AND fileHash = ?
@@ -53,7 +54,7 @@ export function openPrivateRestore(database) {
         continue;
       }
       const current = privateSnapshotErrand(row);
-      current.updates = readUpdates.all(errand.id).map(decodePrivateText);
+      current.updates = readUpdates.all(errand.id).map(decodePrivateUpdate);
       saved.push(current);
       if (isDeepStrictEqual(current, errand)) alreadySaved++;
       else keepLocal++;
@@ -72,7 +73,7 @@ export function openPrivateRestore(database) {
     if (!insertErrand.run(id, revision, JSON.stringify(record)).changes) throw blocked();
     if (draft) insertDraft.run(id, draft.text, draft.draftRevision);
     for (const update of updates) {
-      if (!insertUpdate.run(update.id, id, update.text, update.recordedAt).changes) throw blocked();
+      if (!insertUpdate.run(update.id, id, update.text, update.recordedAt, update.nextCheckDate ?? null).changes) throw blocked();
     }
   }
 

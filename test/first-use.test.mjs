@@ -210,6 +210,38 @@ test('concurrent private updates append once per request and never enter the pra
   assert.deepEqual((await desk.request(path(a.id))).updates.length, 2);
 });
 
+test('a dated private update saves one revision and retrying it preserves a newer check date', async t => {
+  const { desk, open } = await startFreshDesk(t);
+  const rival = await open();
+  const original = await desk.request('/api/errands', {
+    method: 'POST', body: { note, checkDate: '2026-11-27' }
+  });
+  const path = `/api/errands/${original.id}`;
+  const history = `${path}/updates`;
+  const body = {
+    requestId: randomUUID(), text: '  The shop asked me to wait.\n', nextCheckDate: '2026-12-01', revision: original.revision
+  };
+  const post = (client, body, status) => client.request(history, { method: 'POST', body, status });
+  for (const invalid of [{ nextCheckDate: '' }, { nextCheckDate: null }, { nextCheckDate: '2026-02-29' },
+    { revision: undefined }, { revision: 0 }, { revision: '1' }]) {
+    await post(desk, { ...body, ...invalid }, 400);
+  }
+  const updated = { ...original, checkDate: body.nextCheckDate, revision: original.revision + 1 };
+  const entry = { id: body.requestId, text: body.text, recordedAt: monday, nextCheckDate: body.nextCheckDate };
+  assert.deepEqual(await post(desk, body, 201), { ...entry, errand: updated });
+  const stale = { ...body, requestId: randomUUID(), text: 'I checked again.', nextCheckDate: '2026-12-02' };
+  assert.equal((await post(rival, stale, 409)).code, 'update-date-conflict');
+  assert.deepEqual(await rival.request(history), { updates: [entry] });
+  const newer = await rival.request(path, {
+    method: 'PUT', body: { goal: original.goal, checkDate: '2026-12-04', revision: updated.revision }
+  });
+  assert.deepEqual(await post(desk, { ...body, requestId: body.requestId.toUpperCase() }, 201), { ...entry, errand: newer });
+  await post(desk, { ...body, nextCheckDate: stale.nextCheckDate }, 409);
+  await post(desk, { requestId: body.requestId, text: body.text }, 409);
+  assert.deepEqual(await desk.request(history), { updates: [entry] });
+  assert.deepEqual(await desk.request('/api/inspect'), { errands: [newer], grants: [], effects: [] });
+});
+
 test('a private errand edit conflict can be reviewed and saved with the current revision', async (t) => {
   const { desk, open } = await startFreshDesk(t);
   const other = await open();

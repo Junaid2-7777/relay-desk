@@ -64,7 +64,7 @@ test('untouched private exports validate losslessly and canonicalize member orde
 
 test('malformed data, provider state and unsupported export versions are rejected', () => {
   for (const [change, message] of [
-    [file => { file.version = 2; }, /version 1/],
+    [file => { file.version = 3; }, /version 1 or 2/],
     [file => { file.exportedAt = '2026-11-23T18:31:00.000+00:00'; }, /UTC timestamp/],
     [file => { delete file.errands[0].merchantDeadline; }, /missing a required field/],
     [file => { file.errands[0].checkDate = '2026-02-29'; }, /calendar date/],
@@ -82,6 +82,21 @@ test('malformed data, provider state and unsupported export versions are rejecte
     change(file);
     assert.throws(() => validatePrivateSnapshot(file), { name: 'PrivateRestoreFormatError', message, status: 400, code: 'private-restore-invalid' });
   }
+});
+
+test('version 2 updates can preserve a historical next check date', () => {
+  const file = snapshot();
+  const update = file.errands[0].updates[0];
+  update.nextCheckDate = '2026-11-25';
+  assert.throws(() => validatePrivateSnapshot(file), /outside this export format/);
+  file.version = 2;
+  assert.deepEqual(validatePrivateSnapshot(file), file);
+  for (const date of [null, '', '2026-02-29']) {
+    update.nextCheckDate = date;
+    assert.throws(() => validatePrivateSnapshot(file), /update 1 next check date must be a calendar date/);
+  }
+  delete update.nextCheckDate;
+  assert.deepEqual(validatePrivateSnapshot(file), file);
 });
 
 test('duplicate references and inconsistent resolution reports cannot enter the desk', () => {
