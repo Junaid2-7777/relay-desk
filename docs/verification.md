@@ -56,10 +56,9 @@ node node_modules/playwright-core/cli.js show-trace .relay/verification/company-
 
 ## Check the hosted practice demo
 
-Build the public files and play the replay from a local server or the signed-out Vercel link. The check exercises all three cases at phone width with keyboard controls and repeats the opening state in an independent desktop browser context. [Hosted build](../hosted/README.md)
+Build the public files and play the replay from a local server. The check exercises all three cases at phone width with keyboard controls and repeats the opening state in an independent desktop browser context. Pass a deployment URL to the same check to test a published copy signed out. [Hosted build](../hosted/README.md)
 
 ```console
 node hosted/build.mjs
 node hosted/check.mjs
-node hosted/check.mjs https://relay-desk-demo.vercel.app/
 ```

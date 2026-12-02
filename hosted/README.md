@@ -1,7 +1,5 @@
 # Relay Desk public practice household
 
-The public production deployment is available signed out. [Open the Vercel demo](https://relay-desk-demo.vercel.app/)
-
 Build from the repository root with Node.js 24 or newer.
 
 ```sh

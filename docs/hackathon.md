@@ -34,7 +34,7 @@ The participant dashboard lists a solo Agents entry and a submission window from
 - [x] Report scripted rehearsal results with failures and denominators. [2 December audit](project-audit.md#checks-reproduced) · [24 November results](evaluation.md#rehearsal-results-from-24-november-2026)
 - [x] Disclose the libraries, public APIs, model and AI coding assistant in the README. The competition build began on 21 November 2026. Keep any public demo or evaluation on open or synthetic data. [Tools and models](../README.md#tools-and-models) · [Official rules](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 - [x] Play the exact judge link in a fresh signed-out desktop browser and seek to the final refund receipt. [Judge video](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
-- [x] Verify the optional Vercel link signed out. The public replay covers the refund, the revised bill and the scholarship case. [Playable practice demo](https://relay-desk-demo.vercel.app/) · [Verification](../hosted/README.md)
+- [ ] Verify the optional hosted practice link signed out once the demo is republished. [Build and verification](../hosted/README.md)
 - [ ] Repeat playback and seeking on another device before confirming the entry.
 - [ ] Submit the repository and video from the participant dashboard and reopen the saved entry. A deployed link and pitch deck are optional. [Edition rules and submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules) · [Participant dashboard](https://hackathon.homingo.co.in/me)
 

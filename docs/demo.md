@@ -1,8 +1,8 @@
 # One refund, then a busier morning
 
-## Try the practice household online
+## Build the practice replay
 
-Open the public practice demo in any browser. Check a refund against a wrong credit and a matching one. For the revised bill, choose whether to leave it unpaid or approve the exact amount once and read the resulting settlement. Compare both archived scholarship notices, then follow a synthetic application until the district receipt arrives. Relay builds this replay from evidence checked by the local practice server. [Open the public demo](https://relay-desk-demo.vercel.app/) · [Build and browser verification](../hosted/README.md)
+The static practice demo covers three cases. Check a refund against a wrong credit and a matching one. For the revised bill, choose whether to leave it unpaid or approve the exact amount once and read the resulting settlement. Compare both archived scholarship notices, then follow a synthetic application until the district receipt arrives. Relay builds this replay from evidence checked by the local practice server. [Build and browser verification](../hosted/README.md)
 
 ## Recorded walkthrough
 
