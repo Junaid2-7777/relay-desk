@@ -271,7 +271,8 @@ imageDialog.addEventListener('click', event => {
   }
 });
 imageDialog.addEventListener('close', () => {
-  openedFrom?.focus({ preventScroll: true });
+  const focused = document.activeElement;
+  if (focused === document.body || imageDialog.contains(focused)) openedFrom?.focus({ preventScroll: true });
   openedFrom = undefined;
 });
 if (typeof imageDialog.showModal === 'function') {

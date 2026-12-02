@@ -338,7 +338,7 @@ try {
   for (const width of [320, 390]) await checkTextResize(site, width);
   await checkPracticeLoading(site);
 
-  console.log('Verified the walkthrough route, all 11 chapters, search, guided and complete modes, screenshot zoom, shared step links, sticky keyboard navigation, 200% text resize, script-free reading, and the practice round trip.');
+  console.log('Verified the walkthrough route, all 11 chapters, search, guided and complete modes, screenshot zoom, shared step links, sticky keyboard navigation, 200% text resize, script-free reading, the practice round trip and wordmark home links.');
 } finally {
   await browser?.close();
   if (server) {
