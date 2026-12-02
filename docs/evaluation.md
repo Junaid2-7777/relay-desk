@@ -31,6 +31,18 @@ To replay another authored synthetic suite, pass its path after `npm run compare
 
 Run `npm run compare:held-out -- .relay/evaluator.json` with a published practice workflow and an independent manifest. The runner reports the initial interpretation, the outcome after the supplied household choices and the provider audit at each checkpoint. Live cases require one fixed-rule run and three fresh model trials each. [Held-out comparison guide](held-out.md)
 
+### Rehearse with the published planner
+
+```console
+node --env-file=.env scripts/compare-planners.mjs --live-rehearsal
+```
+
+This optional run adds one call to the configured n8n workflow for each of the twelve shipped synthetic notes. It compares those proposals with fixed rules and authored playback on the same reviewed choices and provider checkpoints. Save the output as `authored-live-planner-rehearsal`. The command flags a fallback or outcome mismatch and reports initial interpretation misses separately. The cases and expected answers are public. The independent held-out procedure still uses an evaluator's unseen cases and pinned provider settings. [Live workflow configuration](n8n.md)
+
+On 2 December 2026 the published n8n Cloud workflow using the `gpt-5.4-mini` gateway alias returned 12 usable proposals with zero fallbacks. It matched 9 of 12 initial interpretations. Fixed rules matched 5, and the authored recordings matched 12. All three arms reached the 12 expected provider outcomes after review. The rehearsal used the public fixture set from `c2208b0` and a development copy of the live rehearsal command. [Authored cases](../fixtures/planner-rehearsal.json)
+
+The three misses involved the check day and reference for the visit where booking was declined, a routine library request with no proof plan, and a changed case whose proposed proof required `removed` where the issuer's expected status was `closed`. Keep the review step and show the issuer's exact proof terms before requesting access.
+
 ## Scripted morning baseline
 
 Run `npm run compare:morning` to compare manual follow-up and the fixed-rule desk at the first checkpoint in R1. Each pair uses fresh copies of the same household at the same clock and cutoff. The report checks that the starting fixture records, applied grants and independently verified outcomes agree. The cold scripts allow calendar availability and decline credit access. The warm scripts start with previously agreed permissions and leave the revised bill for review.

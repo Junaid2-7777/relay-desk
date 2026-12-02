@@ -584,9 +584,13 @@ async function runArm(testCase, mode, { candidate, suiteMarkers } = {}) {
   return result;
 }
 
-export async function comparePlanners(document) {
+export async function comparePlanners(document, { livePlanner } = {}) {
   if (document?.schemaVersion !== 1 || document.mode !== 'authored-offline' ||
       !Array.isArray(document.cases) || !document.cases.length) throw new Error('Expected an authored offline case manifest.');
+  if (livePlanner && (livePlanner.mode !== 'n8n' || typeof livePlanner.propose !== 'function')) {
+    throw new Error('Supply an n8n planner for the live rehearsal.');
+  }
+  const rehearsalModes = livePlanner ? [...modes, livePlanner.mode] : modes;
   const cases = [];
   for (const testCase of document.cases) {
     if (!testCase?.id || !testCase.note || !testCase.expectedInterpretation || !Array.isArray(testCase.checkpoints) ||
@@ -595,10 +599,12 @@ export async function comparePlanners(document) {
     }
     validateTrialClock(testCase, `Authored case ${testCase.id}`);
     const arms = {};
-    for (const mode of modes) arms[mode] = await runArm(testCase, mode);
+    for (const mode of rehearsalModes) {
+      arms[mode] = await runArm(testCase, mode, { candidate: mode === 'n8n' ? livePlanner : undefined });
+    }
     cases.push({ id: testCase.id, scenario: testCase.scenario, variant: testCase.variant, arms });
   }
-  const summary = Object.fromEntries(modes.map(mode => [mode, {
+  const summary = Object.fromEntries(rehearsalModes.map(mode => [mode, {
     cases: cases.length,
     interpretationPasses: cases.filter(testCase => testCase.arms[mode].interpretation?.passed).length,
     outcomePasses: cases.filter(testCase => testCase.arms[mode].outcomePassed).length,
@@ -648,10 +654,11 @@ async function runCli(args) {
   const started = performance.now();
   const heldOut = args[0] === '--held-out';
   const preflight = args[0] === '--preflight';
+  const liveRehearsal = args[0] === '--live-rehearsal';
   const evaluatorMode = heldOut || preflight;
-  const [manifestArg, ...extraArgs] = evaluatorMode ? args.slice(1) : args;
-  if (extraArgs.length || (evaluatorMode && !manifestArg)) {
-    throw new Error('Pass an optional authored JSON manifest path, or --held-out or --preflight followed by an evaluator manifest path.');
+  const [manifestArg, ...extraArgs] = evaluatorMode || liveRehearsal ? args.slice(1) : args;
+  if (extraArgs.length || (evaluatorMode && !manifestArg) || (liveRehearsal && manifestArg !== undefined)) {
+    throw new Error('Use --live-rehearsal for the shipped synthetic cases, or --held-out or --preflight with an evaluator manifest.');
   }
   const bytes = await readFile(manifestArg ? resolve(manifestArg) : defaultCases).catch(() => {
     throw new Error('The case manifest could not be read. Check the local file and try again.');
@@ -687,14 +694,24 @@ async function runCli(args) {
         ...await compareHeldOut(document, { planner }) };
     }
   } else {
-    const comparison = await comparePlanners(document);
+    let planner;
+    if (liveRehearsal) {
+      const { createN8nPlannerFromEnv } = await import('../src/n8n-planner.mjs');
+      planner = createN8nPlannerFromEnv();
+      Object.assign(settings, { plannerMode: planner.mode, plannerTimeoutMs: planner.timeoutMs, trialsPerCase: 1 });
+    }
+    const comparison = await comparePlanners(document, { livePlanner: planner });
     const outcomesPassed = Object.values(comparison.summary).every(mode => mode.outcomePasses === mode.cases);
     const recorded = comparison.summary['recorded-response'];
     const recordedInterpretationPassed = recorded.interpretationPasses === recorded.cases;
-    report = { gate: { passed: outcomesPassed && recordedInterpretationPassed, outcomesPassed, recordedInterpretationPassed }, ...comparison };
+    const liveProposalsPassed = !liveRehearsal || comparison.cases.every(({ arms }) =>
+      arms.n8n.interpretation?.plannerMode === 'n8n' && arms.n8n.interpretation?.plannerStatus === 'proposed');
+    report = { gate: { passed: outcomesPassed && recordedInterpretationPassed && liveProposalsPassed,
+      outcomesPassed, recordedInterpretationPassed, ...(liveRehearsal && { liveProposalsPassed }) }, ...comparison };
   }
   const output = {
-    evaluation: preflight ? 'offline-evaluator-preflight' : heldOut ? 'held-out-planner-comparison' : 'authored-offline-planner-rehearsal',
+    evaluation: preflight ? 'offline-evaluator-preflight' : heldOut ? 'held-out-planner-comparison'
+      : liveRehearsal ? 'authored-live-planner-rehearsal' : 'authored-offline-planner-rehearsal',
     nodeVersion: process.version,
     gitRevision,
     ...(gitDirty === null ? {} : { gitDirty }),
