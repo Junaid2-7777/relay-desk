@@ -68,11 +68,17 @@ function queueNavigationUpdate() {
   if (!navigationFrame) navigationFrame = window.requestAnimationFrame(updateNavigation);
 }
 
+function followSectionLink() {
+  const destination = sectionLinks.find(({ link }) => link.hash === window.location.hash)?.section;
+  if (destination) window.requestAnimationFrame(() => destination.scrollIntoView({ block: 'start' }));
+  queueNavigationUpdate();
+}
+
 window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
 window.addEventListener('resize', queueNavigationUpdate);
 window.addEventListener('pageshow', queueNavigationUpdate);
-window.addEventListener('hashchange', queueNavigationUpdate);
-queueNavigationUpdate();
+window.addEventListener('hashchange', followSectionLink);
+followSectionLink();
 
 const revealTargets = document.querySelectorAll('[data-reveal]');
 if (revealTargets.length && 'IntersectionObserver' in window) {

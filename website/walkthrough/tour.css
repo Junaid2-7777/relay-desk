@@ -562,3 +562,12 @@
   .tour-page .chapter-steps > li[hidden] { display: list-item !important; }
   .tour-page .chapter-figure[hidden] { display: block !important; }
 }
+
+@media (forced-colors: active) {
+  .tour-index-list a[aria-current], .step-ruler button[aria-current] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
+  }
+}

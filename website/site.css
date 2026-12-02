@@ -977,3 +977,13 @@ a:hover .arrow-external { transform: translate(.13rem, -.13rem) rotate(-45deg); 
     animation-duration: .01ms !important;
   }
 }
+
+@media (forced-colors: active) {
+  .site-header [data-section-link][aria-current] { text-decoration: underline; }
+  .lab-tabs button[aria-selected="true"] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
+  }
+}

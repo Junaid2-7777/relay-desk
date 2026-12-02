@@ -40,11 +40,20 @@ async function visit(width, url, { beforeOpen, reducedMotion = 'reduce' } = {}) 
 async function followSection(page, link, hash) {
   await link.press('Enter');
   await page.waitForURL(url => url.hash === hash);
-  await page.waitForFunction(sectionHash => {
-    const header = document.querySelector('.site-header').getBoundingClientRect();
-    const target = document.querySelector(sectionHash).getBoundingClientRect();
-    return Math.abs(header.top) <= 2 && target.top >= header.bottom - 2 && target.top < innerHeight / 2;
-  }, hash);
+  try {
+    await page.waitForFunction(sectionHash => {
+      const header = document.querySelector('.site-header').getBoundingClientRect();
+      const section = document.querySelector(sectionHash);
+      const gap = Number.parseFloat(getComputedStyle(section).scrollMarginBlockStart) || 0;
+      return Math.abs(header.top) <= 2 && Math.abs(section.getBoundingClientRect().top - header.bottom - gap) <= 4;
+    }, hash);
+  } catch (error) {
+    const positions = await page.evaluate(sectionHash => ({
+      headerBottom: document.querySelector('.site-header').getBoundingClientRect().bottom,
+      sectionTop: document.querySelector(sectionHash).getBoundingClientRect().top
+    }), hash);
+    throw new Error(`The link to ${hash} did not land below the header. ${JSON.stringify(positions)}`, { cause: error });
+  }
 }
 
 try {

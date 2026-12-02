@@ -147,6 +147,27 @@ async function checkTextResize(route, width) {
   await enlarged.page.close();
 }
 
+async function checkPracticeLoading(site) {
+  const ready = Promise.withResolvers();
+  const { page, errors } = await openPage(new URL('./practice/', site), 390, {
+    beforeOpen: page => page.route('**/demo.json', async route => {
+      await ready.promise;
+      await route.continue();
+    })
+  });
+  const footerBelowFold = () => page.locator('footer').evaluate(node => node.getBoundingClientRect().top >= innerHeight);
+  try {
+    await page.locator('#loading').waitFor({ state: 'visible' });
+    assert.ok(await footerBelowFold(), 'The footer should stay below the first screen while sample records load.');
+  } finally {
+    ready.resolve();
+  }
+  await page.locator('#cases').waitFor({ state: 'visible' });
+  assert.ok(await footerBelowFold());
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+
 try {
   let address = process.argv[2];
   if (!address) {
@@ -308,6 +329,7 @@ try {
 
   for (const width of [320, 781]) await checkTextResize(route, width);
   for (const width of [320, 390]) await checkTextResize(site, width);
+  await checkPracticeLoading(site);
 
   console.log('Verified the walkthrough route, all 11 chapters, search, guided and complete modes, screenshot zoom, shared step links, sticky keyboard navigation, 200% text resize, script-free reading, and the practice round trip.');
 } finally {
