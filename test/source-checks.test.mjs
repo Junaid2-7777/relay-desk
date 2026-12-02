@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import { districtProof, districtSource } from '../src/notice-evidence.mjs';
 import { createPublicNoticeReader } from '../src/olostep.mjs';
@@ -40,7 +41,7 @@ async function open(t, settings) {
     });
     return { status: response.status, data: await response.json() };
   }
-  return Object.assign(request, { close, deskContext });
+  return Object.assign(request, { close, deskContext, server });
 }
 
 test('source checks are practice-only and do not change errands, grants or provider records', async t => {
@@ -61,6 +62,7 @@ test('source checks are practice-only and do not change errands, grants or provi
   assert.equal(config.notices.mode, 'replay');
   assert.equal(config.siteReadiness.mode, 'replay');
   assert.deepEqual(config.notices.sources.map(source => source.id), ['pib-2317657', 'pib-2330936']);
+  assert.deepEqual(config.notices.lastConfirmed, []);
   assert.equal((await practice(noticePath, { body: { sourceId: 'https://example.net/' } })).status, 400);
   assert.equal((await practice(noticePath, { body: { sourceId: 'pib-2317657', note: 'Keep local' } })).status, 400);
   assert.equal((await practice(sitePath, { body: { twin: 'different-twin' } })).status, 400);
@@ -92,6 +94,7 @@ test('a saved public notice gives the same application a next check, while only 
   practice = await start(false);
   const { data: config } = await practice('/api/practice/sources');
   assert.deepEqual(config.notices.checks.map(row => row.id).sort(), [older.id, newer.id].sort());
+  assert.deepEqual(config.notices.lastConfirmed, [older, newer]);
   const body = { noticeId: newer.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID() };
   assert.equal((await practice(followupPath, { body: { ...body, noticeId: older.id } })).status, 409);
   assert.equal((await practice(followupPath, { body: { ...body, subject: 'Use my personal name' } })).status, 400);
@@ -152,7 +155,9 @@ test('a saved public notice gives the same application a next check, while only 
     await practice.close();
   }
   practice = await start(true);
-  assert.deepEqual((await practice('/api/practice/sources')).data.notices.checks, []);
+  const resetNotices = (await practice('/api/practice/sources')).data.notices;
+  assert.deepEqual(resetNotices.checks, []);
+  assert.deepEqual(resetNotices.lastConfirmed, []);
   assert.equal((await practice(followupPath, { body })).status, 409);
   assert.ok(!(await practice('/api/desk')).data.errands.some(row => row.id === body.requestId));
   await practice.close();
@@ -171,14 +176,18 @@ test('changing the source mode does not present or pin an archived edition as a 
   };
   const connected = await open(t, { dataDir, householdMode: true, notices: live });
   try {
-    assert.deepEqual((await connected('/api/practice/sources')).data.notices.checks, []);
+    const empty = (await connected('/api/practice/sources')).data.notices;
+    assert.deepEqual(empty.checks, []);
+    assert.deepEqual(empty.lastConfirmed, []);
     assert.equal((await connected('/api/practice/scholarship-followup', { body: {
       noticeId: archived.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID()
     } })).status, 409);
     const { data: retrieved } = await connected('/api/practice/public-notice', { body: { sourceId: 'pib-2330936' } });
     assert.equal(retrieved.mode, 'olostep');
     assert.notEqual(retrieved.id, archived.id);
-    assert.deepEqual((await connected('/api/practice/sources')).data.notices.checks, [retrieved]);
+    const recent = (await connected('/api/practice/sources')).data.notices;
+    assert.deepEqual(recent.checks, [retrieved]);
+    assert.deepEqual(recent.lastConfirmed, [retrieved]);
   } finally {
     await connected.close();
   }
@@ -202,8 +211,14 @@ test('new follow-ups require current evidence while a completed save can be repl
   const original = await save(body);
   assert.equal(original.status, 201);
   needsReview = true;
-  assert.equal((await check()).data.status, 'needs-review');
-  assert.equal((await save({ ...body, requestId: randomUUID() })).status, 409);
+  const review = (await check()).data;
+  assert.equal(review.status, 'needs-review');
+  const { checks, lastConfirmed } = (await practice('/api/practice/sources')).data.notices;
+  assert.deepEqual(checks, [review]);
+  assert.deepEqual(lastConfirmed, [first]);
+  const blocked = await save({ ...body, requestId: randomUUID() });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.data.code, 'notice-evidence-changed');
   assert.deepEqual(await save(body), original);
 });
 
@@ -225,7 +240,7 @@ test('a live notice outage persists across restart and gates new follow-ups unti
   let practice = await start(true);
   const check = () => practice('/api/practice/public-notice', { body: { sourceId } });
   const save = body => practice('/api/practice/scholarship-followup', { body });
-  const latest = async client => (await client('/api/practice/sources')).data.notices.checks;
+  const current = async client => (await client('/api/practice/sources')).data.notices;
   try {
     const retrieved = await check();
     assert.equal(retrieved.status, 200);
@@ -241,7 +256,9 @@ test('a live notice outage persists across restart and gates new follow-ups unti
       outageStatus = status;
       assert.deepEqual(await check(), { status, data: { error, code: 'public-notice-unavailable' } });
     }
-    const [recent] = await latest(practice);
+    const down = await current(practice);
+    const [recent] = down.checks;
+    assert.deepEqual(down.lastConfirmed, [retrieved.data]);
     const { id, ...attempt } = recent;
     assert.match(id, /^[\da-f]{64}$/u);
     assert.notEqual(id, retrieved.data.id);
@@ -252,13 +269,16 @@ test('a live notice outage persists across restart and gates new follow-ups unti
     await practice.close();
 
     practice = await start(false, replay);
-    assert.deepEqual(await latest(practice), []);
+    const archive = await current(practice);
+    assert.deepEqual(archive.checks, []);
+    assert.deepEqual(archive.lastConfirmed, []);
     await practice.close();
     practice = await start(false);
-    assert.deepEqual(await latest(practice), [recent]);
+    assert.deepEqual(await current(practice), down);
     const fresh = { ...body, subject: 'nmmss-205', requestId: randomUUID() };
     assert.deepEqual(await save(fresh), {
-      status: 409, data: { error: 'A newer check changed the evidence. Compare the notices again before saving.' }
+      status: 409, data: { error: 'A newer check changed the evidence. Compare the notices again before saving.',
+        code: 'notice-evidence-changed' }
     });
     assert.deepEqual(await save(body), pinned);
     const { data: { errands } } = await practice('/api/desk');
@@ -267,12 +287,51 @@ test('a live notice outage persists across restart and gates new follow-ups unti
 
     outageStatus = undefined;
     assert.deepEqual(await check(), retrieved);
-    assert.deepEqual(await latest(practice), [retrieved.data]);
+    const restored = await current(practice);
+    assert.deepEqual(restored.checks, [retrieved.data]);
+    assert.deepEqual(restored.lastConfirmed, [retrieved.data]);
     assert.equal((await save(fresh)).status, 201);
     await practice.close();
     practice = await start(true);
-    assert.deepEqual(await latest(practice), []);
+    const reset = await current(practice);
+    assert.deepEqual(reset.checks, []);
+    assert.deepEqual(reset.lastConfirmed, []);
   } finally {
     await practice.close();
   }
+});
+
+test('overlapping requests for the same live notice share one read and a later request checks again', async t => {
+  const replay = createPublicNoticeReader({ apiKey: '', clock });
+  const entered = Promise.withResolvers();
+  const continueRead = Promise.withResolvers();
+  let calls = 0;
+  const notices = {
+    ...replay, mode: 'olostep',
+    async check(sourceId) {
+      calls += 1;
+      entered.resolve();
+      await continueRead.promise;
+      return { ...await replay.check(sourceId), mode: 'olostep' };
+    }
+  };
+  const practice = await open(t, { householdMode: true, reset: true, notices });
+  const check = () => practice('/api/practice/public-notice', { body: { sourceId: 'pib-2330936' } });
+  const first = check();
+  await entered.promise;
+  const received = once(practice.server, 'request');
+  const overlapping = check();
+  try {
+    const [request] = await received;
+    if (!request.readableEnded) await once(request, 'end');
+    await setImmediate();
+  } finally {
+    continueRead.resolve();
+  }
+  const [a, b] = await Promise.all([first, overlapping]);
+  assert.equal(calls, 1);
+  assert.equal(a.status, 200);
+  assert.deepEqual(b, a);
+  assert.deepEqual(await check(), a);
+  assert.equal(calls, 2);
 });

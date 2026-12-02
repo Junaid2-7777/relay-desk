@@ -167,7 +167,7 @@ export function createDeskServer({
         sourceSession(request);
         return send(response, 200, {
           notices: { mode: notices.mode, sources: notices.sources,
-            checks: desk.readWithContext(() => noticeEvidence.latest(desk.deskContext(), notices.mode)) },
+            ...desk.readWithContext(() => noticeEvidence.history(desk.deskContext(), notices.mode, notices.sources)) },
           siteReadiness: { mode: siteReadiness.mode,
             ...desk.readWithContext(() => equipmentEvidence.current(desk.deskContext(), equipmentScope)) },
           companyLookup: { mode: companyLookup.mode, options: companyLookup.options }
@@ -225,9 +225,10 @@ export function createDeskServer({
         }
         const districtSubject = receiptIdentifier(subject, 'a practice application reference');
         function confirmNotice() {
-          const current = noticeEvidence.latest(context, notices.mode).find(row => row.sourceId === latestEdition.id);
+          const current = noticeEvidence.latest(context, notices.mode, latestEdition.id);
           if (current?.status !== 'found' || current.deadline !== evidence.deadline || current.quote !== evidence.quote) {
-            throw new DeskError('A newer check changed the evidence. Compare the notices again before saving.', 409);
+            throw new DeskError('A newer check changed the evidence. Compare the notices again before saving.',
+              409, 'notice-evidence-changed');
           }
         }
         return send(response, 201, desk.save({

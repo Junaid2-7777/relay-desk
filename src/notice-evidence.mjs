@@ -23,11 +23,17 @@ export function openNoticeEvidence(dataDir) {
   const insert = database.prepare('INSERT OR REPLACE INTO notice_checks VALUES (?, ?, ?, ?, ?, ?)');
   const find = database.prepare('SELECT record FROM notice_checks WHERE desk = ? AND mode = ? AND id = ?');
   const latest = database.prepare(`
-    WITH ranked AS (
-      SELECT record, ROW_NUMBER() OVER (PARTITION BY source ORDER BY rowid DESC) AS position
-      FROM notice_checks WHERE desk = ? AND mode = ?
+    SELECT record FROM notice_checks WHERE desk = ? AND mode = ? AND source = ? ORDER BY rowid DESC LIMIT 1
+  `);
+  const history = database.prepare(`
+    WITH grouped AS (
+      SELECT source, MAX(rowid) AS latest,
+        MAX(CASE WHEN json_extract(record, '$.status') = 'found' THEN rowid END) AS confirmed
+      FROM notice_checks WHERE desk = ? AND mode = ? GROUP BY source
     )
-    SELECT record FROM ranked WHERE position = 1
+    SELECT grouped.source, latest.record AS latest, confirmed.record AS confirmed
+    FROM grouped JOIN notice_checks latest ON latest.rowid = grouped.latest
+    LEFT JOIN notice_checks confirmed ON confirmed.rowid = grouped.confirmed
   `);
   const read = row => row && JSON.parse(row.record);
   return {
@@ -38,7 +44,18 @@ export function openNoticeEvidence(dataDir) {
       return snapshot;
     },
     find: (desk, mode, id) => read(find.get(desk, mode, id)),
-    latest: (desk, mode) => latest.all(desk, mode).map(read),
+    latest: (desk, mode, source) => read(latest.get(desk, mode, source)),
+    history(desk, mode, sources) {
+      const rows = new Map(history.all(desk, mode).map(row => [row.source, row]));
+      const result = { checks: [], lastConfirmed: [] };
+      for (const { id } of sources) {
+        const row = rows.get(id);
+        if (!row) continue;
+        result.checks.push(JSON.parse(row.latest));
+        if (row.confirmed) result.lastConfirmed.push(JSON.parse(row.confirmed));
+      }
+      return result;
+    },
     close: () => database.close()
   };
 }
