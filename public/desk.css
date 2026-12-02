@@ -123,6 +123,20 @@ button:disabled { cursor: default; opacity: .65; }
   text-underline-offset: .2em;
 }
 .household { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
+.returning { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
+.returning h1 { font-size: clamp(2rem, 4vw, 3.6rem); }
+.private-workspace { padding-block-start: .8rem; }
+.private-attention { margin: 0; font-weight: 700; }
+.private-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: .75rem;
+  margin-block-start: .65rem;
+}
+.private-filters input, .private-filters select { inline-size: 100%; min-inline-size: 0; }
+.private-results { font-size: .9rem; }
+.private-no-results { margin-block-start: .65rem; flex-wrap: wrap; gap: .65rem; }
+.private-no-results p { margin: 0; }
 .household h1 { font-size: clamp(2rem, 4vw, 3.6rem); }
 #errands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding-top: 1.25rem; }
 .empty {
@@ -309,11 +323,12 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 .site-check .source-scope { margin-block: .5rem .75rem; }
 
 @media (max-width: 49rem) {
-  .desk, .household { grid-template-columns: minmax(0, 1fr); }
+  .desk, .household, .returning { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 25rem) {
   .frame { width: calc(100% - 24px); }
   .masthead-inner { min-height: 4rem; }
   .receipt { padding-inline: clamp(.4rem, 3vw, 1rem); }
   .receipt .source { padding-inline: clamp(.25rem, 2.4vw, .75rem); }
+  .private-filters { grid-template-columns: minmax(0, 1fr); }
 }

@@ -64,7 +64,7 @@ export function reviewNeeded(record, now) {
 }
 
 function priority(record, now) {
-  if (record.status === 'verified') return 2;
+  if (record.status === 'verified' || record.status === 'resolved') return 2;
   if (record.status === 'stopped') return 3;
   return reviewNeeded(record, now) ? 0 : 1;
 }

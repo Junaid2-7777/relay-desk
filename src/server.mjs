@@ -25,6 +25,8 @@ const assets = new Map([
   ['/shared/brief-order.mjs', ['../shared/brief-order.mjs', 'text/javascript']],
   ['/shared/bill-terms.mjs', ['../shared/bill-terms.mjs', 'text/javascript']],
   ['/shared/evidence-time.mjs', ['../shared/evidence-time.mjs', 'text/javascript']],
+  ['/shared/private-portfolio.mjs', ['../shared/private-portfolio.mjs', 'text/javascript']],
+  ['/private-workspace.mjs', ['../public/private-workspace.mjs', 'text/javascript']],
   ['/shared/grant-time.mjs', ['../shared/grant-time.mjs', 'text/javascript']],
   ['/household.mjs', ['../public/household.mjs', 'text/javascript']],
   ['/source-checks.mjs', ['../public/source-checks.mjs', 'text/javascript']],

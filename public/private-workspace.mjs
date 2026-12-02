@@ -1,0 +1,60 @@
+import { privatePortfolio } from '../shared/private-portfolio.mjs';
+
+export function bindPrivateWorkspace(errands) {
+  const get = id => document.getElementById(id);
+  const workspace = get('private-workspace');
+  const filters = get('private-filters');
+  const attentionLabel = get('private-attention');
+  const search = get('private-search');
+  const view = get('private-view');
+  const results = get('private-results');
+  const empty = get('private-no-results');
+  let records = [];
+  let today;
+  let enabled = false;
+
+  function render() {
+    const { visible, attention } = privatePortfolio(records, { today, view: view.value, query: search.value });
+    const ids = new Set(visible.map(record => `errand-${record.id}`));
+    for (const card of errands.querySelectorAll('article')) card.hidden = !ids.has(card.id);
+    empty.hidden = !records.length || visible.length > 0;
+    const { today: dueToday, overdue } = attention;
+    attentionLabel.hidden = dueToday + overdue === 0;
+    attentionLabel.textContent = [dueToday && `${dueToday} to check today`, overdue && `${overdue} overdue`].filter(Boolean).join(' · ');
+    const filtered = view.value !== 'all' || Boolean(search.value.trim());
+    filters.hidden = !filtered && records.length < 2 && records.every(record => record.status === 'open');
+    results.textContent = filtered
+      ? `Showing ${visible.length} of ${records.length} ${records.length === 1 ? 'errand' : 'errands'}`
+      : '';
+  }
+
+  function reset() {
+    search.value = '';
+    view.value = 'all';
+    render();
+  }
+
+  search.addEventListener('input', render);
+  view.addEventListener('change', render);
+  get('private-reset').addEventListener('click', () => {
+    reset();
+    (filters.hidden ? get('errands-heading') : search).focus();
+  });
+
+  return {
+    update(items, day, privateMode) {
+      records = items;
+      today = day;
+      enabled = Boolean(privateMode);
+      workspace.hidden = !enabled || !records.length;
+      if (enabled) render();
+      else empty.hidden = true;
+    },
+    reveal(card) {
+      if (enabled && card?.hidden) reset();
+    },
+    focusResults() {
+      (results.textContent ? results : get('errands-heading')).focus();
+    }
+  };
+}

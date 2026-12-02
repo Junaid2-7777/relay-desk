@@ -87,15 +87,39 @@
       </section>
       <section aria-labelledby="errands-heading" class="work">
         <div class="work-header">
-          <h2 id="errands-heading">Your errands</h2>
+          <h2 id="errands-heading" tabindex="-1">Your errands</h2>
           <div class="work-actions">
             <button id="checkpoint" type="button" hidden>Check your errands</button>
             <a id="add-errand" href="#intake-heading" hidden>Add errand</a>
             <a id="show-sources" href="#public-notices-heading" hidden>Source checks</a>
           </div>
         </div>
+        <section id="private-workspace" class="private-workspace" aria-label="Find a saved errand" hidden>
+          <p id="private-attention" class="private-attention" hidden></p>
+          <div id="private-filters" class="private-filters" hidden>
+            <div>
+              <label for="private-search">Find an errand</label>
+              <input id="private-search" type="search" maxlength="160" autocomplete="off">
+            </div>
+            <div>
+              <label for="private-view">Show</label>
+              <select id="private-view">
+                <option value="all">All errands</option>
+                <option value="due">Due or overdue</option>
+                <option value="open">Open</option>
+                <option value="resolved">Resolved by you</option>
+                <option value="stopped">Stopped</option>
+              </select>
+            </div>
+          </div>
+          <p id="private-results" class="status private-results" role="status" tabindex="-1"></p>
+        </section>
         <p id="checkpoint-status" class="status" role="status"></p>
         <div id="errands"><p>Loading your errands…</p></div>
+        <div id="private-no-results" class="empty private-no-results" hidden>
+          <p>No errands match these filters.</p>
+          <button id="private-reset" type="button">Clear filters</button>
+        </div>
         <noscript><p>Enable JavaScript to open your saved errands.</p></noscript>
       </section>
     </main>

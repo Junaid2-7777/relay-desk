@@ -2,6 +2,7 @@ import { grantActiveAt, grantStateAt, orderChecks, reviewNeeded } from '../share
 import { evidenceInstant } from '../shared/evidence-time.mjs';
 import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
+import { bindPrivateWorkspace } from './private-workspace.mjs';
 
 const element = id => document.getElementById(id);
 const intake = element('intake');
@@ -16,6 +17,7 @@ const statusMessage = element('intake-status');
 const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
+const privateWorkspace = bindPrivateWorkspace(errands);
 const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
@@ -539,6 +541,7 @@ function renderErrand(record, accessState) {
   part('goal').id = `goal-${id}`;
   card.setAttribute('aria-labelledby', part('goal').id);
   part('note').textContent = note;
+  if (privateDesk) part('note').closest('details').open = false;
   const reviewing = reviewNeeded(record, deskTime);
   part('status').textContent = record.publicNotice && record.status !== 'stopped'
     ? (record.status === 'verified' ? 'District verification complete' : 'Waiting for the district receipt')
@@ -573,6 +576,10 @@ function renderErrand(record, accessState) {
     records = records.map(item => item.id === id ? result : item);
     showErrands(id);
     const updated = element(card.id);
+    if (privateDesk && updated?.hidden) {
+      privateWorkspace.focusResults();
+      return;
+    }
     if (showEvidence) {
       const panel = updated.querySelector('[data-evidence] details');
       panel.open = true;
@@ -900,6 +907,15 @@ function renderErrand(record, accessState) {
 }
 
 function showErrands(changedId) {
+  if (privateDesk) {
+    const returning = records.length > 0;
+    const main = element('main');
+    const newErrand = intake.closest('section');
+    const work = errands.closest('section');
+    main.classList.toggle('returning', returning);
+    if (returning && work.previousElementSibling === newErrand) newErrand.before(work);
+    addErrand.hidden = !returning;
+  }
   if (records.length) {
     const prior = new Map([...errands.querySelectorAll('article')].map(card => [card.id, card]));
     const ordered = orderChecks([...records], householdMode, deskTime);
@@ -916,6 +932,7 @@ function showErrands(changedId) {
     });
     if (!householdMode) {
       errands.replaceChildren(...cards.map(([, card]) => card));
+      privateWorkspace.update(records, deskDay, privateDesk);
       return;
     }
     const open = cards.filter(([record]) => !['verified', 'stopped'].includes(record.status))
@@ -943,6 +960,7 @@ function showErrands(changedId) {
   empty.className = 'empty';
   empty.textContent = 'Saved errands will appear here.';
   errands.replaceChildren(empty);
+  privateWorkspace.update(records, deskDay, privateDesk);
 }
 
 function showBrief({ today, now, errands: items, fixture, household, plannerMode, receiptSources: sources = [] }) {
@@ -1100,7 +1118,9 @@ review.addEventListener('submit', async event => {
     reviewedNote = undefined;
     intake.hidden = false;
     statusMessage.textContent = 'Errand saved.';
-    element(`errand-${record.id}`).querySelector('h3').focus();
+    const card = element(`errand-${record.id}`);
+    privateWorkspace.reveal(card);
+    card.querySelector('h3').focus();
   } catch (error) {
     errorMessage.textContent = error.message;
   } finally {
