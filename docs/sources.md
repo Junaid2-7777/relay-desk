@@ -15,6 +15,14 @@ Lucie Martin, Liam Delaney and Orla Doyle studied everyday administrative work i
 
 The portfolio amounts, invoices, messages, calendar entries, counterparties and settlement records are invented for the fixture. The references above inform the simulator contracts. Production access to mail, service providers, calendars or financial records would need to be established separately for each integration.
 
+## Connected practice sources
+
+| Service | What Relay can establish | What the desk shows |
+| --- | --- | --- |
+| Olostep Scrapes | Retrieve two registered public Ministry notices and show the district deadline in each edition. | The selected notice's source URL, exact passage, edition, retrieval time and live or replay mode. Individual proof still comes from the configured district receipt. [Live observations](olostep.md#live-observations) · [Scrapes API](https://docs.olostep.com/api-reference/scrapes/create) |
+| Cyberwave REST | Read recent connection events for the configured equipment twin. | The practice view shows the last matching event and check time, or an unknown result when the provider has no history. Booking proof is recorded by the appointment provider and calendar. [Hosted observation](cyberwave.md#hosted-observation) |
+| n8n Cloud and OpenAI | Return a draft goal, check date and evidence request for user review. | The rehearsal report records interpretation separately from outcomes read back from the simulator. Current live smoke and rehearsal use the managed `gpt-5.4-mini` alias. [Planner contract and gateway setup](n8n.md) |
+
 ## A specialist case with real dates
 
 The scholarship study remains a regression case for dated evidence, scoped revisions and two independent verifying officers. Four public Ministry notices provide historical schedule changes. Synthetic case records supply the individual handoffs. [NMMSS source register](scholarship-sources.md#nmmss-timeline)

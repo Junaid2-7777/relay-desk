@@ -1,4 +1,5 @@
 import { zonedInstant } from './evidence-time.mjs';
+import { billSourceMatches } from './bill-terms.mjs';
 import { grantActiveAt } from './grant-time.mjs';
 
 export { grantActiveAt, grantStateAt } from './grant-time.mjs';
@@ -18,11 +19,12 @@ export function billDecision(record, now) {
       sameFields(deferred, invoice, invoiceTerms)) return null;
 
   const canDefer = invoice.invoiceId === bill.invoiceId && activeOperation(grants?.invoice, 'invoice', now) &&
-    sameFields(grants.invoice.scope, bill, invoiceScopeFields);
+    sameFields(grants.invoice.scope, bill, invoiceScopeFields) && billSourceMatches(bill, grants.invoice.scope);
   const exception = Number.isSafeInteger(capMinor) && capMinor >= 0 && Number.isSafeInteger(invoice.amountMinor) &&
     invoice.amountMinor > capMinor && sameFields(invoice, bill, invoiceScopeFields);
   const canApprove = canDefer && exception && activeOperation(grants?.payment, 'payment', now) &&
-    sameFields(grants.payment.scope, invoice, ['payee', 'currency']) && grants.payment.scope.capMinor === capMinor;
+    sameFields(grants.payment.scope, invoice, ['payee', 'currency']) && grants.payment.scope.capMinor === capMinor &&
+    billSourceMatches(bill, grants.payment.scope);
   const approved = canApprove && grantActiveAt(approval, now) && approval.grantRevision === grants.payment.revision &&
     sameFields(approval, invoice, invoiceTerms);
   return { canDefer, canApprove, approved, exception };

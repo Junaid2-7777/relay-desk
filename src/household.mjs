@@ -26,7 +26,8 @@ export function scopes(record) {
     const { payee, currency } = record.bill;
     return {
       invoice: record.bill,
-      payment: { payee, currency, capMinor: record.capMinor, maxCount: 1 }
+      payment: { ...(record.bill.issuer ? { issuer: record.bill.issuer, invoiceId: record.bill.invoiceId } : {}),
+        payee, currency, capMinor: record.capMinor, maxCount: 1 }
     };
   }
   return {};

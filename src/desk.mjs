@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { openDatabase } from './sqlite.mjs';
 import { kolkataDay as localDay, zonedInstant } from '../shared/evidence-time.mjs';
 import { billApprovalMs } from '../shared/grant-time.mjs';
+import { practiceBillIssuer } from '../shared/bill-terms.mjs';
+import { mondayBill } from './bill-fixture.mjs';
 import { openActionJournal } from './action-journal.mjs';
 import { invoiceGrant } from './bill.mjs';
 import { billDecision, orderChecks } from '../shared/brief-order.mjs';
@@ -240,7 +242,12 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   }
   function projectErrand(record) {
     if (record.visitOptions) record = projectVisitOptions(record, clock());
+    if (household && record.practiceCase && record.bill) return { ...record, billPlanEditable: canEditBill(record) };
     return household && record.practiceCase && record.visit ? { ...record, visitPlanEditable: canEditVisit(record) } : record;
+  }
+  function canEditBill(record) {
+    return Boolean(record.practiceCase && record.bill && record.status === 'open' && !record.payment &&
+      !journal.latest(record.id, 'pay'));
   }
   function pendingFollowup(record) {
     if (!household?.outbox || !seedRefund(record) || record.queuedFollowup) return null;
@@ -599,19 +606,37 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           : { ...withoutAccess, status: 'stopped', stoppedStatus: record.status };
       });
     },
-    setup(id, { revision, capability, issuer, subject, amountMinor, service, owner, type, status, windowStart, windowEnd }) {
-      if (!household || !['receipt', 'visit', 'refund'].includes(capability)) throw new DeskError('Choose a practice capability.');
+    setup(id, { revision, capability, issuer, subject, amountMinor, payee, currency, capMinor, service, owner, type, status, windowStart, windowEnd }) {
+      if (!household || !['receipt', 'visit', 'refund', 'bill'].includes(capability)) throw new DeskError('Choose a practice capability.');
       return changeCase(id, record => {
         requireRevision(record, revision);
         if (record.publicNotice) throw new DeskError('This follow-up keeps its original district and application reference.', 409);
         const editingReceipt = capability === 'receipt' && Boolean(record.receiptPlan) && !record.visit;
         const editingVisit = capability === 'visit' && canEditVisit(record);
         const editingRefund = capability === 'refund' && record.practiceCase && Boolean(record.refund);
-        const firstPlan = !record.visit && !record.receiptPlan && !record.refund && Object.hasOwn(record, 'practicePlan');
-        if (record.status !== 'open' || (!editingReceipt && !editingVisit && !editingRefund && !firstPlan)) {
+        const editingBill = capability === 'bill' && canEditBill(record);
+        const firstPlan = !record.visit && !record.receiptPlan && !record.refund && !record.bill && Object.hasOwn(record, 'practicePlan');
+        if (record.status !== 'open' || (!editingReceipt && !editingVisit && !editingRefund && !editingBill && !firstPlan)) {
           throw new DeskError('This errand cannot change its agreed plan.', 409);
         }
         const { practicePlan, ...existing } = record;
+        if (capability === 'bill') {
+          const invoiceId = receiptIdentifier(subject, 'a practice invoice reference');
+          if (invoiceId === mondayBill.invoiceId) throw new DeskError('Use a new practice invoice reference for this errand.');
+          if (issuer !== practiceBillIssuer) throw new DeskError('Choose the practice billing issuer.');
+          const bill = { issuer, invoiceId, payee: receiptIdentifier(payee, 'a payee identifier'), currency };
+          if (typeof currency !== 'string' || !/^[A-Z]{3}$/u.test(currency) || !Number.isSafeInteger(capMinor) || capMinor < 0) {
+            throw new DeskError('Choose a three-letter currency and a valid standing limit in its minor units.');
+          }
+          if (editingBill && Object.keys(bill).every(key => record.bill[key] === bill[key]) && record.capMinor === capMinor) return record;
+          const grants = Object.fromEntries(Object.entries(record.grants ?? {}).map(([operation, grant]) => [
+            operation, grant.status === 'withdrawn' ? grant : makeGrant(operation, grant.scope, 'withdrawn', grant, clock())
+          ]));
+          return {
+            ...existing, kind: 'bill', owner: bill.payee, bill, capMinor, grants,
+            invoice: null, previousInvoice: null, approval: null, deferred: null, issue: 'bill-permission'
+          };
+        }
         if (capability === 'refund') {
           const reference = receiptIdentifier(subject, 'a practice return reference');
           if (!refundFixture || reference === refundFixture.subject.reference) {

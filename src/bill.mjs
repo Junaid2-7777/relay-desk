@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { evidenceInstant } from '../shared/evidence-time.mjs';
+import { billSourceMatches } from '../shared/bill-terms.mjs';
 import { grantStateAt } from '../shared/grant-time.mjs';
 import { activeGrant, sameInvoice } from './household.mjs';
 
@@ -9,14 +10,16 @@ function sameSubject(left, right) {
 
 export function invoiceGrant(record, terms, now) {
   const grant = record?.grants?.invoice;
-  return grant?.operation === 'invoice' && activeGrant(grant, now) && sameSubject(grant.scope, terms) ? grant : null;
+  return grant?.operation === 'invoice' && activeGrant(grant, now) && sameSubject(grant.scope, terms) &&
+    billSourceMatches(record.bill, grant.scope) ? grant : null;
 }
 
 function paymentGrant(record, terms, now) {
   const grant = record?.grants?.payment;
   const scope = grant?.scope;
   return grant?.operation === 'payment' && activeGrant(grant, now) && sameSubject(record.bill, terms) &&
-    scope?.payee === terms.payee && scope?.currency === terms.currency ? grant : null;
+    scope?.payee === terms.payee && scope.currency === terms.currency && scope.capMinor === record.capMinor &&
+    billSourceMatches(record.bill, scope) ? grant : null;
 }
 
 function exactApprovalState(record, terms, grant, now) {

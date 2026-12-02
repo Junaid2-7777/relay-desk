@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { reviewNeeded } from '../shared/brief-order.mjs';
 import { openBillFixture } from '../src/bill-fixture.mjs';
+import { billSourceMatches } from '../shared/bill-terms.mjs';
 import { openOutboxFixture } from '../src/outbox-fixture.mjs';
 import { isReceiptIdentifier, openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createRecordedPlanner } from '../src/recorded-planner.mjs';
@@ -278,6 +279,7 @@ function billDecisionScope(record, checkedAt) {
   const read = currentDecisionGrant(record, 'invoice', checkedAt);
   const spend = currentDecisionGrant(record, 'payment', checkedAt);
   if (!read || !spend || !sameFields(read.scope, invoice, billSubjectFields) ||
+      !billSourceMatches(bill, read.scope) || !billSourceMatches(bill, spend.scope) ||
       !sameFields(spend.scope, invoice, paymentGrantFields) || spend.scope.capMinor !== capMinor ||
       !Number.isSafeInteger(spend.scope.maxCount) || spend.scope.maxCount < 1) return null;
   const approved = active(approval, checkedAt, billApprovalDuration) &&

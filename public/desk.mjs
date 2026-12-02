@@ -447,6 +447,7 @@ function renderErrand(record, accessState) {
   card.dataset.day = deskDay;
   card.dataset.pendingFollowup = Boolean(record.pendingFollowup);
   card.dataset.visitPlanEditable = Boolean(record.visitPlanEditable);
+  card.dataset.billPlanEditable = Boolean(record.billPlanEditable);
   card.dataset.accessState = accessState;
   part('goal').textContent = goal;
   part('goal').tabIndex = -1;
@@ -535,7 +536,7 @@ function renderErrand(record, accessState) {
       }
     };
     if (!canSetUp && !record.refund) renderHousehold(panel, part('facts'), record, run, deskTime);
-    if (canSetUp || editableRefund || (record.receiptPlan && record.status === 'open' && !record.publicNotice) || record.visitPlanEditable) {
+    if (canSetUp || editableRefund || record.billPlanEditable || (record.receiptPlan && record.status === 'open' && !record.publicNotice) || record.visitPlanEditable) {
       renderPracticeSetup(panel, record, receiptSources, run, (dirty, details) => {
         const key = `setup-${id}`;
         if (dirty) openEdits.add(key);
@@ -819,7 +820,8 @@ function showErrands(changedId) {
         .map(([operation, grant]) => `${operation}:${grantStateAt(grant, deskTime)}`).sort().join(' ');
       const reuse = record.id !== changedId && existing?.dataset.revision === String(record.revision) &&
         existing.dataset.day === deskDay && existing.dataset.pendingFollowup === String(Boolean(record.pendingFollowup)) &&
-        existing.dataset.visitPlanEditable === String(Boolean(record.visitPlanEditable)) && existing.dataset.accessState === accessState;
+        existing.dataset.visitPlanEditable === String(Boolean(record.visitPlanEditable)) &&
+        existing.dataset.billPlanEditable === String(Boolean(record.billPlanEditable)) && existing.dataset.accessState === accessState;
       return [record, reuse ? existing : renderErrand(record, accessState)];
     });
     if (!householdMode) {

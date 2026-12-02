@@ -133,12 +133,13 @@ export function openBillFixture({ dataDir, clock = () => new Date() }) {
     writeInvoice.run(invoiceId, revision, payee, payeeLabel, amountMinor, currency);
   }
 
-  function publishRevision(invoice) {
+  function publishRevision(invoice, { allowNew = false } = {}) {
     return transaction(() => {
       const current = latestInvoice.get(invoice.invoiceId);
-      if (!current) throw new Error('Start the practice household before revising its bill.');
-      if (sameTerms(current, invoice) && current.payeeLabel === invoice.payeeLabel) return plain(current);
-      if (invoice.revision <= current.revision) throw new Error('Give changed bill terms a revision above the latest one.');
+      if (!current && !allowNew) throw new Error('Start the practice household before revising its bill.');
+      if (!current && invoice.revision !== 1) throw new Error('Publish revision 1 for a new practice invoice.');
+      if (current && sameTerms(current, invoice) && current.payeeLabel === invoice.payeeLabel) return plain(current);
+      if (current && invoice.revision <= current.revision) throw new Error('Give changed bill terms a revision above the latest one.');
       putInvoice(invoice);
       return plain(latestInvoice.get(invoice.invoiceId));
     });

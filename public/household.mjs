@@ -1,5 +1,6 @@
 import { billDecision, grantStateAt, reviewNeeded, visitConflictDecision } from '../shared/brief-order.mjs';
 import { zonedInstant } from '../shared/evidence-time.mjs';
+import { practiceBillIssuer } from '../shared/bill-terms.mjs';
 
 const activity = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata'
@@ -24,6 +25,26 @@ export function money(amountMinor, currency = 'INR') {
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/u.test(currency)) return `${amountMinor} minor units (currency unclear)`;
   const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency, minimumFractionDigits: 0 });
   return formatter.format(amountMinor / 10 ** formatter.resolvedOptions().maximumFractionDigits);
+}
+
+function currencyDigits(currency) {
+  return /^[A-Z]{3}$/u.test(currency) ? new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits : null;
+}
+
+function inputAmount(amountMinor, currency) {
+  const digits = currencyDigits(currency);
+  if (!digits) return String(amountMinor);
+  const value = String(amountMinor).padStart(digits + 1, '0');
+  return value.slice(0, -digits) + '.' + value.slice(-digits);
+}
+
+function minorAmount(text, currency) {
+  const digits = currencyDigits(currency);
+  const match = /^(\d+)(?:\.(\d+))?$/u.exec(text.trim());
+  const fraction = match?.[2] ?? '';
+  if (digits === null || !match || fraction.length > digits) return null;
+  const amount = Number(match[1] + fraction.padEnd(digits, '0'));
+  return Number.isSafeInteger(amount) ? amount : null;
 }
 
 export function addText(parent, tag, text) {
@@ -104,8 +125,10 @@ function permissions(record) {
     ];
   }
   return [
-    ['invoice', 'Invoice and receipts', `Read ${record.bill.invoiceId} and its payment receipts.`],
-    ['payment', 'Bill payment', `Pay this invoice to ${record.owner} once, up to ${money(record.capMinor, record.bill.currency)}.`]
+    ['invoice', 'Invoice and receipts', record.bill.issuer
+      ? `Read invoice ${record.bill.invoiceId} and its payment receipts from ${record.bill.issuer}.`
+      : `Read ${record.bill.invoiceId} and its payment receipts.`],
+    ['payment', 'Bill payment', `Pay ${record.bill.issuer ? record.bill.invoiceId : 'this invoice'} to ${record.owner} once, up to ${money(record.capMinor, record.bill.currency)}.`]
   ];
 }
 
@@ -160,6 +183,11 @@ function renderBill(panel, list, record, run, deskTime) {
   }
   if (invoice) fact(list, reviewing ? 'Invoice under review' : 'Last seen invoice', money(invoice.amountMinor, invoice.currency));
   fact(list, 'Standing limit', money(capMinor, bill.currency));
+  if (bill.issuer) {
+    fact(list, 'Billing issuer', bill.issuer);
+    if (!invoice) fact(list, 'Agreed invoice', bill.invoiceId);
+    fact(list, 'Agreed payee and currency', `${bill.payee} · ${bill.currency}`);
+  }
   if (invoice) {
     fact(terms, 'Invoice', `${invoice.invoiceId} · revision ${invoice.revision}`);
     fact(terms, 'Payee', `${invoice.payeeLabel} · ${invoice.payee}`);
@@ -173,7 +201,9 @@ function renderBill(panel, list, record, run, deskTime) {
       const choices = document.createElement('div');
       choices.className = 'actions bill-actions';
       if (decision.canApprove) {
-        addText(panel, 'p', `Pay once for this revision. Future bills keep the ${money(capMinor, bill.currency)} limit.`);
+        addText(panel, 'p', bill.issuer
+          ? `This one-time approval leaves this invoice’s standing limit at ${money(capMinor, bill.currency)}.`
+          : `Pay once for this revision. Future bills keep the ${money(capMinor, bill.currency)} limit.`);
         action(choices, `Pay ${money(invoice.amountMinor, invoice.currency)} once`, event =>
           run('bill-choice', { choice: 'approve', revision: record.revision }, event.currentTarget, true)).className = 'primary';
       } else if (decision.exception) {
@@ -279,8 +309,9 @@ export function renderHousehold(panel, list, record, run, deskTime) {
 export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   const editingVisit = record.visitPlanEditable === true;
   const editingRefund = Boolean(record.refund);
-  const editing = editingVisit || editingRefund || Boolean(record.receiptPlan);
-  const checkedItem = editingVisit ? 'visit' : editingRefund ? 'refund' : 'receipt';
+  const editingBill = record.billPlanEditable === true;
+  const editing = editingVisit || editingRefund || editingBill || Boolean(record.receiptPlan);
+  const checkedItem = editingVisit ? 'visit' : editingRefund ? 'refund' : editingBill ? 'invoice' : 'receipt';
   let suggestion = record.receiptPlan ?? record.practicePlan ?? {};
   if (!editing && record.kind === 'refund' && !record.publicNotice && suggestion.capability !== 'visit' &&
       !suggestion.issuer && !suggestion.status) {
@@ -289,14 +320,16 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   if (editingVisit) suggestion = { ...record.visit, capability: 'visit' };
   if (editingRefund) suggestion = {
     capability: 'refund', subject: record.refund.reference,
-    amount: String(record.refund.amountMinor).padStart(3, '0').replace(/(\d{2})$/u, '.$1')
+    amount: inputAmount(record.refund.amountMinor, record.refund.currency)
   };
+  if (editingBill) suggestion = { ...record.bill, capability: 'bill', subject: record.bill.invoiceId, cap: inputAmount(record.capMinor, record.bill.currency) };
   const details = document.createElement('details');
   details.className = 'source evidence';
   const summary = addText(details, 'summary', editing ? `Edit ${checkedItem} check` : 'Set up a practice check');
   addText(details, 'p', editingVisit
     ? 'Changing the provider, service, reference or booking window requires fresh permissions.' : editingRefund
-    ? 'Changing the return or amount requires fresh permissions.' : editing
+    ? 'Changing the return or amount requires fresh permissions.' : editingBill
+    ? 'Changing the invoice, payee, currency or standing limit requires fresh permissions.' : editing
     ? 'Changing the issuer or record reference requires fresh permission to read it.'
     : 'Confirm the details. You can review each permission after saving.');
   const form = document.createElement('form');
@@ -306,6 +339,7 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   select.id = `capability-${record.id}`;
   addText(select, 'option', 'Watch for a receipt').value = 'receipt';
   addText(select, 'option', 'Track a practice refund').value = 'refund';
+  addText(select, 'option', 'Check and pay a practice invoice').value = 'bill';
   addText(select, 'option', 'Reserve a free slot').value = 'visit';
   select.value = suggestion.capability ?? (record.kind === 'refund' ? 'refund' : 'receipt');
   const fields = document.createElement('div');
@@ -355,12 +389,16 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     if (select.value === 'refund') {
       addText(fields, 'p', 'Use a synthetic return from Demo shop. Its shop thread can report a promise. A matching posted credit in the practice INR ledger settles the refund.');
     }
+    if (select.value === 'bill') {
+      addText(fields, 'p', `The synthetic billing issuer is ${practiceBillIssuer}. Choose a standing limit of 0 to review every payment.`);
+    }
     const inputs = select.value === 'refund' ? [['subject', 'Practice return reference'], ['amount', 'Expected amount (INR)']]
+      : select.value === 'bill' ? [['subject', 'Practice invoice reference'], ['payee', 'Payee identifier'], ['currency', 'Currency'], ['cap', 'Standing limit in this currency']]
       : [...common, ...variants[select.value]];
     for (const [name, label] of inputs) {
       const value = select.value === initialCapability ? suggestion[name] : '';
-      appendField(fields, name, label, 'text', value || (name === 'type' ? 'receipt' : ''));
-      if (name === 'amount') form.elements.namedItem(name).inputMode = 'decimal';
+      appendField(fields, name, label, 'text', value || (name === 'type' ? 'receipt' : name === 'currency' ? 'INR' : ''));
+      if (name === 'amount' || name === 'cap') form.elements.namedItem(name).inputMode = 'decimal';
     }
     if (select.value === 'visit') {
       for (const [name, label] of bookingWindows) {
@@ -407,9 +445,14 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     event.preventDefault();
     const values = formValues();
     if (select.value === 'refund') {
-      const match = /^(\d+)(?:\.(\d{1,2}))?$/u.exec(values.amount.trim());
-      values.amountMinor = match ? Number(match[1] + (match[2] ?? '').padEnd(2, '0')) : null;
+      values.amountMinor = minorAmount(values.amount, 'INR');
       delete values.amount;
+    }
+    if (select.value === 'bill') {
+      values.issuer = practiceBillIssuer;
+      values.currency = values.currency.trim().toUpperCase();
+      values.capMinor = minorAmount(values.cap, values.currency);
+      delete values.cap;
     }
     if (select.value === 'visit') {
       for (const [name] of bookingWindows) {

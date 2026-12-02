@@ -27,7 +27,11 @@ Use `npm run reset` to start the three-errand practice household on 23 November 
 
 To try a refund of your own, save a synthetic note in practice, confirm its return reference and amount, and allow the specific sources it needs. A same-value credit for a different return leaves it open. [Run the new refund walkthrough](docs/demo.md#track-a-refund-you-entered)
 
+Try a new synthetic invoice through the same intake. Grant invoice read and payment separately, review a revision above its limit, then verify settlement against the biller's own record. [Run the invoice walkthrough](docs/demo.md#carry-a-new-invoice-to-settlement)
+
 Run `npm run check:n8n` to check the optional planner setup offline. When you are ready to try model-backed intake, import the workflow into n8n and attach your OpenAI credential there. [Connect the practice planner](docs/n8n.md)
+
+The published planner replayed all twelve public synthetic cases. It matched nine initial interpretations and reached all twelve expected outcomes after review. [Live rehearsal and misses](docs/evaluation.md#rehearse-with-the-published-planner)
 
 ### From a public deadline to your own follow-up
 

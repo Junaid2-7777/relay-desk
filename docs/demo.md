@@ -15,7 +15,7 @@ The recording follows one practice application from live Ministry notices to a d
 
 1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. The district deadline moved from **30 November to 15 December 2026**. Open the publisher links or read the original passages on screen. [Olostep configuration and live evidence](olostep.md)
 2. Enter the synthetic reference `nmmss-204` and choose **12 December** for **Your next check**. Save the scholarship follow-up. In the new errand, open **Ministry notice on your follow-up**. The official deadline and chosen date appear separately. Refresh the desk and find the same open case. No receipt access has been granted.
-3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school receipt and a district receipt for a different subject. Select **Check your errands** and confirm this application stays open.
+3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school claim about district verification and a district receipt for a different application. Select **Check your errands** and confirm this application stays open.
 
    ```console
    npm run demo:evidence -- receipt-source school-practice "Practice school"
@@ -74,6 +74,13 @@ Use a running practice desk and a second terminal pointed at its practice direct
 2. In **Set up a practice check**, choose **Track a practice refund**. Confirm reference `kettle-return-82` and expected credit **₹474.25**. In **Refund evidence and access**, allow **Incoming credits**. The shop thread remains private unless you allow that separate scope.
 3. In a second terminal, point the fixture operator at the same practice directory. Publish the same amount for another return by running `npm run demo:evidence -- refund-credit wrong-kettle other-return 47425`. Check the new errand. It stays open and reads only its agreed return.
 4. Reopen the same practice desk with `npm run demo`. Publish `npm run demo:evidence -- refund-credit matched-kettle kettle-return-82 47425` and check again. The original errand verifies against **practice-refund-matched-kettle**. The preloaded refund stays open, and the new errand makes no outbox attempt. [Transfer check](../test/household-flow.test.mjs)
+
+## Carry a new invoice to settlement
+
+1. Start `npm run reset -- --cold`. Save **“Help me pay my practice water bill on Friday.”** In **Set up a practice check**, select **Check and pay a practice invoice**. Enter `water-statement-41`, payee `water-board`, currency `INR` and standing limit **₹480**.
+2. Publish revision one in the same practice directory with `npm run demo:evidence -- practice-invoice water-statement-41 1 water-board 40000 INR`. Allow **Invoice and receipts** and check. The desk can display ₹400 with zero payment attempts.
+3. Allow **Bill payment**. Before checking, publish revision two with `npm run demo:evidence -- practice-invoice water-statement-41 2 water-board 52500 INR`. Check and review the exact increase. Run `npm run demo:evidence -- lose-next-reply payment` before choosing **Pay ₹525 once**. Reopen with `npm run demo` and check the same errand. The biller has one accepted payment, and the desk still awaits settlement.
+4. Publish `npm run demo:evidence -- settle-invoice water-statement-41` and check again. The same errand shows **Bill settled** with the matching payment reference. The preloaded electricity bill has no payment attempts. [Transfer and recovery checks](../test/household-flow.test.mjs)
 
 ## Book through a different practice provider
 

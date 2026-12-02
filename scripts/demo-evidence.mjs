@@ -19,8 +19,10 @@ const actions = new Map([
   ['refund-link-credit', [linkRefundCredit, 'CREDIT_LABEL', 'merchant|unrelated']],
   ['refund-offline', [source => refundAvailability(source, false), 'merchant|credits']],
   ['refund-online', [source => refundAvailability(source, true), 'merchant|credits']],
-  ['settle-bill', [settleBill]],
+  ['settle-bill', [() => settleBill(mondayBill.invoiceId)]],
+  ['settle-invoice', [invoiceId => settleBill(practiceInvoiceId(invoiceId)), 'INVOICE_ID']],
   ['bill-revision', [reviseBill, 'REVISION', 'AMOUNT_MINOR', 'CURRENCY', 'PAYEE']],
+  ['practice-invoice', [publishInvoice, 'INVOICE_ID', 'REVISION', 'PAYEE', 'AMOUNT_MINOR', 'CURRENCY']],
   ['lose-next-reply', [loseReply, 'payment|reservation|calendar|outbox']],
   ['fail-next-calendar-write', [failCalendarWrite]],
   ['visit-slot', [publishVisitSlot, 'SLOT_ID', 'ISSUER', 'SERVICE', 'SUBJECT', 'START', 'END', 'FEE_MINOR']],
@@ -114,15 +116,31 @@ function refundAvailability(source, available) {
   });
 }
 
-function reviseBill(revisionText, amountText, currency, payee) {
+function invoiceTerms(revisionText, amountText, currency, payee) {
   const revision = Number(revisionText);
   const amountMinor = Number(amountText);
   if (![revisionText, amountText].every(value => /^[1-9]\d*$/u.test(value)) ||
       ![revision, amountMinor].every(Number.isSafeInteger) || !/^[A-Z]{3}$/u.test(currency)) {
     throw new Error('Use a positive integer revision and minor-unit amount, with a three-letter uppercase currency.');
   }
-  const terms = { ...mondayBill, revision, amountMinor, currency, payee: receiptIdentifier(payee, 'a payee identifier') };
+  return { revision, amountMinor, currency, payee: receiptIdentifier(payee, 'a payee identifier') };
+}
+
+function reviseBill(revisionText, amountText, currency, payee) {
+  const terms = { ...mondayBill, ...invoiceTerms(revisionText, amountText, currency, payee) };
   return withFixture(openBillFixture, 'providers.sqlite', fixture => fixture.publishRevision(terms));
+}
+
+function practiceInvoiceId(value) {
+  const invoiceId = receiptIdentifier(value, 'a practice invoice reference');
+  if (invoiceId === mondayBill.invoiceId) throw new Error('Use a new practice invoice reference.');
+  return invoiceId;
+}
+
+function publishInvoice(reference, revision, payee, amount, currency) {
+  const terms = invoiceTerms(revision, amount, currency, payee);
+  const invoice = { invoiceId: practiceInvoiceId(reference), ...terms, payeeLabel: terms.payee };
+  return withFixture(openBillFixture, 'providers.sqlite', fixture => fixture.publishRevision(invoice, { allowNew: true }));
 }
 
 function loseReply(operation) {
@@ -147,11 +165,11 @@ function failCalendarWrite() {
   });
 }
 
-function settleBill() {
+function settleBill(reference) {
   return withFixture(openBillFixture, 'providers.sqlite', fixture => {
     const { payments, settlements } = fixture.inspect();
-    const payment = payments.find(row => row.invoiceId === mondayBill.invoiceId);
-    if (!payment) throw new Error('No practice payment has been accepted for the electricity bill.');
+    const payment = payments.find(row => row.invoiceId === reference);
+    if (!payment) throw new Error('No practice payment has been accepted for this invoice.');
     if (clock < new Date(payment.acceptedAt)) throw new Error('Set RELAY_CLOCK to the practice clock at or after payment.');
     const existing = settlements.find(row => row.paymentRef === payment.paymentRef && row.status === 'settled' &&
       sameInvoice(row, payment) && evidenceInstant(row.settledAt) >= evidenceInstant(payment.acceptedAt));
