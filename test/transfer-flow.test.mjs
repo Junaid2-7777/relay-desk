@@ -17,7 +17,7 @@ const membershipProof = {
   issuer: practiceReceiptSource.issuer, subject: 'household-membership-301', type: 'membership', status: 'closed'
 };
 
-async function rehearsal(t) {
+async function rehearsal(t, { householdMode = true } = {}) {
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-transfer-flow-'));
   const providers = [];
   let time = monday;
@@ -34,7 +34,7 @@ async function rehearsal(t) {
 
   async function open(reset = false) {
     await close();
-    server = createDeskServer({ dataDir, clock, householdMode: true, reset, warm: true });
+    server = createDeskServer({ dataDir, clock, householdMode, reset, warm: true });
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     url = `http://127.0.0.1:${server.address().port}`;
@@ -57,7 +57,7 @@ async function rehearsal(t) {
     for (const provider of providers) provider.close();
     await rm(dataDir, { recursive: true, force: true });
   });
-  await open(true);
+  await open(householdMode);
 
   return {
     publish(...args) {
@@ -82,7 +82,13 @@ async function rehearsal(t) {
     allow: (errand, operation) => request(`/api/errands/${errand.id}/household-access`, {
       revision: errand.revision, operation, choice: 'allowed'
     }),
+    withdrawReceipt: errand => request(`/api/errands/${errand.id}/household-access`, {
+      revision: errand.revision, operation: 'receipt', choice: 'withdrawn'
+    }),
+    checkReceipt: (id, checkpointId, revision, status) =>
+      request(`/api/errands/${id}/check-receipt`, { checkpointId, revision }, status),
     checkpoint: checkpointId => request('/api/checkpoint', { checkpointId }),
+    native: name => request(`/api/fixture/${name}`),
     inspect: () => request('/api/inspect')
   };
 }
@@ -145,6 +151,76 @@ test('R7 rehearsal verifies a new receipt errand only from its authorized issuer
   assert.deepEqual(provider.inspect().reads.map(({ issuer, subject }) => ({ issuer, subject })), [
     { issuer, subject }, { issuer, subject }, { issuer, subject }
   ]);
+});
+
+test('a scoped receipt check reads only its permitted record and shares replay with the household checkpoint', async t => {
+  const desk = await rehearsal(t);
+  const provider = desk.provider(openReceiptFixture);
+  const otherProof = { ...membershipProof, subject: 'household-membership-302' };
+  const first = await desk.setup(await desk.save('Check my first practice membership.'), { capability: 'receipt', ...membershipProof });
+  const second = await desk.setup(await desk.save('Check my other practice membership.'), { capability: 'receipt', ...otherProof });
+  const { issuer, subject } = membershipProof;
+
+  const wait = await desk.checkReceipt(first.id, 'without-grant', first.revision);
+  assert.equal(wait.issue, 'receipt-permission');
+  assert.equal(wait.status, 'open');
+  assert.deepEqual(provider.inspect().reads, []);
+
+  const granted = await desk.allow(wait, 'receipt');
+  const otherGranted = await desk.allow(second, 'receipt');
+  const withdrawn = await desk.withdrawReceipt(otherGranted);
+  assert.equal((await desk.checkReceipt(second.id, 'withdrawn', withdrawn.revision)).issue, 'receipt-permission');
+  for (const invalid of [undefined, 0, -1, 1.5, String(granted.revision)]) {
+    await desk.checkReceipt(first.id, 'invalid-revision', invalid, 400);
+  }
+  const stale = await desk.checkReceipt(first.id, 'stale-revision', wait.revision, 409);
+  assert.equal(stale.code, 'receipt-check-conflict');
+  await desk.checkReceipt('demo-bill', 'wrong-errand', 1, 404);
+  assert.deepEqual(provider.inspect().reads, []);
+
+  const otherAllowed = await desk.allow(withdrawn, 'receipt');
+  const matching = provider.putReceipt({ ...otherProof, id: 'matching-other-closure', occurredAt: monday });
+  provider.putSource({ issuer: 'another-practice-issuer', label: 'Other practice issuer' });
+  provider.putReceipt({ ...membershipProof, issuer: 'another-practice-issuer', id: 'wrong-issuer', occurredAt: monday });
+  provider.putReceipt({ ...membershipProof, status: 'pending', id: 'wrong-status', occurredAt: monday });
+  const baseline = await desk.inspect();
+  const otherProviders = ['bill', 'visit', 'refund', 'outbox'];
+  const sourceSnapshots = await Promise.all(otherProviders.map(name => desk.native(name)));
+
+  const pending = await desk.checkReceipt(first.id, 'shared-check', granted.revision);
+  assert.equal(pending.id, first.id);
+  assert.equal(pending.issue, 'receipt-pending');
+  assert.equal(pending.receiptProof, null);
+  assert.deepEqual(provider.inspect().reads, [{ issuer, subject, checkedAt: monday }]);
+  const receipt = provider.putReceipt({ ...membershipProof, id: 'matching-first-closure', occurredAt: monday });
+  assert.deepEqual(await desk.checkReceipt(first.id, 'shared-check', granted.revision), pending);
+  assert.deepEqual(provider.inspect().reads, [{ issuer, subject, checkedAt: monday }]);
+  assert.deepEqual(await Promise.all(otherProviders.map(name => desk.native(name))), sourceSnapshots);
+  const after = await desk.inspect();
+  assert.deepEqual(after.errands.filter(record => record.id !== first.id), baseline.errands.filter(record => record.id !== first.id));
+  assert.deepEqual(recordFrom(after, second.id), otherAllowed);
+  assert.deepEqual(after.grants, baseline.grants);
+  assert.deepEqual(after.actions, baseline.actions);
+
+  const global = await desk.checkpoint('shared-check');
+  assert.deepEqual(global.conflicts, []);
+  assert.deepEqual(recordFrom(global, first.id), pending);
+  assert.deepEqual(recordFrom(global, second.id).receiptProof, matching);
+  const verified = await desk.checkReceipt(first.id, 'fresh-check', pending.revision);
+  assert.equal(verified.status, 'verified');
+  assert.deepEqual(verified.receiptProof, receipt);
+  assert.deepEqual(provider.inspect().reads, [
+    { issuer, subject, checkedAt: monday },
+    { issuer, subject: otherProof.subject, checkedAt: monday },
+    { issuer, subject, checkedAt: monday }
+  ]);
+});
+
+test('the private desk exposes no scoped issuer receipt route', async t => {
+  const desk = await rehearsal(t, { householdMode: false });
+  const errand = await desk.save('Check my membership.');
+  await desk.checkReceipt(errand.id, 'private-attempt', errand.revision, 404);
+  assert.deepEqual((await desk.inspect()).errands, [errand]);
 });
 
 test('R7 rehearsal retains an unsupported errand with its missing evidence and no source read', async t => {

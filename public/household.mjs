@@ -82,7 +82,7 @@ const issues = {
   'payment-pending': 'The biller accepted the payment. Settlement is pending.',
   'receipt-permission': 'Allow a check of this exact record when you are ready.',
   'receipt-pending': 'Waiting for the required receipt from the issuer.',
-  'receipt-unavailable': 'The issuer could not be reached. Check your errands again to retry.',
+  'receipt-unavailable': 'The issuer could not be reached. You can retry this receipt check.',
   'evidence-needed': 'The practice desk has no source for this issuer. Keep the errand open and check with the issuer directly.'
 };
 
@@ -303,6 +303,10 @@ export function renderHousehold(panel, list, record, run, deskTime) {
     }
     if (record.receiptCheck?.checkedAt) fact(list, 'Last successful check', `${when(record.receiptCheck.checkedAt)} IST`);
     if (record.receiptCheck?.lastEventAt) fact(list, 'Last issuer event', `${when(record.receiptCheck.lastEventAt)} IST`);
+    if (record.status === 'open' && record.receiptPlan.available && grantStateAt(record.grants?.receipt, deskTime) === 'allowed') {
+      const label = record.publicNotice ? 'Check district receipt' : 'Check issuer receipt';
+      action(panel, label, event => run('check-receipt', { revision: record.revision }, event.currentTarget));
+    }
   }
   if (record.status !== 'stopped') renderAccess(panel, record, run, deskTime);
 }

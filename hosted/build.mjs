@@ -138,7 +138,7 @@ async function billBranch(choice) {
   });
 }
 
-const scholarshipReport = () => replay('scholarship', async ({ dataDir, request, check }) => {
+const scholarshipReport = () => replay('scholarship', async ({ dataDir, request }) => {
   const notices = [];
   let latest;
   for (const sourceId of ['pib-2317657', 'pib-2330936']) {
@@ -157,16 +157,22 @@ const scholarshipReport = () => replay('scholarship', async ({ dataDir, request,
   }, 201);
   assert.equal(saved.status, 'open');
   assert.deepEqual(saved.grants, {});
-  await request(`/api/errands/${saved.id}/household-access`, { operation: 'receipt', choice: 'allowed', revision: saved.revision });
+  const allowed = await request(`/api/errands/${saved.id}/household-access`, {
+    operation: 'receipt', choice: 'allowed', revision: saved.revision
+  });
+  const checkReceipt = record => request(`/api/errands/${record.id}/check-receipt`, {
+    checkpointId: crypto.randomUUID(), revision: record.revision
+  });
   const row = { issuer: districtSource.issuer, ...districtProof, occurredAt: time };
   fixture(openReceiptFixture, dataDir, provider => {
     provider.putReceipt({ ...row, subject: 'nmmss-999', id: 'district-999' });
   });
-  assert.equal(errand(await check(), saved.id).status, 'open');
+  const pending = await checkReceipt(allowed);
+  assert.equal(pending.status, 'open');
   fixture(openReceiptFixture, dataDir, provider => {
     provider.putReceipt({ ...row, subject, id: 'district-204' });
   });
-  const verified = errand(await check(), saved.id);
+  const verified = await checkReceipt(pending);
   assert.equal(verified.status, 'verified');
   assert.equal(verified.receiptProof.id, 'district-204');
   assert.equal(verified.publicNotice.id, latest.id);

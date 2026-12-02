@@ -299,6 +299,17 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     return withRefund(id, record =>
       ['verified', 'stopped'].includes(record.status) ? record : checkRefund(record, refundFixture, clock(), checkpointId));
   };
+  function updateReceipt(id, checkpointId, revision) {
+    if (!household) throw new DeskError('The practice household could not be found.', 404);
+    return changeCase(id, current => {
+      if (!current.receiptPlan) throw new DeskError('This errand has no receipt check.', 404);
+      if (checkpointId && seenReceiptCheck.get(current.id, checkpointId)) return current;
+      if (revision !== undefined) requireRevision(current, revision, 'receipt-check-conflict');
+      const next = household.receipt.run(current, household.receipt.fixture, clock, checkpointId);
+      if (checkpointId && current.status === 'open') rememberReceiptCheck.run(current.id, checkpointId);
+      return JSON.stringify(next) === JSON.stringify(current) ? current : next;
+    });
+  }
   function seed(record) {
     const existing = readErrand(get.get(record.id));
     if (existing) return revise(record, existing.revision);
@@ -842,6 +853,10 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         return { ...record, conflictChoice };
       });
     },
+    checkReceipt(id, reference, revision) {
+      if (!Number.isSafeInteger(revision) || revision < 1) throw new DeskError('Use a valid errand revision.');
+      return updateReceipt(id, checkpointReference(reference), revision);
+    },
     checkpoint(reference) {
       const checkpointId = checkpointReference(reference);
       if (!household) throw new DeskError('The practice household could not be found.', 404);
@@ -851,12 +866,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           if (record.refund) {
             updateRefund(record.id, checkpointId);
           } else if (record.receiptPlan) {
-            changeCase(record.id, current => {
-              if (checkpointId && seenReceiptCheck.get(current.id, checkpointId)) return current;
-              const next = household.receipt.run(current, household.receipt.fixture, clock, checkpointId);
-              if (checkpointId && current.status === 'open') rememberReceiptCheck.run(current.id, checkpointId);
-              return JSON.stringify(next) === JSON.stringify(current) ? current : next;
-            });
+            updateReceipt(record.id, checkpointId);
           } else if (record.bill || record.visit) {
             const { run, fixture } = household[record.kind];
             const next = run(record, fixture, journal, clock());

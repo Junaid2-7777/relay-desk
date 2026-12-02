@@ -550,19 +550,42 @@ test('save the public deadline with an application and verify only its matching 
     operator.putReceipt({ ...districtRecord, subject: 'nmmss-other-999', id: 'district-other' });
     await check();
     assert.deepEqual(operator.inspect().reads, []);
+    const receiptCheck = card.getByRole('button', { name: 'Check district receipt', exact: true });
+    assert.equal(await receiptCheck.count(), 0);
     await card.locator('summary').filter({ hasText: 'Permissions' }).click();
     await card.getByText(`Read receipt records for ${subject} from district-practice.`).waitFor();
     await Promise.all([
       page.waitForResponse(response => response.url().endsWith('/household-access') && response.ok()),
       card.getByRole('button', { name: 'Allow issuer receipt' }).click()
     ]);
-    await check();
+    const receiptRequests = [];
+    const receiptPath = new URL(`/api/errands/${cardId.replace('errand-', '')}/check-receipt`, origin).href;
+    page.on('request', sent => {
+      if (sent.url() === receiptPath) receiptRequests.push(sent.postDataJSON());
+    });
+    await page.route(receiptPath, async route => {
+      assert.equal((await route.fetch()).status(), 200);
+      await route.abort();
+    }, { times: 1 });
+    await receiptCheck.press('Enter');
+    await card.getByText('The desk could not be reached. Check that Relay Desk is running and try again.', { exact: true }).waitFor();
+    assert.equal(await receiptCheck.evaluate(button => button === document.activeElement), true);
+    const retry = () => Promise.all([
+      page.waitForResponse(response => response.url() === receiptPath && response.ok()),
+      receiptCheck.press('Enter')
+    ]);
+    await retry();
+    await page.waitForFunction(id => document.activeElement.closest('article')?.id === id &&
+      document.activeElement.tagName === 'H3', cardId);
     await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+    assert.equal(receiptRequests.length, 2);
+    assert.deepEqual(receiptRequests[0], receiptRequests[1]);
     const scope = { issuer: districtRecord.issuer, subject, checkedAt: districtRecord.occurredAt };
     assert.deepEqual(operator.inspect().reads, [scope]);
     operator.putReceipt({ ...districtRecord, subject, id: 'district-browser-match' });
-    await check();
+    await retry();
     await card.getByText('District verification complete', { exact: true }).waitFor();
+    assert.notEqual(receiptRequests[0].checkpointId, receiptRequests[2].checkpointId);
     await card.getByText('district-browser-match', { exact: true }).waitFor();
     assert.equal(await card.getAttribute('id'), cardId);
     const { errands } = await readLocal(page, origin, '/api/inspect');

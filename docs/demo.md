@@ -26,7 +26,7 @@ The 33-second sponsor clip opens with an earlier live Olostep check, then uses a
 
 1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. Institute verification moved from **15 November to 30 November**. District verification moved from **30 November to 15 December 2026**. Open the publisher links or read each stage's passage on screen. [Olostep configuration and live evidence](olostep.md)
 2. Enter the synthetic reference `nmmss-204` and choose **12 December** for **Your next check**. Save the scholarship follow-up. In the new errand, open **Ministry notice on your follow-up**. The official deadline and chosen date appear separately. Refresh the desk and find the same open case. No receipt access has been granted.
-3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school claim about district verification and a district receipt for a different application. Select **Check your errands** and confirm this application stays open.
+3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school claim about district verification and a district receipt for a different application. Select **Check district receipt** on that errand and confirm this application stays open.
 
    ```console
    npm run demo:evidence -- receipt-source school-practice "Practice school"
@@ -34,7 +34,7 @@ The 33-second sponsor clip opens with an earlier live Olostep check, then uses a
    npm run demo:evidence -- receipt-record district-practice nmmss-999 district-verification verified district-999
    ```
 
-4. Publish the correlated district receipt and select **Check your errands** again. The same errand shows **District verification complete** and **district-204**. The district record verifies this stage of the synthetic case. The source panel still shows the public deadline.
+4. Publish the correlated district receipt and select **Check district receipt** again. The same errand shows **District verification complete** and **district-204**. The district record verifies this stage of the synthetic case. The source panel still shows the public deadline.
 
    ```console
    npm run demo:evidence -- receipt-record district-practice nmmss-204 district-verification verified district-204

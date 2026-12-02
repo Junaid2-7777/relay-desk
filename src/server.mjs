@@ -310,6 +310,12 @@ export function createDeskServer({
         const body = await checkedBody(request);
         return send(response, 200, action === 'refund-access' ? desk.refundAccess(id, body) : desk.checkRefund(id, body.checkpointId));
       }
+      const receipt = /^\/api\/errands\/([\w-]+)\/check-receipt$/.exec(pathname);
+      if (household && receipt && method === 'POST') {
+        const { checkpointId, revision, ...unexpected } = await checkedBody(request);
+        if (Object.keys(unexpected).length) throw new DeskError('Check one saved issuer record.');
+        return send(response, 200, desk.checkReceipt(receipt[1], checkpointId, revision));
+      }
       const decision = /^\/api\/errands\/([\w-]+)\/(household-access|bill-choice|visit-choice|setup)$/.exec(pathname);
       if (household && decision && method === 'POST') {
         const [, id, action] = decision;

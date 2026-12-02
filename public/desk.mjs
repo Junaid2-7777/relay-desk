@@ -121,12 +121,13 @@ async function request(path, { method = 'GET', body, file, previewToken } = {}) 
   return result;
 }
 
-async function requestCheckpoint(path) {
+async function requestCheckpoint(path, { revision } = {}) {
   const key = `${deskContext}:${path}`;
-  const checkpointId = pendingCheckpoints.get(key) ?? crypto.randomUUID();
-  pendingCheckpoints.set(key, checkpointId);
-  const result = await request(path, { method: 'POST', body: { checkpointId } });
-  pendingCheckpoints.delete(key);
+  const pending = pendingCheckpoints.get(key);
+  const attempt = pending && pending.revision === revision ? pending : { checkpointId: crypto.randomUUID(), revision };
+  pendingCheckpoints.set(key, attempt);
+  const result = await request(path, { method: 'POST', body: attempt });
+  if (pendingCheckpoints.get(key) === attempt) pendingCheckpoints.delete(key);
   return result;
 }
 
@@ -698,6 +699,7 @@ function renderErrand(record, accessState) {
     openEdits.delete(`setup-${id}`);
     updateCheckpointButton();
     const current = records.find(item => item.id === id);
+    if (current?.revision > result.revision) result = current;
     if (current?.pendingFollowup && result.pendingFollowup === undefined && !result.queuedFollowup) {
       result = { ...result, pendingFollowup: true };
     }
@@ -748,11 +750,14 @@ function renderErrand(record, accessState) {
       part('draft').disabled = true;
       part('tracking').disabled = true;
       try {
-        const result = await request(`/api/errands/${id}/${endpoint}`, { method: 'POST', body });
+        const path = `/api/errands/${id}/${endpoint}`;
+        const result = endpoint === 'check-receipt' ? await requestCheckpoint(path, body)
+          : await request(path, { method: 'POST', body });
         replaceCard(result, endpoint === 'household-access');
         if (advance) await checkErrands(id);
       } catch (error) {
-        part('error').textContent = error.message;
+        part('error').textContent = error.code === 'receipt-check-conflict'
+          ? 'This errand changed in another tab. Reload the desk before checking its receipt.' : error.message;
         panel.disabled = false;
         part('edit').disabled = openEdits.has(`setup-${id}`);
         part('draft').disabled = part('edit').disabled;

@@ -8,7 +8,7 @@ Open the practice desk with `npm run reset`. Click **Source checks**, then **Com
 
 The practice desk keeps live and replay results separate across reloads. Expand **Last confirmed district deadline** to inspect the saved passage after a failed or inconclusive check. If the newer edition is unavailable, saving a new follow-up requires a successful recheck. Any application reference and check date you typed stay in the open tab. A confirmed newer district date is enough to start a follow-up even if the earlier edition is still loading or unavailable.
 
-Enter a synthetic application reference and choose your own next check date. The form names the public deadline you are pinning. Existing follow-ups retain their original passage. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
+Enter a synthetic application reference and choose your own next check date. The form names the public deadline you are pinning. Existing follow-ups retain their original passage. On the saved errand, allow **Issuer receipt** and select **Check district receipt** to check just that application. If a reply is lost, retry the same check to recover its result. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
 
 From the repository root, run one check for each release. The default CLI uses archived excerpts and labels each result `replay`. Each result includes the edition, public URL, date checked and the separately identified stage deadlines and passages.
 
