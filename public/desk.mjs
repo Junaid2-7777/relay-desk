@@ -19,6 +19,7 @@ const statusMessage = element('intake-status');
 const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
+const downloadErrands = element('download-errands');
 const privateWorkspace = bindPrivateWorkspace(errands);
 const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
 const openSourceChecks = bindSourceChecks(request, record => {
@@ -122,6 +123,31 @@ async function requestCheckpoint(path) {
   pendingCheckpoints.delete(key);
   return result;
 }
+
+downloadErrands.addEventListener('click', async () => {
+  if (downloadErrands.getAttribute('aria-disabled') === 'true') return;
+  const status = element('download-status');
+  downloadErrands.setAttribute('aria-disabled', 'true');
+  status.textContent = 'Preparing your file…';
+  try {
+    const snapshot = await request('/api/private/export');
+    const file = new Blob([JSON.stringify(snapshot, null, 2), '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `relay-desk-private-${snapshot.exportedAt.slice(0, 10)}.json`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = 'Download started.';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    downloadErrands.removeAttribute('aria-disabled');
+  }
+});
 
 function validate(fields, message) {
   for (const [field, errorText] of fields) {
@@ -940,6 +966,7 @@ function renderErrand(record, accessState) {
 }
 
 function showErrands(changedId) {
+  element('private-export').hidden = !privateDesk || records.length === 0;
   if (privateDesk) {
     const returning = records.length > 0;
     const main = element('main');

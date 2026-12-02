@@ -120,6 +120,11 @@
           <p>No errands match these filters.</p>
           <button id="private-reset" type="button">Clear filters</button>
         </div>
+        <section id="private-export" class="private-export" aria-label="Keep a copy of your errands" hidden>
+          <button id="download-errands" type="button" aria-describedby="download-hint">Download private errands</button>
+          <p id="download-hint" class="hint">Saves all your errands and their history in a plain-text JSON file.</p>
+          <p id="download-status" class="status" role="status"></p>
+        </section>
         <noscript><p>Enable JavaScript to open your saved errands.</p></noscript>
       </section>
     </main>

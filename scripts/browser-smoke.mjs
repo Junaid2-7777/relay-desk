@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -158,8 +158,52 @@ test('find private errands at 320 pixels and update the due list without interru
   await second.waitFor({ state: 'hidden' });
 });
 
+test('resolve an errand, download the full private desk and reopen the errand', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-resolution-and-export', width: 640 });
+  const first = await savePrivateErrand(page, {
+    note: 'The lamp is due back at the library.', goal: 'Return the lamp', checkDate: '2026-11-23'
+  });
+  const second = await savePrivateErrand(page, {
+    note: 'I need to check the replacement key.', goal: 'Check the replacement key', checkDate: '2026-11-27'
+  });
+  const filter = page.getByLabel('Show', { exact: true });
+  await filter.selectOption('due');
+  await first.getByText('Mark resolved', { exact: true }).click();
+  await first.getByLabel('What did you see? (optional)').fill('The librarian checked the lamp back in.');
+  await first.getByRole('button', { name: 'Save resolution' }).click();
+  await first.waitFor({ state: 'hidden' });
+  await page.getByText('No errands match these filters.').waitFor();
+  assert.equal(await page.locator('#private-results').evaluate(control => control === document.activeElement), true);
+
+  await filter.selectOption('resolved');
+  await first.getByText('Resolved by you', { exact: true }).waitFor();
+  await second.waitFor({ state: 'hidden' });
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download private errands' }).click();
+  const download = await started;
+  assert.equal(download.suggestedFilename(), 'relay-desk-private-2026-11-23.json');
+  const snapshot = JSON.parse(await readFile(await download.path(), 'utf8'));
+  assert.equal(snapshot.version, 1);
+  assert.deepEqual(snapshot.errands.map(errand => errand.goal), ['Return the lamp', 'Check the replacement key']);
+  const [resolved] = snapshot.errands;
+  assert.equal(resolved.status, 'resolved');
+  assert.equal(resolved.resolutionHistory[0].source, 'user');
+  assert.equal(resolved.resolutionHistory[0].text, 'The librarian checked the lamp back in.');
+
+  await first.getByRole('button', { name: 'Reopen errand' }).click();
+  await first.waitFor({ state: 'hidden' });
+  await filter.selectOption('due');
+  await first.getByText('Check today', { exact: true }).waitFor();
+  await first.getByText('Resolution history', { exact: true }).click();
+  await first.getByText(/You reopened this errand/).waitFor();
+  const inspection = await readLocal(page, origin, '/api/inspect');
+  assert.deepEqual(inspection.grants, []);
+  assert.deepEqual(inspection.effects, []);
+});
+
 test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'warm-bill-320', width: 320, householdMode: true });
+  assert.equal(await page.getByRole('button', { name: 'Download private errands' }).count(), 0);
   await tabTo(page, page.getByRole('button', { name: 'Check your errands' }));
   await page.keyboard.press('Enter');
   await page.getByText('Errands checked.', { exact: true }).waitFor();
