@@ -1,0 +1,213 @@
+.evidence {
+  --focus: var(--melon);
+  background: radial-gradient(ellipse at 90% 20%, #5e36a5 0%, transparent 58%),
+    linear-gradient(129deg, #281832 18%, #40275c 72%, #4b3282);
+}
+
+.evidence-copy h2 { max-inline-size: 13ch; }
+.evidence-copy p { color: var(--carbon); }
+
+.decision-stage {
+  --enter-delay: 85ms;
+  container-type: inline-size;
+  overflow: clip;
+  padding: clamp(2.85rem, 5.1vw, 4.6rem) clamp(1.2rem, 4.3vw, 4rem);
+  border: 1px solid #e8e4ff45;
+  border-radius: .65rem;
+  background: radial-gradient(circle at 55% 35%, #8958cf58, transparent 73%),
+    repeating-linear-gradient(90deg, transparent 0 23px, #e8e4ff10 23px 24px),
+    repeating-linear-gradient(0deg, transparent 0 23px, #e8e4ff10 23px 24px), #251735;
+  box-shadow: 0 2rem 3.5rem -2.25rem #150b24, inset 0 0 4rem #150b2459;
+}
+
+.decision-stage::before, .decision-stage::after {
+  inset-inline: 1rem;
+  block-size: .55rem;
+  border-block-start-color: #e8e4ff57;
+  border-inline: 1px solid #e8e4ff57;
+  pointer-events: none;
+}
+
+.decision-stage::before { inset-block-start: 1rem; }
+.decision-stage::after { inset-block-end: 1rem; transform: rotate(180deg); }
+
+.decision::before {
+  inset: 1rem -.68rem -.48rem .9rem;
+  background: linear-gradient(110deg, #aa99f3, var(--carbon) 54%);
+  transform: translate(2%, 2%) rotate(5deg);
+}
+
+.decision-front { filter: drop-shadow(0 .85rem 1.75rem #150b2470); }
+
+.decision-index {
+  max-inline-size: 100%;
+  padding-inline: .87rem .7rem;
+  overflow-wrap: anywhere;
+}
+.decision-index span { flex: none; }
+.decision-index::after {
+  inline-size: 1.05rem;
+  margin-inline-start: .22rem;
+  border-block-start: 1px solid #321d3d80;
+  content: '';
+}
+
+.decision-sheet {
+  overflow: clip;
+  background: radial-gradient(at 20% 0, #fffdf8, transparent 76%), var(--paper);
+}
+
+.decision-amount {
+  font-size: min(clamp(2.85rem, 5vw, 4.55rem), 22cqi);
+  letter-spacing: -.055em;
+}
+
+.proof {
+  position: relative;
+  background: radial-gradient(ellipse at 7% 0, var(--paper), transparent 66%), var(--carbon);
+}
+
+.proof-copy h2 { max-inline-size: 12ch; }
+.proof-copy p { color: var(--muted-ink); }
+
+.proof-list {
+  display: grid;
+  gap: .65rem;
+  align-self: start;
+  container-type: inline-size;
+  padding-block: .65rem;
+  border-block: 1px dashed #a698b2;
+}
+
+.proof-list a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .85rem clamp(.65rem, 1.8vw, 1.3rem);
+  min-block-size: 7rem;
+  padding: clamp(.7rem, 1.65vw, 1.25rem);
+  border: 1px solid #aa9ab4;
+  border-radius: .35rem;
+  background: #fff8f095;
+}
+
+.proof-list a:nth-child(2) { --enter-delay: 60ms; }
+.proof-list a:nth-child(3) { --enter-delay: 120ms; }
+
+.proof-kind {
+  display: block;
+  margin-block-end: .28rem;
+  color: var(--violet);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.proof-list a:hover { background: var(--paper); }
+.proof-list a:hover h3 { text-decoration-color: var(--violet); }
+.proof-list a:focus-visible { outline-offset: 2px; }
+.proof-list .arrow { margin-inline: 0 .24rem; }
+
+.proof-glyph {
+  display: grid;
+  position: relative;
+  place-items: center;
+  align-self: start;
+  inline-size: clamp(2.05rem, 4vw, 3.35rem);
+  aspect-ratio: 1;
+  color: var(--violet);
+  background: var(--carbon);
+  clip-path: polygon(0 0, calc(100% - .44rem) 0, 100% .44rem, 100% 100%, 0 100%);
+}
+
+.proof-glyph::before, .proof-glyph::after {
+  position: absolute;
+  content: '';
+}
+
+.proof-glyph--notices::before {
+  inline-size: 35%;
+  block-size: 47%;
+  border: 1px solid currentColor;
+  box-shadow: .16rem .15rem var(--carbon), .22rem .21rem currentColor;
+  transform: translate(-.08rem, -.07rem);
+}
+
+.proof-glyph--notices::after {
+  inline-size: 16%;
+  block-size: 13%;
+  border-block: 1px solid currentColor;
+  transform: translate(-.08rem, -.06rem);
+}
+
+.proof-glyph--rehearsal::before {
+  inline-size: 46%;
+  block-size: 43%;
+  background: linear-gradient(to top, currentColor 0 35%, transparent 35%) left bottom / 17% 100%,
+    linear-gradient(to top, currentColor 0 61%, transparent 61%) center bottom / 17% 100%,
+    linear-gradient(to top, currentColor 0 92%, transparent 92%) right bottom / 17% 100%;
+  background-repeat: no-repeat;
+  border-block-end: 1px solid currentColor;
+}
+
+.proof-glyph--checks::before {
+  inline-size: 48%;
+  block-size: 48%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.proof-glyph--checks::after {
+  inline-size: 24%;
+  block-size: 13%;
+  margin-block-start: -.07rem;
+  transform: rotate(-48deg);
+  border: solid currentColor;
+  border-width: 0 0 1px 1px;
+}
+
+@media (max-width: 560px) {
+  .decision-stage { padding: 2.1rem clamp(.65rem, 5vw, 1.45rem) 2.5rem; }
+  .proof-list a { align-items: start; }
+  .proof-list .arrow { margin-block-start: .6rem; }
+}
+
+@container (max-width: 18rem) {
+  .proof-list a { grid-template-columns: minmax(0, 1fr) auto; }
+  .proof-list a > div { grid-area: 2 / 1 / 3 / -1; }
+  .proof-list a .arrow { grid-area: 1 / 2; align-self: center; margin-block-start: 0; }
+}
+
+@container (max-width: 11rem) {
+  .decision-sheet dl div { grid-template-columns: minmax(0, 1fr); gap: .05rem; padding-block: .3rem; }
+  .decision-sheet dd { text-align: start; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion] .decision:not([data-revealed]) .decision-front { transform: translateY(1.15rem) rotate(-5deg) scale(.97); }
+  [data-motion] .decision:not([data-revealed])::before { transform: translate(-2%, -1%) rotate(-.5deg); }
+  [data-motion] .decision[data-revealed] .decision-sheet::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(108deg, transparent 37%, #fffdf885 48%, transparent 59%);
+    pointer-events: none;
+    animation: evidence-sheen 1.12s 100ms var(--ease) both;
+    content: '';
+  }
+  .proof-list .arrow { transition: transform .25s var(--ease); }
+  .proof-list a:is(:hover, :focus-visible) .arrow { transform: translateX(.22rem); }
+}
+
+@keyframes evidence-sheen {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(105%); }
+}
+
+@media (forced-colors: active) {
+  .decision-stage { border-color: CanvasText; }
+  .proof-glyph { display: none; }
+  .proof-list a { grid-template-columns: minmax(0, 1fr) auto; }
+  .proof-list a > div { grid-area: 1 / 1; }
+  .proof-kind { color: LinkText; }
+}

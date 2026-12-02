@@ -30,9 +30,18 @@ node hosted/check.mjs http://127.0.0.1:4175/practice/
 
 The [Vercel project configuration](../vercel.json) builds from the repository root and publishes `website/dist` as a static site. Use the Other framework preset and keep the repository root as the project root. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json)
 
-The receipt still life and the textured cover used in the hero and footer were made with OpenAI ImageGen. Both use responsive WebP variants. [Receipt still life](assets/receipt-desk.webp) · [Wide cover](assets/carbon-cover.webp) · [Phone cover](assets/carbon-cover-small.webp)
+The homepage uses a photographic archive folio behind the interactive receipt. The stage uses a separate crop for phones. The cover texture ties the hero, desk preview and footer together. Both photographs were made with the built-in OpenAI ImageGen tool. [Desktop folio](assets/hero-archive.webp) · [Phone folio](assets/hero-archive-small.webp) · [Wide cover](assets/carbon-cover.webp) · [Phone cover](assets/carbon-cover-small.webp)
+
+The build combines the authored homepage styles into one stylesheet. The hero entrance, pointer lighting, receipt transitions and section reveals respect the visitor’s reduced-motion preference. Navigation, case content and source links remain available with motion reduced.
 
 The walkthrough has its own light cover made with the built-in OpenAI ImageGen tool. Both pages have share previews rendered from their cover art and product typography. [Walkthrough cover](assets/walkthrough-cover.webp) · [Phone cover](assets/walkthrough-cover-small.webp) · [Product share image](assets/share-home.jpg) · [Walkthrough share image](assets/share-walkthrough.jpg)
+
+<details>
+<summary>Archive folio prompt</summary>
+
+Create a wide horizontal 3:2 fine-art editorial still-life photograph for the background of the interactive demo panel on Relay Desk, a premium personal assistant website with a Paper and Carbon identity. This image is used underneath a real rectangular browser receipt card. The center of composition should be relatively understated and medium-dark, with the most beautiful physical forms visible at the top margin and side edges around the card. The subject is a sculptural opened archive folio made of heavy deep mulberry paper with an expressive rolled, diagonally folded corner. A crest of pale hand-pressed warm ivory sheets and one thin electric carbon-violet tracing sheet fan from upper left across top center. A small concentrated edge of warm melon/coral paper at the top right and a darker plum paper edge along the bottom. The paper is physically lit with a wide sharp-edged window reflection angled across the top, casting dramatic, true photographic shadows and revealing a microscopic fiber grain. Top left light ivory, richest violet/plum on the right, variation in color that looks hand-made and bookish. No curvy 3D render, no unnatural lighting, no glass, no computer, no people, no text, no letterforms, no logos, no writing, no interfaces, no geometric outlines, no decorative props. Fashion editorial art direction, medium format photograph, coarse handmade paper edge and clipped corner, intentional negative space, precisely tuned. Deep mulberry #321D3D, ivory #FFF8F0, intense but restrained violet #5938C9 and melon #FFAA87. One very strong asymmetrical light-shape, feel like a photograph from an independent design studio case study.
+
+</details>
 
 <details>
 <summary>Walkthrough cover prompt</summary>
@@ -42,7 +51,7 @@ Wide 3:2 editorial still-life photograph intended as the full-bleed masthead bac
 </details>
 
 <details>
-<summary>Hero artwork prompt</summary>
+<summary>Original receipt artwork prompt</summary>
 
 Create a polished editorial product photograph to use as a background panel for a website. Portrait-ish four by five composition. Relay Desk brand identity Paper and Carbon: tabletop deep rich mulberry #321D3D, warm off-white receipts #FFF8F0, saturated carbon violet #5938C9 sheets, nearly white lavender #E8E4FF recycled paper, a single warm coral-orange #FFAA87 file tab. Shot with a medium format camera, overhead at about 35 degrees, controlled hard window light from top-left making distinct but soft-edged shadows. The scene is a newly opened thick folded mulberry file cover with large handmade paper receipts and a smaller coral index tab; clipped diagonal corners and fine perforations make the stationery credible. Quiet dramatic close-up, at least one big angle spanning diagonal from lower left to top right. Large documentary still life surfaces with real paper fibers and wiry curling paper edges. The artwork will sit behind a web interface card in the middle; place the most striking exposed shapes and paper folds along the upper and right edges and give the central area a plain dark plum surface to act as contrast. Use a clean, deep matte editorial style, precise composition, no gradients, no shiny glass, no computer, no visible people, no text, no writing, no logo, no UI, no coins, no decorative props. Make it feel like a premium product manual photographed for a design studio, not a vector illustration.
 

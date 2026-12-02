@@ -1,0 +1,68 @@
+.lab-tabs button { position: relative; }
+.lab-tabs button::after {
+  position: absolute;
+  inset: .3rem .7rem auto;
+  block-size: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(0);
+  content: "";
+}
+.lab-tabs button[aria-selected="true"]::after { transform: scaleX(1); }
+
+.lab-print { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lab-tabs button::after { transition: transform 240ms var(--ease); }
+
+  .lab[data-lab-change] .lab-paper > :is(.lab-status, .lab-story, .lab-facts, .lab-notices, .lab-actions) {
+    animation: lab-record-in 340ms var(--ease) backwards;
+  }
+  .lab[data-lab-change] .lab-paper > .lab-story { animation-delay: 28ms; }
+  .lab[data-lab-change] .lab-paper > :is(.lab-facts, .lab-notices) { animation-delay: 58ms; }
+  .lab[data-lab-change] .lab-paper > .lab-actions { animation-delay: 88ms; }
+  .lab[data-lab-change] .lab-paper > .lab-state:not(:focus-visible) {
+    animation: lab-record-in 300ms var(--ease) backwards;
+  }
+
+  .lab[data-lab-change="check"] .lab-print {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    opacity: 0;
+    background: linear-gradient(110deg, transparent 28%, #5938c919 48%, #ffffff54 51%, #ffaa8722 53%, transparent 72%);
+    pointer-events: none;
+    animation: lab-print-pass 540ms var(--ease) both;
+  }
+  .lab[data-lab-change="check"] .lab-status[data-tone="confirmed"]::before {
+    animation: lab-stamp-ring 610ms var(--ease) both;
+  }
+  .lab[data-lab-change="check"] .lab-status[data-tone="confirmed"]::after {
+    animation: lab-stamp-check 410ms var(--ease) backwards;
+  }
+
+  @keyframes lab-record-in {
+    from { opacity: .76; transform: translateY(.38rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes lab-print-pass {
+    0% { opacity: 0; transform: translateX(-66%); }
+    22%, 58% { opacity: .43; }
+    100% { opacity: 0; transform: translateX(78%); }
+  }
+  @keyframes lab-stamp-ring {
+    0% { box-shadow: 0 0 0 0 var(--violet); }
+    100% { box-shadow: 0 0 0 .48rem transparent; }
+  }
+  @keyframes lab-stamp-check {
+    0%, 22% { opacity: 0; transform: translateY(-.04rem) rotate(45deg) scale(.5); }
+    70% { transform: translateY(-.04rem) rotate(45deg) scale(1.14); }
+    100% { opacity: 1; transform: translateY(-.04rem) rotate(45deg) scale(1); }
+  }
+}
+
+@media (forced-colors: active) {
+  .lab[data-lab-change="check"] .lab-print { display: none; }
+}

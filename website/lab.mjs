@@ -179,12 +179,14 @@ function mount(root) {
   if (selected < 0) selected = 0;
   let scenes;
 
-  function show(moveFocus = false) {
+  function show(moveFocus = false, change = '') {
     const key = tabs[selected].dataset.labTab;
     const step = steps[key];
     const scene = scenes[key][step];
     root.dataset.labStep = `${key}-${step}`;
     root.dataset.labTone = scene.tone ?? 'waiting';
+    if (change) root.dataset.labChange = change;
+    else delete root.dataset.labChange;
     const status = element('p', scene.label, 'lab-status');
     status.dataset.tone = root.dataset.labTone;
     const title = element('h2', scene.title, 'lab-state');
@@ -197,10 +199,15 @@ function mount(root) {
       actions.append(action(label, index === 0, () => {
         steps[key] = next;
         announcement.textContent = '';
-        show(true);
+        show(true, next === 'start' ? 'replay' : 'check');
       }));
     }
     content.push(actions);
+    if (change === 'check') {
+      const print = element('span', undefined, 'lab-print');
+      print.setAttribute('aria-hidden', 'true');
+      content.push(print);
+    }
     panel.replaceChildren(...content);
     if (moveFocus) {
       title.focus();
@@ -209,6 +216,7 @@ function mount(root) {
   }
 
   function select(index, moveFocus = false) {
+    const changed = selected !== index;
     selected = index;
     for (const [offset, tab] of tabs.entries()) {
       tab.setAttribute('aria-selected', String(offset === selected));
@@ -217,7 +225,7 @@ function mount(root) {
     panel.setAttribute('aria-labelledby', tabs[selected].id);
     if (walkthrough) walkthrough.hash = tabs[selected].dataset.guideChapter;
     if (moveFocus) tabs[selected].focus();
-    if (scenes) show();
+    if (scenes && changed) show(false, 'case');
     announcement.textContent = '';
   }
 
@@ -253,7 +261,7 @@ function mount(root) {
         bill: billScenes(report.bill),
         scholarship: scholarshipScenes(report.scholarship)
       };
-      show(restoreFocus && document.activeElement === panel);
+      show(restoreFocus && document.activeElement === panel, restoreFocus ? 'retry' : '');
     } catch {
       const moveFocus = restoreFocus && document.activeElement === panel;
       scenes = undefined;

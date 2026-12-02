@@ -479,14 +479,6 @@ a:hover .arrow-external { transform: translate(.13rem, -.13rem) rotate(-45deg); 
 }
 .lab-excerpts blockquote { margin: .65rem 0; }
 
-.lab-paper > :is(.lab-state, .lab-story, .lab-facts, .lab-notices) {
-  animation: record-in .34s var(--ease) both;
-}
-@keyframes record-in {
-  from { opacity: .66; transform: translateY(.22rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 .section { padding-block: clamp(4.1rem, 8.6vw, 8rem); }
 
 .section-lede {

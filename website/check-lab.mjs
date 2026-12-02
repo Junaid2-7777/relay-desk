@@ -75,6 +75,8 @@ try {
   const scholarship = lab.locator('[data-lab-tab="scholarship"]');
   const panel = lab.getByRole('tabpanel');
   await visible(panel.getByRole('heading', { name: 'Waiting for credit' }));
+  assert.equal(await page.locator('html[data-hero-arrival]').count(), 0);
+  assert.match(await page.locator('.desk-photo img').evaluate(image => image.currentSrc), /hero-archive-small\.webp$/u);
 
   await refund.press('ArrowRight');
   assert.equal(await focused(bill), true);
@@ -91,6 +93,7 @@ try {
   await advance(panel, 'Check the matching credit', 'Refund verified');
   assert.equal(await fact(panel, 'Ledger receipt'), 'demo-posted-refund');
   assert.equal(await lab.getAttribute('data-lab-tone'), 'confirmed');
+  assert.equal(await panel.locator('.lab-print').evaluate(print => getComputedStyle(print).display), 'none');
 
   await bill.click();
   await advance(panel, 'Leave unpaid', 'Left unpaid');
@@ -179,14 +182,38 @@ try {
   const header = showcasePage.locator('.site-header');
   assert.equal(await header.getAttribute('data-scrolled'), null);
   assert.equal(await header.locator('[data-section-link][aria-current="location"]').count(), 0);
+  await showcasePage.locator('html[data-hero-arrival]').waitFor({ state: 'attached' });
+  assert.equal(await showcasePage.locator('.hero-line > span').first().evaluate(line => getComputedStyle(line).animationName), 'headline-arrive');
+  const stage = showcasePage.locator('.demo-stage');
+  const bounds = await stage.boundingBox();
+  await showcasePage.mouse.move(bounds.x + bounds.width * .72, bounds.y + 35);
+  await showcasePage.locator('.demo-stage[data-lit]').waitFor({ state: 'attached' });
+  assert.notEqual(await stage.evaluate(node => node.style.getPropertyValue('--photo-x')), '0.0px');
+  await showcasePage.mouse.move(5, 8);
+  await showcasePage.locator('.demo-stage[data-lit]').waitFor({ state: 'detached' });
+
+  const activeLab = showcasePage.locator('[data-lab]');
+  const tabOffset = () => activeLab.getByRole('tablist').evaluate(tabs =>
+    tabs.getBoundingClientRect().top - tabs.closest('.demo-stage').getBoundingClientRect().top);
+  const stageBefore = await tabOffset();
+  await advance(activeLab.getByRole('tabpanel'), 'Check a same-amount credit', 'Credit for a different return');
+  assert.equal(await activeLab.getAttribute('data-lab-change'), 'check');
+  assert.equal(await activeLab.locator('.lab-print').evaluate(print => getComputedStyle(print).animationName), 'lab-print-pass');
+  await advance(activeLab.getByRole('tabpanel'), 'Check the matching credit', 'Refund verified');
+  const stageAfter = await tabOffset();
+  assert.ok(Math.abs(stageAfter - stageBefore) <= 1, 'The receipt update moved its tabs.');
   for (const hash of ['#how', '#evidence', '#setup']) {
     await followSection(showcasePage, header.locator(`[data-section-link][href="${hash}"]`), hash);
     await header.locator(`[data-section-link][href="${hash}"][aria-current="location"]`).waitFor({ state: 'attached' });
     assert.equal(await header.locator('[data-section-link][aria-current="location"]').count(), 1);
   }
   await showcasePage.locator('.site-header[data-scrolled]').waitFor({ state: 'attached' });
+  const progress = header.locator('.reading-progress');
+  const progressRatio = await progress.evaluate(node => Number(node.style.getPropertyValue('--reading-progress')));
+  assert.ok(progressRatio > 0 && progressRatio < 1, `Expected page reading progress, got ${progressRatio}.`);
   await showcasePage.locator('#evidence [data-reveal][data-revealed], #evidence[data-reveal][data-revealed]')
     .first().waitFor({ state: 'attached' });
+  await showcasePage.locator('#evidence [data-enter][data-entered]').first().waitFor({ state: 'attached' });
   await showcasePage.evaluate(() => {
     const header = document.querySelector('.site-header').getBoundingClientRect();
     const flow = document.querySelector('#how').getBoundingClientRect();
@@ -197,7 +224,7 @@ try {
   await showcasePage.locator('.site-header[data-scrolled], [data-section-link][aria-current="location"]')
     .first().waitFor({ state: 'detached' });
   assert.deepEqual(showcase.errors, []);
-  console.log('Verified all three demos, setup copy, the practice round trip, retry, sticky section navigation, footer links and reduced motion.');
+  console.log('Verified all three demos, receipt motion, hero lighting, reading progress, section reveals, sticky navigation, setup copy, footer links and reduced motion.');
 } finally {
   await browser?.close();
   if (server) {
