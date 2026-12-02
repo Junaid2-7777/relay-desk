@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { zonedInstant } from '../shared/evidence-time.mjs';
 
+const returnTask = 'return-visit';
+const returnChecks = ['foundCorrectErrand', 'understoodCheckDate', 'recognizedPersonalReport'];
 const cutoffs = {
   'blank-desk': ['saved-check-after-restart'],
+  [returnTask]: ['due-list-on-return'],
   'cold-monday': ['first-morning-checkpoint'],
   'warm-monday': ['first-morning-checkpoint', 'after-bill-decision']
 };
@@ -48,10 +51,16 @@ function counts(value, label) {
 }
 
 function normalizeRun(value, label) {
-  if (!shape(value, ['task', 'arm', 'outcome'], ['cutoff', 'unassistedSeconds', 'assisted', 'counts']) ||
+  if (!shape(value, ['task', 'arm', 'outcome'], ['cutoff', 'unassistedSeconds', 'assisted', 'counts', 'returnChecks']) ||
       typeof value.task !== 'string' || !Object.hasOwn(cutoffs, value.task) || !arms.includes(value.arm) ||
       !firstOutcomes.includes(value.outcome) || !seconds(value.unassistedSeconds)) {
     throw new WorksheetError(`${label} must use documented task, arm, outcome and timing fields.`);
+  }
+  if ((value.task === returnTask && value.arm !== 'fixed-rule') ||
+      (Object.hasOwn(value, 'returnChecks') && (value.task !== returnTask || value.outcome === 'skipped' ||
+        !shape(value.returnChecks, [], returnChecks) ||
+        Object.values(value.returnChecks).some(result => result !== null && typeof result !== 'boolean')))) {
+    throw new WorksheetError(`${label} has invalid return-visit checks or arm.`);
   }
   let cutoff = null;
   if (value.cutoff != null) {
@@ -120,7 +129,15 @@ function outcomes(runs) {
   return { first, afterHelp, requestedHelpWithoutContinuation: first['asked-for-help'] - Object.values(afterHelp).reduce((sum, count) => sum + count, 0) };
 }
 
-function summarizeCutoff(runs, point, instant, participantCount) {
+function summarizeReturnChecks(attempted) {
+  return Object.fromEntries(returnChecks.map(check => {
+    const confirmed = attempted.filter(run => run.returnChecks?.[check] === true).length;
+    const incorrect = attempted.filter(run => run.returnChecks?.[check] === false).length;
+    return [check, { confirmed, incorrect, notObserved: attempted.length - confirmed - incorrect }];
+  }));
+}
+
+function summarizeCutoff(runs, task, point, instant, participantCount) {
   const attempted = runs.filter(run => run.outcome !== 'skipped');
   const unassisted = [...terminal, 'asked-for-help'].map(outcome => [outcome,
     observed(attempted.filter(run => run.outcome === outcome).map(run => run.unassistedSeconds))]);
@@ -130,7 +147,8 @@ function summarizeCutoff(runs, point, instant, participantCount) {
     cutoff: point === null ? null : { point, clock: new Date(instant).toISOString() },
     recorded: runs.length, attempted: attempted.length, notRecorded: participantCount - runs.length,
     outcomes: outcomes(runs), elapsedSeconds: { unassisted: Object.fromEntries(unassisted), assisted: Object.fromEntries(assisted) },
-    counts: workload(read => observed(attempted.map(read)))
+    counts: workload(read => observed(attempted.map(read))),
+    ...(task === returnTask && { returnChecks: summarizeReturnChecks(attempted) })
   };
 }
 
@@ -146,7 +164,7 @@ function armSummary(sessions, task, arm) {
       grouped.get(instant).push(run);
     }
     return [...grouped].sort(([left], [right]) => left - right)
-      .map(([instant, runs]) => summarizeCutoff(runs, point, instant, sessions.length));
+      .map(([instant, runs]) => summarizeCutoff(runs, task, point, instant, sessions.length));
   });
   const recordedParticipants = sessions.filter(session => points.some(point => session.has(runKey(task, arm, point)))).length;
   return { task, arm, recordedParticipants, notRecorded: sessions.length - recordedParticipants, cutoffs: observations };
@@ -202,8 +220,8 @@ async function main(args) {
   const tasks = Object.keys(cutoffs);
   console.log(JSON.stringify({
     schemaVersion: 1, kind: input.kind, participants: sessions.length,
-    taskArms: tasks.flatMap(task => arms.map(arm => armSummary(sessions, task, arm))),
-    deskManualPairs: tasks.flatMap(task => arms.slice(1).map(arm => pairSummary(sessions, task, arm)))
+    taskArms: tasks.flatMap(task => (task === returnTask ? ['fixed-rule'] : arms).map(arm => armSummary(sessions, task, arm))),
+    deskManualPairs: tasks.filter(task => task !== returnTask).flatMap(task => arms.slice(1).map(arm => pairSummary(sessions, task, arm)))
   }, null, 2));
 }
 

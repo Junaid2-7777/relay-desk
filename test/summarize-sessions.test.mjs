@@ -13,6 +13,9 @@ const evidence = sessions => ({ schemaVersion: 1, kind: 'synthetic-format-exampl
 const session = (number, ...runs) => ({ code: `s-${String(number).padStart(3, '0')}`, runs });
 const cutoff = (point = 'first-morning-checkpoint', clock = '2026-11-23T09:00:00+05:30') => ({ point, clock });
 const measurement = (arm, outcome, fields = {}) => ({ task: 'warm-monday', arm, outcome, cutoff: cutoff(), ...fields });
+const returnVisit = (outcome, fields = {}) => measurement('fixed-rule', outcome, {
+  task: 'return-visit', cutoff: cutoff('due-list-on-return', '2026-11-27T09:00:00+05:30'), ...fields
+});
 
 async function inputFile(t, input) {
   const directory = await mkdtemp(join(tmpdir(), 'relay-summarize-worksheet-'));
@@ -116,6 +119,38 @@ test('reports observed task denominators and only compares matching participant 
   assert.equal(blank.bothCompletedUnassisted.elapsedSeconds.n, 0);
 });
 
+test('counts observed return checks apart from skipped, missing and assisted outcomes', async t => {
+  const filename = await inputFile(t, evidence([
+    session(101, returnVisit('done', {
+      returnChecks: { foundCorrectErrand: true, understoodCheckDate: false, recognizedPersonalReport: true }
+    })),
+    session(102, returnVisit('asked-for-help', {
+      returnChecks: { foundCorrectErrand: false, understoodCheckDate: true, recognizedPersonalReport: null },
+      assisted: { outcome: 'done' }
+    })),
+    session(103, returnVisit('stopped')),
+    session(104, returnVisit('skipped')),
+    session(105)
+  ]));
+  const { stdout } = await run(process.execPath, [script, filename]);
+  const report = JSON.parse(stdout);
+  const [arm] = report.taskArms.filter(item => item.task === 'return-visit');
+  const [observation] = arm.cutoffs;
+  assert.equal(arm.arm, 'fixed-rule');
+  assert.deepEqual(observation.cutoff, { point: 'due-list-on-return', clock: '2026-11-27T03:30:00.000Z' });
+  assert.equal(observation.recorded, 4);
+  assert.equal(observation.attempted, 3);
+  assert.equal(observation.notRecorded, 1);
+  assert.equal(observation.outcomes.first.skipped, 1);
+  assert.equal(observation.outcomes.afterHelp.done, 1);
+  assert.deepEqual(observation.returnChecks, {
+    foundCorrectErrand: { confirmed: 1, incorrect: 1, notObserved: 1 },
+    understoodCheckDate: { confirmed: 1, incorrect: 1, notObserved: 1 },
+    recognizedPersonalReport: { confirmed: 1, incorrect: 0, notObserved: 2 }
+  });
+  assert.ok(report.deskManualPairs.every(item => item.task !== 'return-visit'));
+});
+
 test('rejects private text and invalid worksheet rows without printing their contents', async t => {
   const allowed = measurement('fixed-rule', 'done');
   const invalid = [
@@ -124,7 +159,12 @@ test('rejects private text and invalid worksheet rows without printing their con
     evidence([session(103, { ...allowed, counts: { ongoing: { manualLookups: -1 } } })]),
     evidence([session(104, { ...allowed, assisted: { outcome: 'done', elapsedSeconds: 10 } })]),
     evidence([session(105, allowed, allowed)]),
-    evidence([session(106, allowed, { ...allowed, cutoff: cutoff('first-morning-checkpoint', '2026-11-23T09:01:00+05:30') })])
+    evidence([session(106, allowed, { ...allowed, cutoff: cutoff('first-morning-checkpoint', '2026-11-23T09:01:00+05:30') })]),
+    evidence([session(107, returnVisit('done', { returnChecks: { quote: 'Private synthetic marker' } }))]),
+    evidence([session(108, returnVisit('done', { returnChecks: { foundCorrectErrand: 1 } }))]),
+    evidence([session(109, returnVisit('skipped', { returnChecks: { foundCorrectErrand: true } }))]),
+    evidence([session(110, returnVisit('done', { arm: 'manual' }))]),
+    evidence([session(111, { ...allowed, returnChecks: { foundCorrectErrand: true } })])
   ];
   const filename = await inputFile(t, invalid[0]);
   for (const input of invalid) {
