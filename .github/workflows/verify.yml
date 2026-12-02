@@ -44,10 +44,16 @@ jobs:
           node scripts/replay-scholarship.mjs > .relay/verification/scholarship-authority.json
           node scripts/replay-scholarship-notices.mjs > .relay/verification/scholarship-notices.json
       - name: Install the pinned browser for verification
+        timeout-minutes: 4
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+          else
+            node node_modules/playwright-core/cli.js install --only-shell chromium
+          fi
       - name: Exercise the keyboard and narrow-screen paths
+        timeout-minutes: 3
         run: npm run check:browser
       - name: Keep the reports and browser traces
         if: ${{ !cancelled() }}
