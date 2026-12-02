@@ -56,6 +56,11 @@ jobs:
       - name: Exercise the keyboard and narrow-screen paths
         timeout-minutes: 3
         run: npm run check:browser
+      - name: Build and exercise the hosted practice household
+        timeout-minutes: 3
+        run: |
+          node hosted/build.mjs
+          node hosted/check.mjs
       - name: Keep the reports and browser traces
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

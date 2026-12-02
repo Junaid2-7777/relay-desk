@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#321d3d">
+  <meta name="description" content="An interactive practice household for Relay Desk. Follow a refund, review a bill, or compare public scholarship notices.">
+  <title>Relay Desk · Practice household</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the practice household</a>
+  <header class="masthead">
+    <div class="wrap brand">
+      <img src="./wordmark-reversed.svg" alt="Relay Desk" width="176" height="44">
+      <span class="kicker">Practice household</span>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Your morning brief</h1>
+        <p>Try a refund, a revised bill, and a scholarship follow-up. Each example uses a practice record and shows the evidence behind its status.</p>
+      </div>
+      <button type="button" id="reset" hidden>Reset demo</button>
+    </section>
+
+    <noscript><p>Enable JavaScript to try the practice household.</p></noscript>
+    <p id="loading" role="status">Opening the practice household…</p>
+    <p id="announcement" class="sr-only" role="status"></p>
+
+    <div class="docket" id="cases" hidden>
+      <section id="refund" class="receipt" aria-labelledby="refund-title">
+        <div class="case-heading">
+          <span class="kicker">Refund</span>
+          <h2 id="refund-title">Check for the shop credit</h2>
+        </div>
+        <div class="case-body" data-view></div>
+      </section>
+
+      <section id="bill" class="receipt" aria-labelledby="bill-title">
+        <div class="case-heading">
+          <span class="kicker">Electricity bill</span>
+          <h2 id="bill-title">Review a revised amount</h2>
+        </div>
+        <div class="case-body" data-view></div>
+      </section>
+
+      <section id="scholarship" class="receipt scholarship" aria-labelledby="scholarship-title">
+        <div class="case-heading">
+          <span class="kicker">Scholarship</span>
+          <h2 id="scholarship-title">Find the right office to check</h2>
+        </div>
+        <div class="case-body" data-view></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap footer-copy">
+      <p>The hosted demo uses archived public notices and synthetic transactions. You can use the full desk on your own computer.</p>
+      <a href="https://github.com/Junaid2-7777/relay-desk#start-with-one-errand">Get the full desk on GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>
