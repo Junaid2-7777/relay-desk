@@ -23,7 +23,7 @@ const addErrand = element('add-errand');
 const downloadErrands = element('download-errands');
 const privateWorkspace = bindPrivateWorkspace(errands);
 const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
-bindPrivateRestore(request, async () => showBrief(await request('/api/desk')));
+bindPrivateRestore(request, reloadAfterRestore);
 const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
@@ -1068,6 +1068,21 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
   }
   records = items;
   showErrands();
+}
+
+async function reloadAfterRestore() {
+  const brief = await request('/api/desk');
+  const saved = new Set(brief.errands.map(record => record.id));
+  const local = new Map(records.map(record => [record.id, record]));
+  const updated = brief.errands.map(record => {
+    const current = local.get(record.id);
+    return current && (openEdits.has(record.id) || current.revision >= record.revision) ? current : record;
+  });
+  const addedWhileReading = records.filter(record => !saved.has(record.id));
+  const focus = document.activeElement;
+  const latestDay = evidenceInstant(brief.now) < evidenceInstant(deskTime) ? { today: deskDay, now: deskTime } : {};
+  showBrief({ ...brief, ...latestDay, errands: [...addedWhileReading, ...updated] });
+  if (focus?.isConnected && document.activeElement === document.body) focus.focus({ preventScroll: true });
 }
 
 async function load(retry) {

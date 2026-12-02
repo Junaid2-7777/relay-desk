@@ -77,7 +77,6 @@ export function bindPrivateRestore(request, reloadDesk) {
       } catch {
         status.textContent += ' Reload the desk to see them.';
       }
-      if (moveFocus && document.activeElement === document.body) status.focus();
     } catch (failure) {
       if (failure.code === 'private-restore-conflict') {
         const moveFocus = document.activeElement === applyButton;

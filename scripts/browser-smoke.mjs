@@ -83,6 +83,12 @@ async function savePrivateErrand(page, { note, goal, checkDate }) {
   return card;
 }
 
+async function downloadPrivateBackup(page) {
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download private errands' }).click();
+  const download = await started;
+  return { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
+}
 test('save a private refund by keyboard and find the original Friday check after reload', { timeout: 60_000 }, async t => {
   const { page, origin, clock } = await openDesk(t, { name: 'private-first-use', width: 1280 });
   const note = 'The shop said it would refund me. Can you help me check on Friday?';
@@ -220,10 +226,7 @@ test('preview a downloaded backup and restore it into an empty private desk at 3
   await card.getByLabel('What did you see? (optional)').fill('I saw the refund in my account.');
   await card.getByRole('button', { name: 'Save resolution' }).click();
   await card.getByText('Resolved by you', { exact: true }).waitFor();
-  const downloaded = original.waitForEvent('download');
-  await original.getByRole('button', { name: 'Download private errands' }).click();
-  const download = await downloaded;
-  const file = { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
+  const file = await downloadPrivateBackup(original);
 
   const { page, origin } = await openDesk(t, { name: 'private-backup-restore-320', width: 320 });
   await page.getByText('Restore from a backup', { exact: true }).click();
@@ -261,6 +264,52 @@ test('preview a downloaded backup and restore it into an empty private desk at 3
   assert.equal(inspection.errands.length, 1);
   assert.deepEqual(inspection.grants, []);
   assert.deepEqual(inspection.effects, []);
+});
+
+test('a delayed restore read keeps newer saved changes and keyboard focus on another edit', { timeout: 60_000 }, async t => {
+  const { page: original } = await openDesk(t, { name: 'private-concurrent-restore-source', width: 640 });
+  const goal = 'Find the refund for the lamp';
+  await savePrivateErrand(original, { note: 'The lamp refund is still due.', goal });
+  const file = await downloadPrivateBackup(original);
+
+  const { page } = await openDesk(t, { name: 'private-concurrent-restore', width: 960 });
+  const first = await savePrivateErrand(page, { note: 'The flat needs a replacement key.', goal: 'Ask for a key' });
+  const second = await savePrivateErrand(page, { note: 'The library promised an answer.', goal: 'Check the library' });
+  await page.getByText('Restore from a backup', { exact: true }).click();
+  await page.getByLabel('Relay Desk backup').setInputFiles(file);
+  await page.getByRole('button', { name: 'Preview backup' }).click();
+  const apply = page.getByRole('button', { name: 'Restore 1 errand', exact: true });
+  await apply.waitFor();
+
+  let markCaptured, releaseResponse;
+  const captured = new Promise(resolve => { markCaptured = resolve; });
+  const release = new Promise(resolve => { releaseResponse = resolve; });
+  await page.route('**/api/desk', async route => {
+    const response = await route.fetch();
+    markCaptured();
+    await release;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  try {
+    await apply.click();
+    await captured;
+    await first.getByRole('button', { name: 'Edit errand' }).click();
+    await first.getByRole('textbox', { name: 'What you want to happen' }).fill('Collect the replacement key');
+    await first.getByRole('button', { name: 'Save changes' }).click();
+    const newer = page.getByRole('article', { name: 'Collect the replacement key' });
+    await newer.waitFor();
+    await second.getByRole('button', { name: 'Edit errand' }).click();
+    const unsaved = second.getByRole('textbox', { name: 'What you want to happen' });
+    await unsaved.fill('An unsaved change');
+    releaseResponse();
+    await page.getByRole('article', { name: goal }).waitFor();
+    assert.equal(await newer.count(), 1);
+    assert.equal(await first.count(), 0);
+    assert.equal(await unsaved.inputValue(), 'An unsaved change');
+    assert.equal(await unsaved.evaluate(control => control === document.activeElement), true);
+  } finally {
+    releaseResponse();
+  }
 });
 
 test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {
