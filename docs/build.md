@@ -46,11 +46,13 @@ In the practice refund, **Draft a follow-up** shows the synthetic recipient, sub
 
 If the outbox reply is lost, **Review pending follow-up** reopens the approved recipient, subject and words, including after tracking stops. **Check practice outbox** looks up that original entry. A matching receipt confirms it was queued. If the outbox confirms the entry is absent and the errand is still open, the person can edit the draft and approve a new queue attempt.
 
-Open checks in the private desk appear in check-date order. On the date chosen for a refund, the card shows **Check today** and asks the person to look for the posted credit. Missed dates stay with their errands, and stopped items move below open checks.
+The returning private desk opens on **Your errands**. Open checks appear in check-date order, followed by resolved and stopped errands. The due count and **Due or overdue** view update when the desk advances to the next date in India. An open form keeps its text and focus as the date changes. Search matches words in saved goals and original notes. A check date controls when the errand appears as due on the desk.
 
 In the private desk, **Draft a follow-up** opens an editable message that you can copy. Choose **Save draft** to keep the exact wording on this computer, then open **Draft a follow-up** again after a restart. If another tab saved a newer draft, compare both versions. **Use saved draft** loads the other version. **Keep my edits** keeps your own wording available for a separate **Save draft** action.
 
 After a check, open **Your follow-up updates** below the original note. For example, record that the shop promised to check again on Tuesday. The dated entry stays on this computer alongside the original note, and the refund stays open. You can read earlier updates after stopping tracking and add another when you resume.
+
+Use **Mark resolved** after seeing the outcome yourself. Include a dated account if it helps. The card shows **Resolved by you** and retains the report when you reopen the errand. Choose **Download private errands** for a plain-text JSON copy of every private errand, including entries hidden by a filter. [Download format](private-export.md) · [Private desk browser tests](verification.md#replay-the-browser-checks)
 
 A browser tab remembers which desk it opened. If you switch to a different data directory or planner, or reset the practice household on the same port, the old tab asks you to reload. If you have an unsaved private review, restart the original private desk at that address and select **Save errand** again to keep the draft there.
 

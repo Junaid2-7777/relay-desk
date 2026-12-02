@@ -11,7 +11,7 @@
 
 > The shop said it would refund me. Can you help me check on Friday?
 
-That’s enough to start. Relay keeps the note and the day you want to check. When you come back on Friday, you can see what the shop promised, record what you learned, or prepare a draft message. Your notes and drafts stay on this computer. A second promise from the shop leaves the refund open.
+That’s enough to start. Relay keeps the note and the day you want to check. When you return, due and overdue errands come first. Search your saved notes, record what you learned, or prepare a draft message. A second promise from the shop leaves the refund open. Once you see the outcome yourself, select **Mark resolved**. You can reopen it and keep both decisions in its history. Notes and drafts stay on this computer.
 
 **Current stage · Local desk and synthetic household.** [Working demo](docs/demo.md#recorded-walkthrough) · [2 December project audit](docs/project-audit.md) · [Next milestones](roadmap.md#build-order) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
 
@@ -21,7 +21,7 @@ Run the local desk with Node.js 24 or newer. The app uses Node’s built-in HTTP
 npm start
 ```
 
-Saved notes stay in `.relay/desk.sqlite`. Private notes stay on the private desk even if you point a practice session at the same directory. Open [Relay Desk on this computer](http://127.0.0.1:4173).
+Saved notes stay in `.relay/desk.sqlite`. Private notes stay on the private desk even if you point a practice session at the same directory. **Download private errands** saves a plain-text copy of your errands, updates, saved drafts and resolution reports. [Open Relay Desk](http://127.0.0.1:4173) · [Download format](docs/private-export.md)
 
 Use `npm run reset` to start the three-errand practice household on 23 November 2026 IST. Select **Check your errands** to see the morning brief. To start with no permissions, use `npm run reset -- --cold`. To reopen the practice desk, use `npm run demo`. Stop the desk before switching commands. The practice desk uses `.relay/demo` by default.
 

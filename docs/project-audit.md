@@ -1,6 +1,16 @@
 # Relay Desk project audit · 2 December 2026
 
-The public repository has a working local desk, a resettable synthetic household and a reproducible evaluation. Its strongest demonstrated result is that three errands can reach different, evidence-backed states in one check. The main gaps are end-to-end intake for a new refund or bill, independent evidence about the planner, and observations of people using the desk. [Prioritized roadmap](../roadmap.md#build-order)
+At the audited revision, the public repository had a working local desk, a resettable synthetic household and a reproducible evaluation. It demonstrated how three errands can reach different, evidence-backed states in one check. The audit identified three gaps across new refund and bill intake, independent evidence about the planner, and observations of people using the desk. [Prioritized roadmap](../roadmap.md#build-order)
+
+## Progress since the audited revision
+
+| Area | Evidence added | Still open |
+| --- | --- | --- |
+| Private desk | The returning list surfaces due work and searches saved notes. Chromium preserves an open edit through IST midnight. Private resolution and reopening retain the person's report, original note and due date. The JSON export contains every private record even when the list is filtered. [Browser traces](verification.md#replay-the-browser-checks) · [Export format](private-export.md) | Returning users' expectations, restore from a downloaded copy and demand for reminders. |
+| Practice transfers | New refunds and invoices keep their own saved ID through matching provider proof. A slot preview can show a free appointment with zero booking effects. The Olostep walkthrough carries a public deadline to a synthetic application that waits for the district receipt. The Cyberwave adapter reads the designated equipment twin. [Judge walkthrough](demo.md) · [Cyberwave evidence](cyberwave.md) | Independent case coverage and the decision about the first consented source. |
+| Published planner and release checks | Two public authored rehearsals matched 9/12 and 10/12 initial interpretations with one visible fallback in the latter run. Each reached 12/12 outcomes after scripted review. The release workflow covers Windows and Linux on Node 24 and 26 with browser traces. [Live results](evaluation.md#rehearse-with-the-published-planner) · [Verification workflow](verification.md) | Thirty-six trials against evaluator-supplied cases, participant observations and a verified submission entry. |
+
+The sections below describe the frozen baseline. Use the current roadmap to track work beyond it. [Private product milestones](../roadmap.md#private-product-milestones)
 
 ## What the build demonstrates
 

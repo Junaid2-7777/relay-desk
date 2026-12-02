@@ -16,6 +16,12 @@ Saving gives the person an open errand, the next check they chose and the messag
 
 Offer a permitted account check only when it would help and the service supports it. Explain exactly which record Relay would read and let the person continue checking for themselves. Until a permitted source supplies the matching credit, the screen should say what still needs checking. Typing a request or pasting a shop message grants no inbox, bank or payment access. A person can keep using the single errand this way.
 
+## Returning to the private desk
+
+Lead with what is due today or overdue. Let the person search by words they remember from the note. If they saw the outcome themselves, let them record what happened and when. Show **Resolved by you** and keep the account available when they reopen the errand. A personal report and an independently verified provider receipt carry different evidence.
+
+Offer a plain-text download that includes each saved record, its updates, its latest saved draft and its resolution decisions. Keep the download available while the list is filtered. [Private export](private-export.md)
+
 ## Monday morning
 
 The fuller brief below shows a later session. The person has separately arranged a scoped refund lookup, a free visit in a particular window and bill payment for one payee up to a set amount. Those choices are part of setup. Only the revised bill needs a new decision in this example.

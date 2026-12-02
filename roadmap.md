@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**2 December 2026.** The desk now carries a newly entered refund from a note to its matching practice credit. An Olostep public deadline can be pinned to a scholarship follow-up that waits for the district's own receipt. The practice household can preview free appointment times, review one bill exception and check the designated Cyberwave twin. Independent planner and participant results are still open. [Audited baseline](docs/project-audit.md) · [Scholarship walkthrough](docs/demo.md#compare-the-public-deadline) · [New refund walkthrough](docs/demo.md#track-a-refund-you-entered)
+**2 December 2026.** The private desk now supports returning to due errands, searching, recording a resolution, reopening and exporting. In practice, a newly entered refund can reach its matching credit, and an Olostep public deadline can be pinned to a scholarship follow-up that waits for the district's own receipt. The practice household can preview free appointment times, review one bill exception and check the designated Cyberwave twin. Independent planner and participant results are still open. [Progress since the audit](docs/project-audit.md#progress-since-the-audited-revision) · [Scholarship walkthrough](docs/demo.md#compare-the-public-deadline) · [New refund walkthrough](docs/demo.md#track-a-refund-you-entered)
 
 ## Build order
 
@@ -25,8 +25,17 @@ Use a new revision for fixes and keep the original scores. If the evaluation rev
 | Done · Carry a new refund from intake to proof | Confirm the return and expected amount on its saved errand. Grant a read to that return. | The saved ID persists through restart. A wrong-order or partial credit leaves it open and only its matching credit verifies it. The seeded refund and outbox receive zero effects. [Refund walkthrough](docs/demo.md#track-a-refund-you-entered) |
 | Done · Carry a new invoice from intake to settlement | Identify a synthetic invoice and set its scoped spending limit on its own new errand. | A stale exception and a changed payee make zero payment attempts. A valid above-cap exception applies to the displayed revision and closes only on matching settlement. The seeded bill receives zero effects. [Invoice walkthrough](docs/demo.md#carry-a-new-invoice-to-settlement) |
 | Done · Keep the measured paths reproducible | Run the Node floor and audit runtime on Windows and Linux. Exercise keyboard first use and the narrow bill decision in Chromium. | The offline suite and paired rehearsals run without credentials. The browser traces show the chosen Friday date after reload, the bill terms, and focus after deferral. [Verification commands](docs/verification.md) |
+| Done · Make the private desk useful on return | Put due work first, add search and filters, and let the person record and reopen an outcome. Offer a local data export. | At 320 CSS pixels the list updates across midnight while an open edit retains its text and focus. Reopening keeps the same note and check date. A filtered view exports the full private desk with zero grants or provider effects. [Browser traces](docs/verification.md#replay-the-browser-checks) |
 
 Use the comparison to decide which intake problems to fix. Five of the seven authored interpretation misses omitted a check date. Try fresh phrasings of the person's chosen day alongside quoted merchant deadlines. An accepted change should recover the person's date, ask when it is ambiguous and leave the merchant's words attributed to their source. [Intake regression cases](test/intake.test.mjs)
+
+## Private product milestones
+
+| Priority | Next change | Acceptance check |
+| --- | --- | --- |
+| 1 · Observe a return visit | In the participant sessions, have people save two similar synthetic errands, then reopen the desk on a chosen check day. Ask what they expected to happen while the desk was closed. | Record who finds the correct errand, explains when it appears due and recognizes that a saved personal report came from them. Record where help was needed and retest the first recurring problem. |
+| 2 · Make a private desk recoverable | Add a restore preview for the versioned export, with explicit handling of duplicates and invalid files. | A new local desk restores the original notes, current dates, drafts, updates and resolution decisions. Failed validation leaves the existing desk intact. Restoring the same file twice creates zero duplicate errands and zero provider effects. [Current export format](docs/private-export.md) |
+| 3 · Pilot a consented source | Choose one repeated errand based on participant evidence. Start with a permitted read that can validate the outcome and handle a revoked grant or unavailable source. | Demonstrate a successful read and a later outage on the same errand. A wrong-subject receipt leaves it open. Revocation prevents the next read and existing history remains readable. [Pilot decision](#pilot-decision) |
 
 ## Pilot decision
 
