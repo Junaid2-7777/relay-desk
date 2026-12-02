@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { kolkataDay, zonedInstant } from '../shared/evidence-time.mjs';
+import { maximumPrivateBackupBytes } from '../shared/private-backup.mjs';
 import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
 import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
@@ -11,6 +12,7 @@ import { createN8nPlannerFromEnv } from './n8n-planner.mjs';
 import { openNoticeEvidence } from './notice-evidence.mjs';
 import { createPublicNoticeReader } from './olostep.mjs';
 import { openOutboxFixture } from './outbox-fixture.mjs';
+import { PrivateRestoreFormatError, validatePrivateSnapshot } from './private-restore-format.mjs';
 import { checkReceipt, ReceiptPlanError } from './receipt.mjs';
 import { openReceiptFixture, receiptIdentifier } from './receipt-fixture.mjs';
 import { createRecordedPlanner } from './recorded-planner.mjs';
@@ -27,6 +29,7 @@ const assets = new Map([
   ['/shared/evidence-time.mjs', ['../shared/evidence-time.mjs', 'text/javascript']],
   ['/shared/grant-time.mjs', ['../shared/grant-time.mjs', 'text/javascript']],
   ['/shared/private-portfolio.mjs', ['../shared/private-portfolio.mjs', 'text/javascript']],
+  ['/shared/private-backup.mjs', ['../shared/private-backup.mjs', 'text/javascript']],
   ['/private-workspace.mjs', ['../public/private-workspace.mjs', 'text/javascript']],
   ['/household.mjs', ['../public/household.mjs', 'text/javascript']],
   ['/source-checks.mjs', ['../public/source-checks.mjs', 'text/javascript']],
@@ -38,6 +41,7 @@ const practiceDirectories = new Map([
   ['recorded-response', '.relay/demo-recorded'],
   ['n8n', '.relay/demo-n8n']
 ]);
+const restorePath = '/api/private/restore';
 
 function send(response, status, content, type = 'application/json') {
   response.writeHead(status, {
@@ -49,20 +53,22 @@ function send(response, status, content, type = 'application/json') {
   response.end(type === 'application/json' ? JSON.stringify(content) : content);
 }
 
-async function jsonBody(request) {
+async function jsonBody(request, maximumBytes = 65536) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new DeskError('Use a JSON request.', 415);
   }
+  const tooLarge = () => new DeskError('This request is too large.', 413);
+  if (Number(request.headers['content-length']) > maximumBytes) throw tooLarge();
   const chunks = [];
   let size = 0;
-  for await (const chunk of request) {
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > 65536) throw new DeskError('This request is too large.', 413);
+    if (size > maximumBytes) throw tooLarge();
     chunks.push(chunk);
   }
   let value;
   try {
-    value = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks, size)));
   } catch {
     throw new DeskError('This request is not valid JSON.');
   }
@@ -108,8 +114,8 @@ export function createDeskServer({
     pendingSources.set(key, pending);
     return pending;
   }
-  async function checkedBody(request) {
-    const body = await jsonBody(request);
+  async function checkedBody(request, maximumBytes) {
+    const body = await jsonBody(request, maximumBytes);
     desk.checkDeskContext();
     return body;
   }
@@ -138,6 +144,16 @@ export function createDeskServer({
         const filename = `relay-desk-private-${snapshot.exportedAt.slice(0, 10)}.json`;
         response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
         return send(response, 200, snapshot);
+      }
+      if (!fixtureMode && method === 'POST' && (pathname === restorePath || pathname === `${restorePath}/preview`)) {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before restoring a backup.', 409);
+        const applying = pathname === restorePath;
+        const token = request.headers['x-relay-restore'];
+        if (applying && !/^[a-f0-9]{64}$/u.test(token ?? '')) {
+          throw new DeskError('Preview this backup before restoring it.', 409, 'private-restore-conflict');
+        }
+        const snapshot = validatePrivateSnapshot(await checkedBody(request, maximumPrivateBackupBytes));
+        return send(response, 200, applying ? desk.applyPrivateRestore(snapshot, token) : desk.previewPrivateRestore(snapshot));
       }
       if (method === 'GET' && pathname === '/api/inspect') return send(response, 200, desk.readWithContext(desk.inspect));
       if (household && pathname === '/api/practice/sources' && method === 'GET') {
@@ -253,9 +269,10 @@ export function createDeskServer({
     } catch (error) {
       const status = error instanceof ReceiptPlanError ? 400 : error.status;
       if (!status) console.error(error);
+      if (status === 413) response.setHeader('Connection', 'close');
       send(response, status ?? 500, {
         error: status ? error.message : 'Relay Desk could not finish this request.',
-        ...(error instanceof DeskError && error.code ? { code: error.code } : {})
+        ...((error instanceof DeskError || error instanceof PrivateRestoreFormatError) && error.code ? { code: error.code } : {})
       });
     }
   }
