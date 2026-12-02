@@ -70,4 +70,7 @@ The public product site adds a playable receipt, a setup guide and a link to the
 ```console
 node website/build.mjs
 node website/check-lab.mjs
+node website/check-walkthrough.mjs
 ```
+
+The walkthrough check opens all eleven chapters through the public route. It exercises feature search, keyboard step controls, links to the three public cases, the enlarged screenshot view, 200% text resize and script-free reading on a narrow viewport. [Live walkthrough](https://relay-desk-site.vercel.app/walkthrough/)

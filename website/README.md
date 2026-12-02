@@ -1,6 +1,6 @@
 # Relay Desk product site
 
-[Open the live product site](https://relay-desk-site.vercel.app/). The public practice desk is available from the homepage.
+The live site has a homepage, a separate step-by-step guide and a public practice desk. [Product site](https://relay-desk-site.vercel.app/) · [Walkthrough](https://relay-desk-site.vercel.app/walkthrough/) · [Practice desk](https://relay-desk-site.vercel.app/practice/)
 
 Build and preview from the repository root with Node.js 24 or newer.
 
@@ -11,14 +11,15 @@ node website/preview.mjs
 
 Open [the local preview](http://127.0.0.1:4175/). Use `--port 4176` to choose another port.
 
-The build runs the existing practice simulator in temporary directories and packages its synthetic outcomes at `/practice/`. The product page uses the same captured outcomes. The site runs with local assets and requires zero environment variables.
+The build runs the existing practice simulator in temporary directories and packages its synthetic outcomes at `/practice/`. The product page uses the same captured outcomes. It also assembles the guide at `/walkthrough/` from [the page template](walkthrough/index.html) and [the chapter text](walkthrough/chapters.html). The [guide screenshots](assets/walkthrough/) come from isolated desks with synthetic records. The site runs with local assets and requires zero environment variables.
 
-The browser check exercises the practice scenarios, keyboard navigation, setup copy, the sticky section links and the reduced-motion view. Install the repository's development dependencies and browser, then run it from the repository root.
+The browser checks exercise the practice scenarios and walk from the product site to the guide and back. They check keyboard navigation, chapter search, screenshot zoom, expanded text, reduced motion and reading with JavaScript disabled. Install the repository's development dependencies and browser, then run them from the repository root.
 
 ```sh
 npm ci
 npx playwright-core install --only-shell chromium
 node website/check-lab.mjs
+node website/check-walkthrough.mjs
 ```
 
 With the local preview running, verify the full practice replay from another terminal.
@@ -30,6 +31,15 @@ node hosted/check.mjs http://127.0.0.1:4175/practice/
 The [Vercel project configuration](../vercel.json) builds from the repository root and publishes `website/dist` as a static site. Use the Other framework preset and keep the repository root as the project root. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json)
 
 The receipt still life and the textured cover used in the hero and footer were made with OpenAI ImageGen. Both use responsive WebP variants. [Receipt still life](assets/receipt-desk.webp) · [Wide cover](assets/carbon-cover.webp) · [Phone cover](assets/carbon-cover-small.webp)
+
+The walkthrough has its own light cover made with the built-in OpenAI ImageGen tool. Both pages have share previews rendered from their cover art and product typography. [Walkthrough cover](assets/walkthrough-cover.webp) · [Phone cover](assets/walkthrough-cover-small.webp) · [Product share image](assets/share-home.jpg) · [Walkthrough share image](assets/share-walkthrough.jpg)
+
+<details>
+<summary>Walkthrough cover prompt</summary>
+
+Wide 3:2 editorial still-life photograph intended as the full-bleed masthead background of a sophisticated product walkthrough called Relay Desk. Matte cream handmade case paper (#fff8f0), fine paper fibres, warm off-white sunlight across subtle pressing marks. The left two thirds must be near-uniform cream, beautifully tactile but quiet and low contrast, negative space for large dark mulberry typography. At the far right, the edge of a physically open folio of carbon violet (#5938c9) and pale lavender (#e8e4ff) stock runs diagonally across the picture, with a single understated melon (#ffaa87) index tab near the very far right edge and a soft raked shadow like window daylight. A third floating cream sheet crosses the bottom far right. Unexpected refined macro angle with crisp cut paper edges, real photographic fibres and slightly translucent tracing paper. Premium print design and intimate materials, very clean with no props other than the sheets. Avoid black backgrounds, large high-contrast marks in the left two thirds, letters, typography, logos, icons, drawn UI, computer screens, people, writing, grids, fake illustrations, gradient fills, and glossy effects. Photograph from above and off axis. The composition should look like a folder just opened to cream pages on a warm table.
+
+</details>
 
 <details>
 <summary>Hero artwork prompt</summary>
