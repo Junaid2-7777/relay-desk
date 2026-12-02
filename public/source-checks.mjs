@@ -64,6 +64,20 @@ export function bindSourceChecks(request, showFollowup) {
   let newerNotice;
   let saveAttempt;
 
+  function showEquipmentCheck(check, { saved = false } = {}) {
+    siteStatus.textContent = saved ? `Saved check. ${check.detail}` : check.detail;
+    siteFacts.replaceChildren();
+    fact(siteFacts, 'Latest check', time(check.checkedAt));
+    if (check.lastSuccessfulAt) fact(siteFacts, 'Last successful read', time(check.lastSuccessfulAt));
+    if (check.observedAt && check.observedAt !== check.lastConnectionEvent?.observedAt) {
+      fact(siteFacts, 'Provider event in latest read', time(check.observedAt));
+    }
+    if (check.lastConnectionEvent) {
+      const { status, observedAt } = check.lastConnectionEvent;
+      fact(siteFacts, 'Last reported connection change', `${status === 'ready' ? 'Connected' : 'Disconnected'} · ${time(observedAt)}`);
+    }
+    siteFacts.hidden = false;
+  }
   jump.addEventListener('click', () => element('public-notices-heading').focus());
   followup.addEventListener('submit', async event => {
     event.preventDefault();
@@ -124,6 +138,10 @@ export function bindSourceChecks(request, showFollowup) {
           : 'Finish configuring the Cyberwave practice twin to check its connection.';
       compare.disabled = false;
       checkSite.disabled = siteReadiness.mode === 'unconfigured';
+      if (siteReadiness.latest) {
+        const { latest, lastSuccessfulAt, lastConnectionEvent } = siteReadiness;
+        showEquipmentCheck({ ...latest, lastSuccessfulAt, lastConnectionEvent }, { saved: true });
+      }
       if (notices.checks?.length) {
         const saved = new Map(notices.checks.map(result => [result.sourceId, result]));
         showComparison(notices.sources, notices.sources.map(edition => saved.has(edition.id)

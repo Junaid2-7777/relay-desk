@@ -4,7 +4,7 @@ A household preparing for a broadband technician can check whether the practice 
 
 ## Try the offline rehearsal
 
-Start `npm run demo` with both Cyberwave variables below unset. In the practice desk, open **Source checks** and choose **Check equipment connection**. The result is labeled **replay**. A synthetic Cyberwave-format receipt reports that the equipment disconnected at 8:58 am IST on 23 November 2026. The rehearsal check takes place at 9 am IST. Repeating it shows the same event. The receipt stays separate from the visit's status and permissions. [Practice desk](build.md#run-the-local-build)
+Start `npm run demo` with both Cyberwave variables below unset. In the practice desk, open **Source checks** and choose **Check equipment connection**. The result is labeled **replay**. A synthetic Cyberwave-format receipt reports that the equipment disconnected at 8:58 am IST on 23 November 2026. The rehearsal check takes place at 9 am IST. Reload the desk to see the saved check and the event with their separate timestamps. [Practice desk](build.md#run-the-local-build)
 
 ## Check a Cyberwave twin
 
@@ -12,22 +12,24 @@ Start `npm run demo` with both Cyberwave variables below unset. In the practice 
 2. Set `CYBERWAVE_API_KEY` to that token and `RELAY_CYBERWAVE_TWIN_UUID` to the chosen UUID in the ignored `.env` or the environment of the local practice server. Restart with `npm run demo:sources`. A partial configuration shows an unavailable check.
 3. Open **Check equipment connection**. In live mode the desk sends one bearer-authenticated `GET /api/v1/twins/{uuid}/connection-history?limit=1` to `api.cyberwave.com` for that click. It uses the current clock. No background poll, device command, calendar write or reservation follows. [Cyberwave REST contract](https://api.cyberwave.com/api/v1/openapi.json)
 
-The local endpoint is `POST /api/errands/demo-visit/equipment-connection`. It takes an empty JSON object and uses the practice desk session. The server supplies the twin ID. The note, visit details, provider records and calendar stay local. The response contains the source, mode, interpretation, time of the check, time of the matching event when available, and a short explanation. The token, UUIDs and event metadata stay out of it.
+The local endpoint is `POST /api/errands/demo-visit/equipment-connection`. It takes an empty JSON object and uses the practice desk session. The server supplies the twin ID. The response carries the check result and the timestamps for the latest check, last successful read and last reported connection change when available. Relay stores these scoped observations on the practice desk. Every live check uses the same single provider read.
 
 | Latest provider evidence | What the desk shows |
 | --- | --- |
-| A matching `connected` or `telemetry_start` event at most 15 minutes old | The twin reported connecting or starting a telemetry session at the displayed event time. |
+| A matching `connected` event at most 15 minutes old | The twin reported connecting at the displayed event time. |
 | A matching `disconnected` event at most 15 minutes old | The twin reported disconnecting. Check the equipment before the visit. |
-| An older event, `telemetry_end`, missing history, a different twin or a future timestamp | Connection status unknown. An old matching event retains its event time so the person can see its age. |
+| An older event, `telemetry_start`, `telemetry_end`, missing history, a different twin or a future timestamp | Connection status unknown. An older matching event retains its timestamp so the person can see its age. |
 | An authorization error, timeout, malformed response body or service outage | Connection check unavailable. A failed live read keeps its live label. |
 
-The fifteen-minute window is Relay Desk's practice rule. A connection event reports a transition at one instant. A quiet twin can consequently return unknown even if the equipment continues working. The booking and calendar permissions remain with their respective owners. [Telemetry event time](https://docs.cyberwave.com/feature-reference/telemetry-event-time)
+The fifteen-minute window is Relay Desk's practice rule. A connection event reports a transition at one instant. Telemetry start and stop report when a driver publishes data in a session. A quiet twin can return unknown even if the equipment continues working. [Cyberwave telemetry lifecycle](https://docs.cyberwave.com/api-reference/mqtt/main#telemetry-lifecycle)
 
-Run `node --test test/cyberwave.test.mjs` for the deterministic replay, request scope, clock and failure checks. The tests supply local responses for Cyberwave. To demonstrate the hosted integration, show an actual live-mode read for the chosen practice twin and inspect its matching event in Cyberwave.
+On an outage, **Latest check** records the failure and **Last successful read** keeps the previous read's time. **Last reported connection change** keeps the earlier supported transition as a dated observation. A successful read with an empty history advances the successful-read time and displays an unknown connection state. Reloading shows the saved observation without a new provider call. The saved observations are scoped to the desk, the twin and the mode. A practice reset starts a new scope.
+
+Run `node --test test/cyberwave.test.mjs test/equipment-evidence.test.mjs` for the deterministic replay, request scope, restart and failure checks. Local responses simulate a connection event, a provider outage and a successful response with empty history. The test reads the native synthetic appointment records before and after those checks to verify zero appointment effects.
 
 ## Hosted observation
 
-On 2 December 2026, a Reader credential for the dedicated **Relay Desk Practice** workspace retrieved the connection history of the synthetic server twin in **Broadband Equipment Rehearsal**. Cyberwave returned HTTP 200 with no stored connection events. The desk showed an unknown connection state, and the practice visit and permissions stayed unchanged. A separate one-shot operator test received an MQTT acknowledgement for a synthetic event. The history still showed zero events when read back. A stored event is needed to demonstrate a positive live connection state. [Cyberwave REST contract](https://api.cyberwave.com/api/v1/openapi.json) · [Telemetry lifecycle](https://docs.cyberwave.com/api-reference/mqtt/main#telemetry-lifecycle)
+On 2 December 2026, a Reader credential for the dedicated **Relay Desk Practice** workspace retrieved the connection history of the synthetic server twin in **Broadband Equipment Rehearsal**. Cyberwave returned HTTP 200 with no stored connection events. The desk displayed an unknown connection state, and the saved observation appeared again when the source panel loaded. The live check and subsequent panel load used one Cyberwave request in total. A separate one-shot operator test received an MQTT acknowledgement for a synthetic event. The history still showed zero events when read back. A stored event is needed to demonstrate a positive live connection state. [Cyberwave REST contract](https://api.cyberwave.com/api/v1/openapi.json) · [Telemetry lifecycle](https://docs.cyberwave.com/api-reference/mqtt/main#telemetry-lifecycle)
 
 ## Hack Days entry
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { evidenceInstant } from '../shared/evidence-time.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
@@ -81,6 +82,7 @@ export function createCyberwaveReaderFromEnv(env = process.env, { fetchImpl = fe
   const url = new URL(`https://api.cyberwave.com/api/v1/twins/${twin}/connection-history?limit=1`);
   return {
     mode: 'live',
+    cacheScope: createHash('sha256').update(twin).digest('hex'),
     async check() {
       const checkedAt = clock().toISOString();
       try {

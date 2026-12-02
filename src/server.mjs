@@ -8,6 +8,7 @@ import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
 import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
 import { DeskError, openDesk } from './desk.mjs';
+import { openEquipmentEvidence } from './equipment-evidence.mjs';
 import { createN8nPlannerFromEnv } from './n8n-planner.mjs';
 import { openNoticeEvidence } from './notice-evidence.mjs';
 import { createPublicNoticeReader } from './olostep.mjs';
@@ -101,11 +102,13 @@ export function createDeskServer({
   } : undefined;
   const desk = openDesk({ dataDir, clock, refundFixture, household, planner });
   const noticeEvidence = household ? openNoticeEvidence(dataDir) : undefined;
+  const equipmentEvidence = household ? openEquipmentEvidence(dataDir) : undefined;
   const pendingSources = new Map();
   if (household) {
     notices ??= createPublicNoticeReader({ apiKey: '', clock });
     siteReadiness ??= createCyberwaveReaderFromEnv({});
   }
+  const equipmentScope = siteReadiness && JSON.stringify([siteReadiness.mode, siteReadiness.cacheScope ?? null]);
   function sourceSession(request) {
     if (!request.headers['x-relay-desk']) throw new DeskError('Open the practice desk before checking sources.', 409);
   }
@@ -162,7 +165,8 @@ export function createDeskServer({
         return send(response, 200, {
           notices: { mode: notices.mode, sources: notices.sources,
             checks: desk.readWithContext(() => noticeEvidence.latest(desk.deskContext(), notices.mode)) },
-          siteReadiness: { mode: siteReadiness.mode }
+          siteReadiness: { mode: siteReadiness.mode,
+            ...desk.readWithContext(() => equipmentEvidence.current(desk.deskContext(), equipmentScope)) }
         });
       }
       if (household && pathname === '/api/practice/public-notice' && method === 'POST') {
@@ -203,12 +207,19 @@ export function createDeskServer({
         sourceSession(request);
         const body = await checkedBody(request);
         if (Object.keys(body).length) throw new DeskError('Only the practice equipment can be checked.');
-        const visit = () => desk.readWithContext(() => desk.brief().errands.find(errand => errand.id === 'demo-visit'));
-        const record = visit();
+        const visit = () => desk.brief().errands.find(errand => errand.id === 'demo-visit');
+        const context = desk.deskContext();
+        const record = desk.readWithContext(visit);
         if (!record || record.status === 'stopped') throw new DeskError('Resume the practice visit before checking the site.', 409);
-        const result = await checkSource('equipment-connection', () => siteReadiness.check());
-        if (visit()?.status === 'stopped') throw new DeskError('The practice visit was stopped during the check.', 409);
-        return send(response, 200, result);
+        const result = await checkSource(`equipment-connection:${context}`, () => siteReadiness.check());
+        return send(response, 200, desk.readWithContext(() => {
+          const currentVisit = visit();
+          if (!currentVisit || currentVisit.status === 'stopped') {
+            throw new DeskError('The practice visit was stopped during the check.', 409);
+          }
+          const { latest, ...history } = equipmentEvidence.record(context, equipmentScope, result);
+          return { ...latest, ...history };
+        }));
       }
       if (method === 'GET' && pathname === '/api/fixture/refund' && refundFixture) {
         return send(response, 200, desk.readWithContext(refundFixture.inspect));
@@ -300,6 +311,7 @@ export function createDeskServer({
   server.once('close', () => {
     desk.close();
     noticeEvidence?.close();
+    equipmentEvidence?.close();
     refundFixture?.close();
     household?.bill.fixture.close();
     household?.visit.fixture.close();
