@@ -37,6 +37,7 @@ npm run check:browser
 - **Edits during private restore.** Delay the restore's desk refresh while saving one edit and typing another. The newer saved version and the other edit's text and keyboard focus survive the delayed response.
 - **Warm bill, 320 CSS pixels.** The keyboard reaches the morning check and the decision to leave the bill unpaid. The screen shows ₹850, ₹1,180 and the ₹900 standing limit, with no horizontal page overflow. After deferral the bill heading receives focus. The saved record identifies the deferred invoice revision and the biller has zero payment attempts or payments.
 - **Scholarship follow-up, 320 CSS pixels.** Compare both stages across the archived Ministry editions, where 30 November changes from the district cutoff to the institute cutoff. Save an application with an 11 December check and reload. The card retains the 31 October district passage and link. Consent allows a scoped district lookup, and only a matching district receipt verifies the same saved errand.
+- **Sponsor outages, 320 CSS pixels.** Simulate an Olostep timeout and a Cyberwave outage, then reload. The saved scholarship still shows its pinned passage. The desk reports the failed notice attempt and blocks a new follow-up from that comparison. The equipment panel preserves three distinct times and makes zero appointment changes.
 
 The browser writes Playwright traces to `.relay/verification/`. The two backup checks each open a source and destination desk and write a trace for both. Open a trace locally to inspect the actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
 
@@ -48,4 +49,5 @@ node node_modules/playwright-core/cli.js show-trace .relay/verification/private-
 node node_modules/playwright-core/cli.js show-trace .relay/verification/private-concurrent-restore.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/warm-bill-320.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/scholarship-followup-320.zip
+node node_modules/playwright-core/cli.js show-trace .relay/verification/sponsor-outage-320.zip
 ```

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { createPublicNoticeReader } from '../src/olostep.mjs';
 import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
 
@@ -18,10 +19,11 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function openDesk(t, { name, width, householdMode = false, warm = true }) {
+async function openDesk(t, { name, width, householdMode = false, warm = true, notices, siteReadiness }) {
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-browser-'));
   const clock = { now: monday };
-  const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm });
+  const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm,
+    notices, siteReadiness });
   const errors = [];
   let context;
   t.after(async () => {
@@ -417,4 +419,63 @@ test('save the public deadline with an application and verify only its matching 
   } finally {
     operator.close();
   }
+});
+
+test('the practice desk explains both sponsor outages after reload and retains the appropriate evidence', { timeout: 60_000 }, async t => {
+  const original = createPublicNoticeReader({ apiKey: '', clock: () => new Date(monday) });
+  let outage = false;
+  let equipmentReads = 0;
+  const notices = {
+    ...original, mode: 'olostep',
+    async check(sourceId) {
+      if (outage && sourceId === original.sources[1].id) throw Object.assign(new Error('Synthetic timeout'), { status: 504 });
+      return { ...await original.check(sourceId), mode: 'olostep' };
+    }
+  };
+  const siteReadiness = {
+    mode: 'live',
+    async check() {
+      equipmentReads++;
+      return outage
+        ? { source: 'Cyberwave', mode: 'live', status: 'unavailable', detail: 'Connection check unavailable.',
+          checkedAt: '2026-11-23T03:33:00.000Z', observedAt: null }
+        : { source: 'Cyberwave', mode: 'live', status: 'needs-attention', detail: 'The practice twin reported a disconnect.',
+          checkedAt: '2026-11-23T03:30:00.000Z', observedAt: '2026-11-23T03:28:00.000Z' };
+    }
+  };
+  const { page, origin, clock } = await openDesk(t, {
+    name: 'sponsor-outage-320', width: 320, householdMode: true, warm: false, notices, siteReadiness
+  });
+  const visit = await readLocal(page, origin, '/api/fixture/visit');
+  await page.getByRole('link', { name: 'Source checks' }).click();
+  const compare = page.getByRole('button', { name: 'Compare notices' });
+  const check = page.getByRole('button', { name: 'Check equipment connection' });
+  const save = page.getByRole('button', { name: 'Save scholarship follow-up' });
+  await compare.click();
+  await save.waitFor();
+  await page.getByLabel('Synthetic application reference').fill('nmmss-outage-17');
+  await page.getByLabel('Your next check', { exact: true }).fill('2026-12-11');
+  await save.click();
+  const card = page.getByRole('article', { name: 'Check whether the district verified my scholarship application' });
+  await card.getByText('Waiting for the district receipt').waitFor();
+  await check.click();
+  await page.getByText('The practice twin reported a disconnect.', { exact: true }).waitFor();
+  outage = true;
+  clock.now = '2026-11-23T09:03:00+05:30';
+  await compare.click();
+  await page.getByText('Latest notice check unavailable.', { exact: true }).waitFor();
+  await check.click();
+  await page.getByText('Connection check unavailable.', { exact: true }).waitFor();
+
+  await page.reload();
+  await page.getByText('Latest notice check unavailable.', { exact: true }).waitFor();
+  await page.getByText('Saved check. Connection check unavailable.', { exact: true }).waitFor();
+  assert.equal(await save.count(), 0);
+  assert.equal(equipmentReads, 2);
+  const equipment = page.locator('#site-facts');
+  assert.match(await equipment.innerText(), /Latest check[\s\S]*9:03[\s\S]*Last successful read[\s\S]*9:00[\s\S]*Last reported connection change[\s\S]*8:58/iu);
+  await card.getByText('Ministry notice on your follow-up', { exact: true }).click();
+  await card.getByText('District Nodal Officer (L2) Verification December 15, 2026', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  assert.deepEqual(await readLocal(page, origin, '/api/fixture/visit'), visit);
 });
