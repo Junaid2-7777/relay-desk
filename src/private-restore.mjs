@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { privateSnapshotErrand } from './private-export.mjs';
+import { decodePrivateText, privateSnapshotErrand } from './private-export.mjs';
 
 const fingerprint = data => createHash('sha256').update(JSON.stringify(data)).digest('hex');
 const changed = () => new PrivateRestoreConflict('The desk or file changed. Preview the restore again.');
@@ -22,11 +22,13 @@ export function openPrivateRestore(database) {
     ) STRICT
   `);
   const readErrand = database.prepare(`
-    SELECT e.record, d.text, d.draftRevision
+    SELECT e.record, CAST(d.text AS BLOB) AS text, d.draftRevision
     FROM visible_errands AS e LEFT JOIN local_drafts AS d ON d.errandId = e.id
     WHERE e.id = ?
   `);
-  const readUpdates = database.prepare('SELECT id, text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid');
+  const readUpdates = database.prepare(`
+    SELECT id, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid
+  `);
   const insertErrand = database.prepare(`
     INSERT INTO errands (id, revision, record) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING
   `);
@@ -51,7 +53,7 @@ export function openPrivateRestore(database) {
         continue;
       }
       const current = privateSnapshotErrand(row);
-      current.updates = readUpdates.all(errand.id).map(entry => ({ ...entry }));
+      current.updates = readUpdates.all(errand.id).map(decodePrivateText);
       saved.push(current);
       if (isDeepStrictEqual(current, errand)) alreadySaved++;
       else keepLocal++;

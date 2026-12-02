@@ -1,3 +1,8 @@
+// Read private TEXT as BLOB because Node 24.0.0 truncates TEXT at an embedded NUL.
+export function decodePrivateText(row) {
+  return { ...row, text: Buffer.from(row.text).toString('utf8') };
+}
+
 export function privateSnapshotErrand({ record, text, draftRevision }) {
   const {
     id, revision, kind, note, goal, checkDate = null, merchantDeadline = null, owner = null, status, stoppedStatus,
@@ -7,7 +12,7 @@ export function privateSnapshotErrand({ record, text, draftRevision }) {
     id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
     ...(stoppedStatus !== undefined && { stoppedStatus }),
     updates: [],
-    draft: draftRevision === null ? null : { text, draftRevision },
+    draft: draftRevision === null ? null : decodePrivateText({ text, draftRevision }),
     resolutionHistory: resolutionHistory.map(({ choice, source, recordedAt, reportedOn, revision, text }) => ({
       choice, source, recordedAt, reportedOn, revision, ...(text !== undefined && { text })
     }))
@@ -19,7 +24,7 @@ export function readPrivateExport(database, clock, checkDeskContext) {
   try {
     checkDeskContext();
     const rows = database.prepare(`
-      SELECT e.record, d.text, d.draftRevision
+      SELECT e.record, CAST(d.text AS BLOB) AS text, d.draftRevision
       FROM visible_errands AS e LEFT JOIN local_drafts AS d ON d.errandId = e.id
       ORDER BY e.savedOrder
     `).all();
@@ -27,12 +32,12 @@ export function readPrivateExport(database, clock, checkDeskContext) {
     const errands = rows.map(privateSnapshotErrand);
     const byId = new Map(errands.map(errand => [errand.id, errand]));
     const updates = database.prepare(`
-      SELECT u.errandId, u.id, u.text, u.recordedAt
+      SELECT u.errandId, u.id, CAST(u.text AS BLOB) AS text, u.recordedAt
       FROM errand_updates AS u JOIN visible_errands AS e ON e.id = u.errandId
       ORDER BY u.rowid
     `).all();
-    for (const { errandId, id, text, recordedAt } of updates) {
-      byId.get(errandId).updates.push({ id, text, recordedAt });
+    for (const { errandId, ...update } of updates) {
+      byId.get(errandId).updates.push(decodePrivateText(update));
     }
     database.exec('COMMIT');
     return { format: 'relay-desk-private', version: 1, exportedAt, errands };

@@ -14,7 +14,7 @@ import { activeGrant, makeGrant, sameInvoice, scopes, seedHousehold } from './ho
 import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
 import { districtProof, districtSource } from './notice-evidence.mjs';
-import { readPrivateExport } from './private-export.mjs';
+import { decodePrivateText, readPrivateExport } from './private-export.mjs';
 import { openPrivateRestore, PrivateRestoreConflict } from './private-restore.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
@@ -176,10 +176,16 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   }
   const insert = database.prepare('INSERT OR IGNORE INTO errands VALUES (?, ?, ?)');
   const insertSave = database.prepare('INSERT INTO errand_saves VALUES (?, ?)');
-  const listUpdates = database.prepare('SELECT id, text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid');
-  const getUpdate = database.prepare('SELECT errandId, text, recordedAt FROM errand_updates WHERE id = ?');
+  const listUpdates = database.prepare(`
+    SELECT id, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE errandId = ? ORDER BY rowid
+  `);
+  const getUpdate = database.prepare('SELECT errandId, CAST(text AS BLOB) AS text, recordedAt FROM errand_updates WHERE id = ?');
   const insertUpdate = database.prepare('INSERT INTO errand_updates (id, errandId, text, recordedAt) VALUES (?, ?, ?, ?)');
-  const readLocalDraft = database.prepare('SELECT text, draftRevision FROM local_drafts WHERE errandId = ?');
+  const findLocalDraft = database.prepare('SELECT CAST(text AS BLOB) AS text, draftRevision FROM local_drafts WHERE errandId = ?');
+  const readLocalDraft = id => {
+    const saved = findLocalDraft.get(id);
+    return saved && decodePrivateText(saved);
+  };
   const writeLocalDraft = database.prepare(`
     INSERT INTO local_drafts (errandId, draftRevision, text) VALUES (?, ?, ?)
     ON CONFLICT (errandId) DO UPDATE SET draftRevision = excluded.draftRevision, text = excluded.text
@@ -437,7 +443,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     updates(id) {
       if (practice) throw new DeskError('Follow-up notes are available in the private desk.', 404);
       find(id);
-      return { updates: listUpdates.all(id) };
+      return { updates: listUpdates.all(id).map(decodePrivateText) };
     },
     resolution(id, { choice, text, reportedOn, revision }) {
       if (practice) throw new DeskError('Personal resolution reports are available in the private desk.', 404);
@@ -476,7 +482,9 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         const errand = find(id);
         const previous = getUpdate.get(updateId);
         if (previous) {
-          if (previous.errandId !== id || previous.text !== text) throw new DeskError('This update reference has already been used.', 409);
+          if (previous.errandId !== id || decodePrivateText(previous).text !== text) {
+            throw new DeskError('This update reference has already been used.', 409);
+          }
           return { id: updateId, text, recordedAt: previous.recordedAt };
         }
         if (errand.status === 'stopped') throw new DeskError('Resume tracking before adding a follow-up update.', 409);
@@ -488,8 +496,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     },
     draft(id) {
       const errand = find(id);
-      const saved = !practice && readLocalDraft.get(id);
-      if (saved) return { ...saved };
+      const saved = !practice && readLocalDraft(id);
+      if (saved) return saved;
       const pending = pendingFollowup(errand);
       if (pending) {
         const { recipient, subject, text } = pending;
@@ -511,9 +519,9 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       if (!Number.isSafeInteger(draftRevision) || draftRevision < 0) throw new DeskError('Use a valid draft revision.');
       return transaction(() => {
         find(id);
-        const previous = readLocalDraft.get(id);
+        const previous = readLocalDraft(id);
         const revision = previous?.draftRevision ?? 0;
-        if (previous?.text === text && (draftRevision === revision || draftRevision === revision - 1)) return { ...previous };
+        if (previous?.text === text && (draftRevision === revision || draftRevision === revision - 1)) return previous;
         if (draftRevision !== revision) {
           throw new DeskError('The saved draft changed. Reopen it before saving a new copy.', 409, 'local-draft-conflict');
         }

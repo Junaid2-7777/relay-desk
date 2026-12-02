@@ -73,6 +73,41 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   assert.deepEqual(reopened.privateExport(), after);
 });
 
+test('SQLite reads and restore keep exact private text containing NUL', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const target = host.desk('target');
+  const errand = source.save({ note: 'Check for a letter.' });
+  const draftText = '  \u0000Please send the reference for ₹500.\r\n ';
+  const updateText = '\u0000The letter arrived today.';
+  const updateId = randomUUID();
+  // The existing TEXT schema may already contain these bytes from an older desk.
+  const database = new DatabaseSync(join(host.data('source'), 'desk.sqlite'));
+  try {
+    database.prepare('INSERT INTO local_drafts VALUES (?, ?, ?)').run(errand.id, 1, draftText);
+    database.prepare('INSERT INTO errand_updates VALUES (?, ?, ?, ?)').run(updateId, errand.id, updateText, instant);
+  } finally {
+    database.close();
+  }
+
+  const expectedDraft = { text: draftText, draftRevision: 1 };
+  const expectedUpdate = { id: updateId, text: updateText, recordedAt: instant };
+  assert.deepEqual(source.draft(errand.id), expectedDraft);
+  assert.deepEqual(source.updates(errand.id), { updates: [expectedUpdate] });
+  assert.deepEqual(source.saveLocalDraft(errand.id, { text: draftText, draftRevision: 0 }), expectedDraft);
+  assert.deepEqual(source.addUpdate(errand.id, { text: updateText, requestId: updateId }), expectedUpdate);
+
+  const snapshot = exportSnapshot(source);
+  assert.deepEqual(snapshot.errands[0].draft, expectedDraft);
+  assert.deepEqual(snapshot.errands[0].updates, [expectedUpdate]);
+  const { previewToken } = target.previewPrivateRestore(snapshot);
+  assert.equal(target.applyPrivateRestore(snapshot, previewToken).added, 1);
+  assert.deepEqual(target.draft(errand.id), expectedDraft);
+  assert.deepEqual(target.updates(errand.id), { updates: [expectedUpdate] });
+  assert.equal(target.previewPrivateRestore(snapshot).alreadySaved, 1);
+  assert.deepEqual(target.privateExport(), snapshot);
+});
+
 test('a relevant edit in another connection invalidates the preview and a new preview keeps the local copy', async t => {
   const host = await workspace(t);
   const source = host.desk('source');
