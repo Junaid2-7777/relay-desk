@@ -417,6 +417,34 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       find(id);
       return { updates: listUpdates.all(id) };
     },
+    resolution(id, { choice, text, reportedOn, revision }) {
+      if (practice) throw new DeskError('Personal resolution reports are available in the private desk.', 404);
+      if (!['resolve', 'reopen'].includes(choice) || !Number.isSafeInteger(revision) || revision < 1) {
+        throw new DeskError('Choose a resolution action and the current errand revision.');
+      }
+      if (text != null && (typeof text !== 'string' || text.length > 500)) {
+        throw new DeskError('Keep your resolution note within 500 characters.');
+      }
+      const account = text?.trim() || undefined;
+      const date = optionalDate(reportedOn);
+      if (choice === 'reopen' && (account || date)) throw new DeskError('Reopen the errand using its current revision.');
+      return changeCase(id, record => {
+        const history = record.resolutionHistory ?? [];
+        const last = history.at(-1);
+        if (revision + 1 === record.revision && last?.revision === record.revision && last.choice === choice &&
+            last.text === account && last.reportedOn === (date ?? localDay(new Date(last.recordedAt)))) return record;
+        requireRevision(record, revision, 'resolution-conflict');
+        if (choice === 'resolve' ? record.status !== 'open' : record.status !== 'resolved') {
+          throw new DeskError(choice === 'resolve' ? 'Only an open errand can be marked resolved.' : 'Only a resolved errand can be reopened.', 409);
+        }
+        const now = clock();
+        const today = localDay(now);
+        if (date && date > today) throw new DeskError('Choose today or an earlier date for your report.');
+        const event = { choice, source: 'user', reportedOn: date ?? today, recordedAt: now.toISOString(), revision: revision + 1,
+          ...(account ? { text: account } : {}) };
+        return { ...record, status: choice === 'resolve' ? 'resolved' : 'open', resolutionHistory: [...history, event] };
+      });
+    },
     addUpdate(id, { requestId, text }) {
       if (practice) throw new DeskError('Follow-up notes are available in the private desk.', 404);
       if (typeof requestId !== 'string' || !requestIdPattern.test(requestId)) throw new DeskError('Use a valid update reference.');
@@ -430,6 +458,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           return { id: updateId, text, recordedAt: previous.recordedAt };
         }
         if (errand.status === 'stopped') throw new DeskError('Resume tracking before adding a follow-up update.', 409);
+        if (errand.status === 'resolved') throw new DeskError('Reopen the errand before adding a follow-up update.', 409);
         const recordedAt = clock().toISOString();
         insertUpdate.run(updateId, id, text, recordedAt);
         return { id: updateId, text, recordedAt };
@@ -590,6 +619,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       if (!['stop', 'resume'].includes(choice)) throw new DeskError('Choose whether to track this errand.');
       return changeCase(id, record => {
         requireRevision(record, revision);
+        if (record.status === 'resolved') throw new DeskError('Reopen the errand before changing tracking.', 409);
         const resume = choice === 'resume';
         if (resume ? record.status !== 'stopped' : ['stopped', 'verified'].includes(record.status)) return record;
         const withdraw = grants => Object.fromEntries(Object.entries(grants).map(([source, grant]) =>

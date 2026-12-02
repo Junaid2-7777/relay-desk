@@ -100,6 +100,59 @@ test('a refund note survives a restart with its chosen check and no outside effe
   assert.deepEqual(inspection.effects, []);
 });
 
+test('a private resolution report can be retried, reopened and resolved again after restart without provider proof', async t => {
+  const { desk, open } = await startFreshDesk(t);
+  const saved = await desk.request('/api/errands', { method: 'POST', body: { note } });
+  const path = `/api/errands/${saved.id}`;
+  const report = (session, body, status = 200) => session.request(path + '/resolution', { method: 'POST', body, status });
+  const first = { choice: 'resolve', text: 'I saw the credit on my statement.', reportedOn: '2026-11-22', revision: saved.revision };
+  const [resolved, duplicate] = await Promise.all([report(desk, first), report(await open(), first)]);
+  assert.deepEqual(duplicate, resolved);
+  assert.deepEqual(resolved, { ...saved, revision: 2, status: 'resolved', resolutionHistory: [
+    { choice: 'resolve', source: 'user', text: first.text, reportedOn: first.reportedOn, recordedAt: monday, revision: 2 }
+  ] });
+  await report(desk, { ...first, text: 'A different report.' }, 409);
+  await desk.request(path + '/tracking', { method: 'POST', body: { choice: 'stop', revision: 2 }, status: 409 });
+  await desk.request(path + '/updates', { method: 'POST', body: { requestId: randomUUID(), text: 'Follow up again.' }, status: 409 });
+  await desk.close();
+  const later = await open(friday);
+  assert.deepEqual((await later.request('/api/desk')).errands, [resolved]);
+  assert.deepEqual(await report(later, first), resolved);
+  const reopen = { choice: 'reopen', revision: resolved.revision };
+  const reopened = await report(later, reopen);
+  assert.deepEqual(await report(later, reopen), reopened);
+  assert.deepEqual(reopened, { ...saved, revision: 3, status: 'open', resolutionHistory: [
+    ...resolved.resolutionHistory, { choice: 'reopen', source: 'user', reportedOn: '2026-11-27', recordedAt: friday, revision: 3 }
+  ] });
+  await report(later, first, 409);
+  const second = await report(later, { choice: 'resolve', revision: reopened.revision });
+  assert.equal(second.resolutionHistory.at(-1).reportedOn, '2026-11-27');
+  assert.equal(second.resolutionHistory.at(-1).text, undefined);
+  assert.deepEqual(second.resolutionHistory.slice(0, 2), reopened.resolutionHistory);
+  assert.deepEqual(await later.request('/api/inspect'), { errands: [second], grants: [], effects: [] });
+});
+
+test('private resolution rejects stale or invalid reports and is unavailable on the practice desk', async t => {
+  const { desk, open } = await startFreshDesk(t);
+  const saved = await desk.request('/api/errands', { method: 'POST', body: { note } });
+  const path = `/api/errands/${saved.id}`;
+  const report = (session, body, status) => session.request(path + '/resolution', { method: 'POST', body, status });
+  const body = { choice: 'resolve', revision: saved.revision };
+  for (const invalid of [{ text: true }, { text: 'x'.repeat(501) }, { reportedOn: '2026-02-30' }, { reportedOn: '2026-11-24' }]) {
+    await report(desk, { ...body, ...invalid }, 400);
+  }
+  await report(desk, { ...body, choice: 'reopen' }, 409);
+  const changed = await desk.request(path, { method: 'PUT', body: { goal: 'Please check again.', checkDate: saved.checkDate, revision: saved.revision } });
+  assert.equal((await report(desk, body, 409)).code, 'resolution-conflict');
+  const stopped = await desk.request(path + '/tracking', { method: 'POST', body: { choice: 'stop', revision: changed.revision } });
+  await report(desk, { ...body, revision: stopped.revision }, 409);
+  const practice = await open(monday, { householdMode: true, reset: true, warm: false });
+  await report(practice, body, 404);
+  await practice.request('/api/errands/demo-refund/resolution', { method: 'POST', body, status: 404 });
+  assert.deepEqual((await practice.request('/api/inspect')).effects, []);
+  assert.deepEqual((await desk.request('/api/desk')).errands, [stopped]);
+});
+
 test('private follow-up updates survive restart while the original errand and its evidence stay intact', async t => {
   const { desk, open } = await startFreshDesk(t);
   const errand = await desk.request('/api/errands', { method: 'POST', body: { note } });
