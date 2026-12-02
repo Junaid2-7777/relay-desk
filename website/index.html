@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#321d3d">
+  <meta name="description" content="Keep the next step and the proof for the errands you’re still waiting on. Try the Relay Desk practice demo.">
+  <title>Relay Desk — Leave the follow-up to Relay</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/barlow-semi-condensed-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/atkinson-hyperlegible-next-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./site.css">
+  <script type="module" src="./lab.mjs"></script>
+  <script type="module" src="./site.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Relay Desk home">
+        <img src="./assets/wordmark-reversed.svg" alt="" width="174" height="52">
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-story" href="#how">How it works</a>
+        <a href="#setup">Setup</a>
+        <a class="nav-demo" href="#try">Try the demo <span class="arrow" aria-hidden="true"></span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title"><span>Leave the</span> <span class="hero-highlight">follow-up</span> <span>to Relay.</span></h1>
+          <p>Keep track of the refund, bill or form you’re still waiting on. Relay keeps your next step and the evidence together.</p>
+          <div class="hero-actions">
+            <a class="button button-melon" href="#try">Try the demo <span class="arrow" aria-hidden="true"></span></a>
+            <a class="text-link" href="#setup">Run it locally</a>
+          </div>
+        </div>
+
+        <div class="hero-demo">
+          <div class="demo-stage">
+            <picture class="desk-photo">
+              <source media="(max-width: 600px)" srcset="./assets/receipt-desk-small.webp">
+              <img src="./assets/receipt-desk.webp" alt="" width="1000" height="1250" fetchpriority="high">
+            </picture>
+            <section id="try" class="lab" data-lab tabindex="-1" aria-label="Try Relay Desk">
+              <div class="lab-tabs" role="tablist" aria-label="Practice errands">
+                <button id="lab-refund" type="button" role="tab" data-lab-tab="refund" aria-selected="true" aria-controls="lab-result">Refund</button>
+                <button id="lab-bill" type="button" role="tab" data-lab-tab="bill" aria-selected="false" aria-controls="lab-result" tabindex="-1">Bill</button>
+                <button id="lab-scholarship" type="button" role="tab" data-lab-tab="scholarship" aria-selected="false" aria-controls="lab-result" tabindex="-1">Scholarship</button>
+              </div>
+              <div id="lab-result" class="lab-paper" role="tabpanel" aria-labelledby="lab-refund" data-lab-panel>
+                <p class="lab-status" data-tone="waiting">Waiting for credit</p>
+                <h2 class="lab-state">Check for the shop credit</h2>
+                <p class="lab-story">The shop promised a refund. Relay is waiting for a credit that matches your return.</p>
+                <noscript><p>Enable JavaScript to try the practice cases.</p></noscript>
+              </div>
+              <p class="sr-only" role="status" data-lab-announcement></p>
+            </section>
+          </div>
+          <div class="demo-caption">
+            <span>Synthetic practice records</span>
+            <a href="./practice/">Open full practice desk <span class="arrow" aria-hidden="true"></span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section flow" id="how" aria-labelledby="flow-title">
+      <div class="shell">
+        <div class="section-lede">
+          <h2 id="flow-title">Start with the thing you’re waiting on.</h2>
+          <p>A shop’s promise, a bill you need to check, or an application that’s gone quiet. One sentence is enough to save an errand and choose when to look again.</p>
+        </div>
+        <ol class="flow-list">
+          <li>
+            <h3>Save the errand</h3>
+            <p>Keep the request in your own words. Review what Relay understood and pick your next check.</p>
+          </li>
+          <li>
+            <h3>Choose what Relay can do</h3>
+            <p>Give permission for a specific check or action when you need one. Keep control of spending decisions.</p>
+          </li>
+          <li>
+            <h3>See what happened</h3>
+            <p>Open the source behind the outcome. If the proof is still missing, the errand stays open with a next step.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="evidence section" aria-labelledby="evidence-title">
+      <div class="shell evidence-grid">
+        <div class="evidence-copy">
+          <h2 id="evidence-title">A changed bill gets a fresh decision.</h2>
+          <p>This practice invoice went from ₹850 to ₹1,180. Relay shows the old amount, the new one and the limit before you decide. A one-time approval follows that exact invoice through to settlement.</p>
+          <a class="button button-paper" href="#try" data-open-case="bill">Try the bill decision <span class="arrow" aria-hidden="true"></span></a>
+        </div>
+        <aside class="decision" aria-label="Sample bill under review">
+          <div class="decision-index"><span aria-hidden="true"></span> Needs your review</div>
+          <div class="decision-sheet">
+            <p class="decision-label">Revised electricity bill</p>
+            <p class="decision-amount">₹1,180</p>
+            <dl>
+              <div><dt>Previous amount</dt><dd>₹850</dd></div>
+              <div><dt>Standing limit</dt><dd>₹900</dd></div>
+              <div><dt>Next step</dt><dd>Your decision</dd></div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section proof" aria-labelledby="proof-title">
+      <div class="shell proof-grid">
+        <div>
+          <h2 id="proof-title">Follow the evidence.</h2>
+          <p>See the exact source, the decision Relay made and the record that can close the errand.</p>
+        </div>
+        <div class="proof-list">
+          <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/olostep.md#live-observations">
+            <div><h3>One date. Two different offices.</h3><p>Olostep read two Ministry notices where 30 November applied to different offices. See the sources and what changed.</p></div>
+            <span class="arrow" aria-hidden="true"></span>
+          </a>
+          <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/evaluation.md#scripted-morning-baseline">
+            <div><h3>Seven lookups down to one check.</h3><p>The matched synthetic morning rehearsal reached the same outcomes. Read how it was counted.</p></div>
+            <span class="arrow" aria-hidden="true"></span>
+          </a>
+          <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/verification.md">
+            <div><h3>Reproduce the checks.</h3><p>Run the notice benchmark, the scripted morning and the desktop and phone-width browser tests.</p></div>
+            <span class="arrow" aria-hidden="true"></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section setup" id="setup" aria-labelledby="setup-title">
+      <div class="shell setup-grid">
+        <div class="setup-copy">
+          <h2 id="setup-title">Set up your own desk.</h2>
+          <p>Use Node.js 24 or later. The private desk runs on your computer and stores your notes, dates and drafts in a local SQLite file.</p>
+          <a class="text-link" href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/build.md#run-the-local-build">Read the full setup guide <span class="arrow" aria-hidden="true"></span></a>
+        </div>
+        <div class="terminal">
+          <div class="terminal-header">
+            <span>Terminal</span>
+            <button class="copy-button" type="button" data-copy-setup hidden><span class="copy-icon" aria-hidden="true"></span> <span data-copy-label>Copy commands</span></button>
+          </div>
+          <pre><code data-setup-commands>git clone https://github.com/Junaid2-7777/relay-desk.git
+cd relay-desk
+npm start</code></pre>
+          <p class="terminal-foot">Then open <a href="http://127.0.0.1:4173/">localhost:4173</a>.</p>
+          <p class="sr-only" role="status" data-copy-status></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div>
+        <a class="brand" href="#top" aria-label="Relay Desk home"><img src="./assets/wordmark-reversed.svg" alt="" width="166" height="48" loading="lazy"></a>
+        <p>Built for Homingo Hack Days · Agents A3</p>
+      </div>
+      <nav aria-label="Footer navigation">
+        <a href="./practice/">Practice desk</a>
+        <a href="https://github.com/Junaid2-7777/relay-desk">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

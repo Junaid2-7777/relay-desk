@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { copyFile, mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openBillFixture } from '../src/bill-fixture.mjs';
 import { districtProof, districtSource } from '../src/notice-evidence.mjs';
@@ -10,11 +10,15 @@ import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { mondayRefund, openRefundFixture } from '../src/refund-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
 
+const args = process.argv.slice(2);
+assert.ok(args.length === 0 || (args.length === 2 && args[0] === '--output' && args[1]),
+  'Usage: node hosted/build.mjs [--output directory]');
+const output = args.length ? resolve(args[1]) : fileURLToPath(new URL('./dist/', import.meta.url));
+
 const time = '2026-11-23T03:30:00.000Z';
 const clock = () => new Date(time);
 const tmp = await realpath(tmpdir());
 const captureDir = await mkdtemp(join(tmp, 'relay-hosted-'));
-const output = fileURLToPath(new URL('./dist/', import.meta.url));
 const staticFiles = ['index.html', 'demo.css', 'demo.mjs', 'vercel.json'];
 const outputFiles = [...staticFiles, 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
 
@@ -183,7 +187,7 @@ try {
     copyFile(new URL('../docs/brand/mark.svg', import.meta.url), join(output, 'mark.svg')),
     writeFile(join(output, 'demo.json'), `${JSON.stringify({ refund, bill, scholarship })}\n`)
   ]);
-  console.log('Built the hosted demo from verified refund, bill and scholarship replays. Output: hosted/dist');
+  console.log(`Built the hosted demo from verified refund, bill and scholarship replays. Output: ${output}`);
 } finally {
   const path = await realpath(captureDir);
   const child = relative(tmp, path);

@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { chromium } from 'playwright-core';
+import { createPreviewServer } from './preview.mjs';
+
+let server;
+let browser;
+
+const visible = locator => locator.waitFor({ state: 'visible' });
+const focused = locator => locator.evaluate(node => node === document.activeElement);
+
+async function advance(panel, buttonName, title) {
+  const button = panel.getByRole('button', { name: buttonName, exact: true });
+  await button.press('Enter');
+  const state = panel.getByRole('heading', { name: title, exact: true });
+  await visible(state);
+  assert.equal(await focused(state), true);
+}
+
+function fact(panel, term) {
+  return panel.locator('dt').filter({ hasText: new RegExp(`^${term}$`) }).locator('..').locator('dd').textContent();
+}
+
+async function visit(width, url, beforeOpen = async () => {}) {
+  const context = await browser.newContext({
+    viewport: { width, height: 850 },
+    locale: 'en-IN',
+    reducedMotion: 'reduce',
+    permissions: ['clipboard-read', 'clipboard-write']
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await beforeOpen(page);
+  assert.equal((await page.goto(url)).status(), 200);
+  return { page, errors };
+}
+
+try {
+  let url = process.argv[2];
+  if (!url) {
+    server = await createPreviewServer();
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    url = `http://127.0.0.1:${server.address().port}/`;
+  }
+  browser = await chromium.launch();
+  const { page, errors } = await visit(320, url);
+  const lab = page.locator('[data-lab]');
+  const refund = lab.locator('[data-lab-tab="refund"]');
+  const bill = lab.locator('[data-lab-tab="bill"]');
+  const scholarship = lab.locator('[data-lab-tab="scholarship"]');
+  const panel = lab.getByRole('tabpanel');
+  await visible(panel.getByRole('heading', { name: 'Waiting for credit' }));
+
+  await refund.press('ArrowRight');
+  assert.equal(await focused(bill), true);
+  assert.equal(await bill.getAttribute('aria-selected'), 'true');
+  assert.equal(await panel.getAttribute('aria-labelledby'), await bill.getAttribute('id'));
+  await bill.press('End');
+  assert.equal(await focused(scholarship), true);
+  await scholarship.press('ArrowRight');
+  assert.equal(await focused(refund), true);
+
+  await advance(panel, 'Check a same-amount credit', 'Credit for a different return');
+  assert.equal(await fact(panel, 'Credit belongs to'), 'another-practice-return');
+  assert.equal(await lab.getAttribute('data-lab-tone'), 'waiting');
+  await advance(panel, 'Check the matching credit', 'Refund verified');
+  assert.equal(await fact(panel, 'Ledger receipt'), 'demo-posted-refund');
+  assert.equal(await lab.getAttribute('data-lab-tone'), 'confirmed');
+
+  await bill.click();
+  await advance(panel, 'Leave unpaid', 'Left unpaid');
+  assert.equal(await fact(panel, 'Payment attempts'), '0');
+  await advance(panel, 'Review the bill again', 'Your bill went up');
+  await advance(panel, 'Approve ₹1,180 once', 'Payment approved');
+  await advance(panel, 'Check practice payment', 'Payment accepted');
+  const accepted = await fact(panel, 'Payment reference');
+  assert.ok(accepted.startsWith('payment-'));
+  assert.equal(await lab.getAttribute('data-lab-tone'), 'waiting');
+  await advance(panel, 'Read matching settlement', 'Bill settled');
+  assert.equal(await fact(panel, 'Payment reference'), accepted);
+  assert.equal(await fact(panel, 'Standing limit'), '₹900');
+
+  await scholarship.click();
+  await advance(panel, 'Compare archived notices', 'District deadline revised');
+  const table = panel.getByRole('table', { name: 'Archived Ministry notices' });
+  const firstDistrict = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'District' }) });
+  const revisedInstitute = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Institute' }) });
+  assert.deepEqual(await firstDistrict.getByRole('cell').allTextContents(), ['30 Nov 2026', '15 Dec 2026']);
+  assert.deepEqual(await revisedInstitute.getByRole('cell').allTextContents(), ['15 Nov 2026', '30 Nov 2026']);
+  await panel.getByText('Read the source passages', { exact: true }).click();
+  await visible(panel.getByRole('link', { name: 'Ministry notice from 31 Oct 2026' }));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await advance(panel, 'Save a practice follow-up', 'Waiting for district verification');
+  await advance(panel, 'Allow a scoped read and check', 'Receipt for a different application');
+  assert.equal(await fact(panel, 'Receipt belongs to'), 'nmmss-999');
+  await advance(panel, 'Read the matching district receipt', 'District verification complete');
+  assert.equal(await fact(panel, 'District receipt'), 'district-204');
+
+  await refund.click();
+  await visible(panel.getByRole('heading', { name: 'Refund verified' }));
+  await advance(panel, 'Replay refund', 'Waiting for credit');
+  await page.getByRole('link', { name: 'Try the bill decision' }).click();
+  assert.equal(new URL(page.url()).hash, '#try');
+  assert.equal(await bill.getAttribute('aria-selected'), 'true');
+  await page.getByRole('button', { name: 'Copy commands' }).click();
+  await visible(page.getByRole('button', { name: 'Copied', exact: true }));
+  assert.deepEqual((await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/), [
+    'git clone https://github.com/Junaid2-7777/relay-desk.git',
+    'cd relay-desk',
+    'npm start'
+  ]);
+  await page.getByRole('link', { name: 'Open full practice desk' }).click();
+  await visible(page.getByRole('heading', { name: 'Your morning brief' }));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.getByRole('link', { name: 'Back to product site' }).click();
+  assert.equal(page.url(), new URL('./', url).href);
+  assert.deepEqual(errors, []);
+
+  let blocked = true;
+  const desktop = await visit(1280, url, page => page.route('**/practice/demo.json', route => {
+    if (!blocked) return route.continue();
+    blocked = false;
+    return route.fulfill({ status: 503, body: '' });
+  }));
+  const retry = desktop.page.getByRole('button', { name: 'Try again', exact: true });
+  await visible(retry);
+  await advance(desktop.page.getByRole('tabpanel'), 'Try again', 'Waiting for credit');
+  assert.deepEqual(desktop.errors, []);
+  console.log('Verified the three demo scenarios, keyboard navigation, setup copy, the practice round trip, phone-width evidence and retry after a failed load.');
+} finally {
+  await browser?.close();
+  if (server) {
+    const closed = once(server, 'close');
+    server.close();
+    server.closeAllConnections();
+    await closed;
+  }
+}
