@@ -67,7 +67,21 @@ function calendarProof(native, reservation) {
 }
 
 function withState(record, status, issue = null, proof = {}) {
-  return { ...record, status, issue, conflict: null, conflictChoice: null, ...proof };
+  const { visitOptions, ...previous } = record;
+  return { ...previous, status, issue, conflict: null, conflictChoice: null, ...proof };
+}
+
+export function projectVisitOptions(record, now) {
+  if (!record.visitOptions) return record;
+  const { visitOptions, ...withoutOptions } = record;
+  if (record.status !== 'open' || record.reservation || record.issue !== 'visit-permission' ||
+      visitOptions.issuer !== record.visit?.issuer || !Array.isArray(visitOptions.intervals) || !visitOptions.grantRevisions ||
+      !(evidenceInstant(visitOptions.checkedAt) <= +now) || grantFor(record, 'reserve', now) ||
+      !['slots', 'freeBusy'].every(operation =>
+        Number.isSafeInteger(visitOptions.grantRevisions[operation]) &&
+        grantFor(record, operation, now)?.revision === visitOptions.grantRevisions[operation])) return withoutOptions;
+  const intervals = visitOptions.intervals.filter(slot => zonedInstant(slot.start) > +now);
+  return intervals.length === visitOptions.intervals.length ? record : { ...record, visitOptions: { ...visitOptions, intervals } };
 }
 
 function dispatchVisit(journal, record, operation, key, payload, action, authorizePreparation) {
@@ -104,7 +118,7 @@ export function confirmVisitConflict(record, fixture, journal, clock) {
 }
 
 function selectSlot(record, fixture, journal, instant) {
-  return journal.dispatch(record.id, (current, now) => {
+  return journal.dispatch(record.id, (current, now, readClock) => {
     const time = +(now ?? instant);
     const { visit } = record;
     const previous = journal.latest(record.id, 'reserve');
@@ -128,17 +142,30 @@ function selectSlot(record, fixture, journal, instant) {
     const busy = readWithGrant(record, current, 'freeBusy', time, authorize =>
       fixture.readFreeBusy(calendarScope, authorize));
     const slots = readWithGrant(record, current, 'slots', time, authorize => fixture.readSlots(visit, authorize));
-    if (!busy || !slots || !permitted('reserve')) {
+    const mayReserve = permitted('reserve');
+    if (!busy || !slots || (original && !mayReserve)) {
       return { issue: original ? 'reservation-unknown' : 'visit-permission' };
     }
-    const candidates = slots.filter(slot => eligibleSlot(slot, visit, busy, time));
+    const checkedAt = !mayReserve && readClock ? +readClock() : time;
+    const candidates = slots.filter(slot => eligibleSlot(slot, visit, busy, checkedAt))
+      .sort((left, right) => zonedInstant(left.start) - zonedInstant(right.start) || left.id.localeCompare(right.id));
+    if (!mayReserve) {
+      if (checkedAt < time || !permittedAtDispatch(record, current, ['slots', 'freeBusy'], checkedAt)) {
+        return { issue: 'visit-permission' };
+      }
+      return { issue: 'visit-permission', visitOptions: {
+        issuer: visit.issuer, checkedAt: new Date(checkedAt).toISOString(),
+        grantRevisions: { slots: current.grants.slots.revision, freeBusy: current.grants.freeBusy.revision },
+        intervals: candidates.map(({ start, end }) => ({ start, end }))
+      } };
+    }
     if (original) {
       const candidate = candidates.find(slot => slot.id === original.payload.slotId && slot.revision === original.payload.revision);
       if (candidate) return { candidate, retry: original };
       // The original is absent and ineligible. Retire it under the same lock that guards dispatch.
       journal.mark(original.key, 'blocked');
     }
-    const [candidate] = candidates.sort((left, right) => zonedInstant(left.start) - zonedInstant(right.start) || left.id.localeCompare(right.id));
+    const [candidate] = candidates;
     return candidate ? { candidate } : { issue: 'slot-unavailable' };
   });
 }
@@ -241,7 +268,9 @@ function runCalendar(record, reservation, fixture, journal, instant) {
 export function runVisit(record, fixture, journal, now) {
   if (record.status === 'stopped') return record;
   const instant = +new Date(now);
-  const unresolved = issue => withState(record, 'open', issue, { reservation: null, calendarEvent: null });
+  const unresolved = (issue, visitOptions) => withState(record, 'open', issue, {
+    reservation: null, calendarEvent: null, ...(visitOptions ? { visitOptions } : {})
+  });
   const { visit } = record;
   if (!(zonedInstant(visit.windowStart) < zonedInstant(visit.windowEnd))) {
     return unresolved(record.reservation ? 'reservation-unknown' : 'slot-unavailable');
@@ -253,9 +282,9 @@ export function runVisit(record, fixture, journal, now) {
     return runCalendar(record, record.reservation, fixture, journal, instant);
   }
 
-  const { candidate, issue, proof, retry } = selectSlot(record, fixture, journal, instant);
+  const { candidate, issue, proof, retry, visitOptions } = selectSlot(record, fixture, journal, instant);
   if (proof) return runCalendar(record, proof, fixture, journal, instant);
-  if (issue) return unresolved(issue);
+  if (issue) return unresolved(issue, visitOptions);
 
   const { id: slotId, revision, start, end, feeMinor, currency } = candidate;
   const key = retry?.key ?? `visit:${record.id}:reserve:${encodeURIComponent(slotId)}:${revision}`;

@@ -3,6 +3,14 @@ import test from 'node:test';
 import { money, renderHousehold, statusLabel } from '../public/household.mjs';
 import { seedHousehold } from '../src/household.mjs';
 
+const node = () => ({
+  children: [],
+  append(...children) { this.children.push(...children); },
+  addEventListener() {},
+  classList: { add() {} }
+});
+const contents = element => [element.textContent, ...element.children.flatMap(contents)].filter(Boolean);
+
 test('bill amounts use the minor units of the invoiced currency', () => {
   assert.equal(money(118000), '₹1,180');
   assert.match(money(1250, 'JPY'), /1,250$/u);
@@ -12,16 +20,9 @@ test('bill amounts use the minor units of the invoiced currency', () => {
 });
 
 test('the bill card identifies last seen amounts and the invoice selected for review', () => {
-  const node = () => ({
-    children: [],
-    append(...children) { this.children.push(...children); },
-    addEventListener() {},
-    classList: { add() {} }
-  });
   globalThis.document = { createElement: node };
   try {
     const now = new Date('2026-11-23T03:30:00Z');
-    const contents = element => [element.textContent, ...element.children.flatMap(contents)].filter(Boolean);
     const view = (record, time = now) => {
       const panel = node();
       const facts = node('dl');
@@ -68,4 +69,30 @@ test('the bill card identifies last seen amounts and the invoice selected for re
   } finally {
     delete globalThis.document;
   }
+});
+
+test('the visit card names the available time, its sources and the missing read when access changes', t => {
+  globalThis.document = { createElement: node };
+  t.after(() => { delete globalThis.document; });
+  const now = new Date('2026-11-23T03:30:00Z');
+  const visit = seedHousehold(now, true).find(record => record.kind === 'visit');
+  visit.issue = 'visit-permission';
+  visit.grants.reserve.status = 'declined';
+  const checked = { ...visit, visitOptions: {
+    issuer: visit.visit.issuer, checkedAt: now.toISOString(),
+    intervals: [{ start: '2026-11-24T15:00:00+05:30', end: '2026-11-24T16:00:00+05:30' }]
+  } };
+  const facts = node();
+  const panel = node();
+  renderHousehold(panel, facts, checked, () => {}, now);
+  assert.equal(statusLabel(checked, now), 'Free times to review');
+  const visible = contents(facts);
+  assert.match(visible[visible.indexOf('Free visit option') + 1], /3:00.*4:00.*IST/u);
+  assert.match(visible[visible.indexOf('Availability checked') + 1], /23.*Nov.*9:00.*IST/u);
+  assert.ok(visible.includes('Demo broadband provider and your calendar’s busy intervals'));
+  assert.ok(contents(panel).includes('Booking is off. Check your errands again to refresh these times.'));
+  visit.grants.slots.status = 'withdrawn';
+  const paused = node();
+  renderHousehold(paused, node(), visit, () => {}, now);
+  assert.ok(contents(paused).includes('To find a free time, allow Provider availability in Permissions.'));
 });

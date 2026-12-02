@@ -49,7 +49,6 @@ export function fact(list, name, text) {
 }
 
 const issues = {
-  'visit-permission': 'Review access to check and book the visit.',
   'slot-unavailable': 'A free visit within your window is unavailable.',
   'reservation-unknown': 'Checking whether the provider booked the visit.',
   'calendar-pending': 'The provider confirmed the visit. The calendar entry is pending.',
@@ -73,6 +72,7 @@ export function statusLabel(record, deskTime) {
         ? 'Visit booked · calendar conflict' : 'Visit booked · calendar check paused';
     }
     if (record.reservation) return 'Provider confirmed';
+    if (record.visitOptions) return record.visitOptions.intervals.length ? 'Free times to review' : 'No upcoming free times';
     return 'Waiting for a visit';
   }
   if (record.kind === 'bill') {
@@ -215,6 +215,26 @@ function renderVisitConflict(panel, record, run, deskTime) {
   panel.append(actions);
 }
 
+function renderVisitAvailability(panel, list, record, deskTime) {
+  const preview = record.visitOptions;
+  if (preview) {
+    for (const slot of preview.intervals) {
+      fact(list, 'Free visit option', `${activity.formatRange(new Date(slot.start), new Date(slot.end))} IST`);
+    }
+    fact(list, 'Availability checked', `${when(preview.checkedAt)} IST`);
+    fact(list, 'Checked sources', `${record.owner ?? preview.issuer} and your calendar’s busy intervals`);
+    addText(panel, 'p', preview.intervals.length ? 'Booking is off. Check your errands again to refresh these times.' :
+      'This check has no upcoming free times in your window. Booking is off.');
+    return;
+  }
+  const missing = [['slots', 'Provider availability'], ['freeBusy', 'Calendar availability']]
+    .filter(([operation]) => grantStateAt(record.grants?.[operation], deskTime) !== 'allowed')
+    .map(([, label]) => label);
+  addText(panel, 'p', missing.length
+    ? `To find a free time, allow ${missing.join(' and ')} in Permissions.`
+    : 'Check your errands to refresh the available times.');
+}
+
 export function renderHousehold(panel, list, record, run, deskTime) {
   const showOwner = record.owner && !(record.bill && reviewNeeded(record, deskTime) && record.invoice?.payeeLabel === record.owner);
   if (showOwner) fact(list, 'Responsible for this errand', record.owner);
@@ -229,7 +249,8 @@ export function renderHousehold(panel, list, record, run, deskTime) {
     if (Number.isFinite(instant)) fact(list, label, `${when(instant)} IST`);
   }
   if (record.status !== 'stopped') {
-    if (record.issue === 'calendar-conflict') renderVisitConflict(panel, record, run, deskTime);
+    if (record.issue === 'visit-permission') renderVisitAvailability(panel, list, record, deskTime);
+    else if (record.issue === 'calendar-conflict') renderVisitConflict(panel, record, run, deskTime);
     else if (record.issue === 'bill-permission' && record.invoice &&
              (record.invoice.payee !== record.bill.payee || record.invoice.currency !== record.bill.currency)) {
       addText(panel, 'p', `Payment is on hold. This invoice asks for ${record.invoice.currency} to ${record.invoice.payee}. This errand covers ${record.bill.currency} to ${record.bill.payee}. Check the change with the biller.`);

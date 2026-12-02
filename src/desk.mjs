@@ -14,7 +14,7 @@ import { createIntakePlanner } from './intake-planner.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
 import { checkRefund, refundGrant, refundSources } from './refund.mjs';
-import { confirmVisitConflict } from './visit.mjs';
+import { confirmVisitConflict, projectVisitOptions } from './visit.mjs';
 
 export class DeskError extends Error {
   constructor(message, status = 400, code) {
@@ -234,6 +234,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       !journal.latest(record.id, 'reserve') && !journal.latest(record.id, 'calendar'));
   }
   function projectErrand(record) {
+    if (record.visitOptions) record = projectVisitOptions(record, clock());
     return household && record.practiceCase && record.visit ? { ...record, visitPlanEditable: canEditVisit(record) } : record;
   }
   function pendingFollowup(record) {
@@ -752,7 +753,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       }, { recovery: true });
     },
     inspect() {
-      const errands = list();
+      const errands = list().map(record => record.visitOptions ? projectVisitOptions(record, clock()) : record);
       const ids = new Set(errands.map(record => record.id));
       return {
         errands,

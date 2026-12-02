@@ -266,6 +266,52 @@ test('the cold household reads only the allowed free/busy interval and leaves al
   assert.deepEqual((await household.inspect()).actions, []);
 });
 
+test('declining booking still shows scoped free times and rechecks them without a write', async t => {
+  const household = await startHousehold(t, false);
+  let visit = errand(await household.desk(), 'visit');
+  visit = await household.access(visit, 'slots', 'allowed');
+  visit = await household.access(visit, 'freeBusy', 'allowed');
+  await household.access(visit, 'reserve', 'declined');
+  const operator = household.provider(openVisitFixture);
+  operator.putSlot({ ...mondayVisit, id: 'paid-slot', start: visitStart, end: visitEnd, feeMinor: 100 });
+  operator.putSlot({ ...mondayVisit, id: 'withdrawn-slot', start: visitStart, end: visitEnd, active: false });
+  const originalCalendar = (await household.native('visit')).calendar;
+  let checked = errand(await household.checkpoint(), 'visit');
+  assert.equal(checked.status, 'open');
+  assert.equal(checked.issue, 'visit-permission');
+  assert.deepEqual(checked.visitOptions, {
+    issuer: mondayVisit.issuer, checkedAt: monday, grantRevisions: { slots: 1, freeBusy: 1 },
+    intervals: [{ start: visitStart, end: visitEnd }]
+  });
+  assert.ok(!JSON.stringify(checked).includes(originalCalendar[0].title));
+  assert.deepEqual((await household.native('visit')).reads.map(read => read.source), ['freeBusy', 'slots']);
+  await household.restart(tuesday);
+  assert.deepEqual(errand(await household.desk(), 'visit').visitOptions, checked.visitOptions);
+  household.moveTime('2026-11-22T03:30:00Z');
+  assert.equal(errand(await household.desk(), 'visit').visitOptions, undefined);
+  household.moveTime('2026-12-02T03:30:00Z');
+  assert.equal(errand(await household.desk(), 'visit').visitOptions, undefined);
+  household.moveTime(tuesday);
+  checked = await household.access(checked, 'freeBusy', 'withdrawn');
+  assert.equal(checked.visitOptions, undefined);
+  assert.equal(errand(await household.desk(), 'visit').visitOptions, undefined);
+  assert.equal(errand(await household.inspect(), 'visit').visitOptions, undefined);
+  checked = await household.access(checked, 'freeBusy', 'allowed');
+  assert.equal(checked.visitOptions, undefined);
+  operator.putCalendarEvent({ id: 'new-conflict', start: visitStart, end: visitEnd, title: 'Private household activity' });
+  const protectedCalendar = (await household.native('visit')).calendar;
+  const changed = errand(await household.checkpoint(), 'visit');
+  assert.deepEqual(changed.visitOptions.intervals, []);
+  assert.equal(changed.visitOptions.checkedAt, tuesday);
+  assert.ok(!JSON.stringify(changed).includes('Private household activity'));
+  assert.equal((await household.tracking(changed, 'stop')).visitOptions, undefined);
+  const native = await household.native('visit');
+  assert.deepEqual(native.reservations, []);
+  assert.deepEqual(native.attempts, []);
+  assert.deepEqual(native.calendar, protectedCalendar);
+  assert.deepEqual((await household.inspect()).actions, []);
+});
+
 test('a one-time approval authorizes only the displayed invoice revision and expires', async t => {
   for (const invalidation of ['revision', 'expiry', 'withdrawal']) {
     await t.test(invalidation, async local => {

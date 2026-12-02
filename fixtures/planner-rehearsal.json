@@ -351,7 +351,13 @@
         {
           "id": "reservation-declined",
           "expected": {
-            "record": {"status":"open","issue":"visit-permission","grants":{"reserve":{"status":"declined"}}},
+            "record": {
+              "status": "open", "issue": "visit-permission", "grants": { "reserve": { "status": "declined" } },
+              "visitOptions": {
+                "issuer": "provider-demo-broadband", "checkedAt": "2026-11-23T03:30:00.000Z",
+                "intervals": [{ "start": "2026-11-24T15:00:00+05:30", "end": "2026-11-24T16:00:00+05:30" }]
+              }
+            },
             "effects": {},
             "native": {"visit":{"reservations":[],"attempts":[]}}
           }
