@@ -291,6 +291,14 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 }
 .notice-editions li:last-child { background: var(--carbon); }
 .notice-editions time { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.notice-stage {
+  display: grid;
+  gap: .25rem;
+  padding-block-start: .5rem;
+  border-block-start: 1px solid var(--line);
+}
+.notice-stage h3 { margin: 0; font: 700 .8125rem/1.3 var(--body); }
+.notice-stage p { margin: 0; font-size: .875rem; }
 .notice-editions .notice-deadline { font-size: 1.15rem; font-weight: 700; }
 .notice-editions blockquote {
   margin: 0;

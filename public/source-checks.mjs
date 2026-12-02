@@ -7,19 +7,32 @@ const timestamps = new Intl.DateTimeFormat('en-IN', {
 const date = value => dates.format(new Date(value));
 const time = value => `${timestamps.format(new Date(value))} IST`;
 
+function renderNoticeStage(item, label, evidence, url) {
+  const stage = document.createElement('div');
+  stage.className = 'notice-stage';
+  addText(stage, 'h3', label);
+  if (evidence?.status === 'found') {
+    const deadline = addText(stage, 'time', date(evidence.deadline));
+    deadline.className = 'notice-deadline';
+    deadline.dateTime = evidence.deadline;
+    const quote = addText(stage, 'blockquote', evidence.quote);
+    quote.cite = url;
+  } else {
+    addText(stage, 'p', 'Check this stage in the Ministry notice.');
+  }
+  item.append(stage);
+}
+
 function renderEdition(edition, result) {
   const item = document.createElement('li');
   const released = addText(item, 'time', `Published ${date(edition.publishedOn)}`);
   released.dateTime = edition.publishedOn;
   const evidence = result.status === 'fulfilled' ? result.value : null;
-  if (evidence?.status === 'found') {
-    const deadline = addText(item, 'time', date(evidence.deadline));
-    deadline.className = 'notice-deadline';
-    deadline.dateTime = evidence.deadline;
-    const quote = addText(item, 'blockquote', evidence.quote);
-    quote.cite = edition.url;
+  if (evidence) {
+    renderNoticeStage(item, 'Institute verification (L1)', evidence.institute, edition.url);
+    renderNoticeStage(item, 'District verification (L2)', evidence, edition.url);
   } else {
-    addText(item, 'p', evidence ? 'This release needs a manual deadline check.' : 'This release could not be retrieved.');
+    addText(item, 'p', 'This release could not be retrieved.');
   }
   if (evidence?.checkedAt) {
     const checked = addText(item, 'time', `Checked ${time(evidence.checkedAt)}`);
@@ -55,6 +68,8 @@ export function bindSourceChecks(request, showFollowup) {
   const checkSite = element('check-site');
   const noticeStatus = element('notice-status');
   const noticeChange = element('notice-change');
+  const instituteChange = element('notice-institute-change');
+  const sharedDate = element('notice-shared-date');
   const editions = element('notice-editions');
   const siteStatus = element('site-status');
   const siteFacts = element('site-facts');
@@ -107,18 +122,32 @@ export function bindSourceChecks(request, showFollowup) {
   function showComparison(sources, results, reloaded = false) {
     editions.replaceChildren(...sources.map((edition, i) => renderEdition(edition, results[i])));
     editions.hidden = false;
-    const found = results.flatMap(result => result.status === 'fulfilled' && result.value.status === 'found' ? [result.value] : []);
-    newerNotice = found.length === sources.length ? found.at(-1) : undefined;
+    const checks = results.map(result => result.status === 'fulfilled' ? result.value : undefined);
+    const [earlier, later] = checks;
+    const instituteConfirmed = earlier?.institute?.status === 'found' && later?.institute?.status === 'found';
+    newerNotice = earlier?.status === 'found' && later?.status === 'found' ? later : undefined;
     followup.hidden = !newerNotice;
+    instituteChange.hidden = !instituteConfirmed;
     noticeChange.hidden = !newerNotice;
+    sharedDate.hidden = true;
+    if (instituteConfirmed) {
+      const oldDate = earlier.institute.deadline;
+      const newDate = later.institute.deadline;
+      instituteChange.textContent = oldDate === newDate
+        ? `Institute verification remains due ${date(newDate)}.`
+        : `Institute verification moved from ${date(oldDate)} to ${date(newDate)}.`;
+    }
     if (newerNotice) {
-      const earlier = found[0];
       noticeChange.textContent = earlier.deadline === newerNotice.deadline
         ? `District verification remains due ${date(earlier.deadline)}.`
         : `District verification moved from ${date(earlier.deadline)} to ${date(newerNotice.deadline)}.`;
+      if (instituteConfirmed && earlier.deadline === later.institute.deadline) {
+        sharedDate.textContent = `${date(earlier.deadline)} was the district deadline in the first notice and the institute deadline in the second.`;
+        sharedDate.hidden = false;
+      }
       noticeStatus.textContent = reloaded ? 'Showing the last saved comparison.' : 'Both releases checked.';
     } else {
-      noticeStatus.textContent = 'The deadline change could not be confirmed. Open the Ministry notices or try again.';
+      noticeStatus.textContent = 'The district dates need a manual check. Open the Ministry notices or try again.';
     }
   }
 
@@ -152,7 +181,9 @@ export function bindSourceChecks(request, showFollowup) {
         compare.disabled = true;
         followup.hidden = true;
         newerNotice = undefined;
+        instituteChange.hidden = true;
         noticeChange.hidden = true;
+        sharedDate.hidden = true;
         editions.hidden = true;
         noticeStatus.textContent = 'Checking both Ministry notices…';
         try {
@@ -173,15 +204,10 @@ export function bindSourceChecks(request, showFollowup) {
 
       checkSite.addEventListener('click', async () => {
         checkSite.disabled = true;
-        siteFacts.hidden = true;
         siteStatus.textContent = 'Checking the practice site…';
         try {
           const result = await request('/api/errands/demo-visit/equipment-connection', { method: 'POST', body: {} });
-          siteStatus.textContent = result.detail;
-          siteFacts.replaceChildren();
-          if (result.observedAt) fact(siteFacts, 'Connection event', time(result.observedAt));
-          fact(siteFacts, 'Checked', time(result.checkedAt));
-          siteFacts.hidden = false;
+          showEquipmentCheck(result);
         } catch (error) {
           siteStatus.textContent = error.message;
         } finally {

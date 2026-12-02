@@ -346,11 +346,21 @@ test('save the public deadline with an application and verify only its matching 
   const subject = 'nmmss-browser-204';
   await page.getByRole('link', { name: 'Source checks' }).click();
   await page.getByRole('button', { name: 'Compare notices' }).click();
+  await page.getByText('Institute verification moved from 15 Nov 2026 to 30 Nov 2026.').waitFor();
   await page.getByText('District verification moved from 30 Nov 2026 to 15 Dec 2026.').waitFor();
+  await page.getByText('30 Nov 2026 was the district deadline in the first notice and the institute deadline in the second.').waitFor();
   const source = page.getByRole('link', { name: 'Open Ministry notice from 31 Oct 2026' });
   const edition = page.getByRole('listitem').filter({ has: source });
-  const passage = await edition.locator('blockquote').textContent();
+  const instituteStage = edition.locator('.notice-stage').filter({
+    has: page.getByRole('heading', { name: 'Institute verification (L1)', exact: true })
+  });
+  const districtStage = edition.locator('.notice-stage').filter({
+    has: page.getByRole('heading', { name: 'District verification (L2)', exact: true })
+  });
+  const passage = await districtStage.locator('blockquote').textContent();
   const url = await source.getAttribute('href');
+  assert.equal(await instituteStage.locator('blockquote').textContent(), 'Institute Nodal Officer (L1) Verification November 30, 2026');
+  assert.equal(await instituteStage.locator('blockquote').getAttribute('cite'), url);
   assert.equal(passage, 'District Nodal Officer (L2) Verification December 15, 2026');
   assert.equal(url, 'https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1');
   await page.getByLabel('Synthetic application reference').fill(subject);
