@@ -131,6 +131,9 @@ test('find private errands at 320 pixels and update the due list without interru
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   const search = page.getByLabel('Find an errand');
   const filter = page.getByLabel('Show', { exact: true });
+  await second.getByText('Mark resolved', { exact: true }).click();
+  const backdate = second.getByLabel('Date of your report');
+  await backdate.fill('2026-11-22');
   await filter.selectOption('due');
   await page.getByText('No errands match these filters.').waitFor();
   await page.getByRole('button', { name: 'Clear filters' }).click();
@@ -152,10 +155,15 @@ test('find private errands at 320 pixels and update the due list without interru
   assert.equal(await edit.inputValue(), 'Unsaved lamp check');
   assert.equal(await edit.evaluate(control => control === document.activeElement), true);
   await first.getByRole('button', { name: 'Cancel edit' }).click();
+  await first.getByText('Mark resolved', { exact: true }).click();
+  assert.equal(await first.getByLabel('Date of your report').inputValue(), '2026-11-27');
   await filter.selectOption('due');
   await search.fill('');
   await first.waitFor();
   await second.waitFor({ state: 'hidden' });
+  await filter.selectOption('all');
+  await second.waitFor();
+  assert.equal(await backdate.inputValue(), '2026-11-22');
 });
 
 test('resolve an errand, download the full private desk and reopen the errand', { timeout: 60_000 }, async t => {

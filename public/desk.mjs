@@ -84,7 +84,10 @@ function refreshPrivateDay({ today, now }) {
     card.querySelector('[data-private-check-label]').textContent = checkLabel(due);
     for (const part of card.querySelectorAll('[data-private-next-step]')) part.hidden = !due;
     const reportDate = card.querySelector('[data-private-report-date]');
-    if (reportDate) reportDate.max = today;
+    if (reportDate) {
+      reportDate.max = today;
+      if (!reportDate.hasAttribute('data-explicit-report-date')) reportDate.value = today;
+    }
   }
   privateWorkspace.update(records, today, true);
 }
@@ -205,11 +208,19 @@ function renderPrivateResolution(panel, record, cardControls, replaceCard) {
     date.id = `resolution-date-${id}`;
     date.type = 'date';
     date.dataset.privateReportDate = '';
+    if (draft.reportedOn !== undefined) date.dataset.explicitReportDate = '';
     date.max = deskDay;
     date.value = draft.reportedOn ?? deskDay;
     addText(form, 'label', 'Date of your report').htmlFor = date.id;
     form.append(date);
-    form.addEventListener('input', () => resolutionDrafts.set(id, { text: account.value, reportedOn: date.value, open: true }));
+    form.addEventListener('input', event => {
+      if (event.target === date) date.dataset.explicitReportDate = '';
+      resolutionDrafts.set(id, {
+        text: account.value,
+        reportedOn: date.hasAttribute('data-explicit-report-date') ? date.value : undefined,
+        open: true
+      });
+    });
     details.open = Boolean(draft.open);
   }
   const submit = addText(form, 'button', resolving ? 'Save resolution' : 'Reopen errand');
