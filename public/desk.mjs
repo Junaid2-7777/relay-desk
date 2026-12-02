@@ -28,7 +28,7 @@ const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
   element(`goal-${record.id}`)?.focus();
-});
+}, startCompanyFollowup);
 const format = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
 });
@@ -1144,6 +1144,13 @@ addErrand.addEventListener('click', event => {
   event.preventDefault();
   (review.hidden ? noteInput : goalInput).focus();
 });
+
+function startCompanyFollowup({ name, domain }) {
+  if (!householdMode || !review.hidden || intakeFields.disabled || noteInput.value) return false;
+  noteInput.value = `Find where to ask about my practice bill from ${name}. Crustdata lists ${domain} as a public website lead.`;
+  noteInput.focus();
+  return true;
+}
 
 function showReview() {
   intake.hidden = true;

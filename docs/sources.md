@@ -21,6 +21,7 @@ The portfolio amounts, invoices, messages, calendar entries, counterparties and 
 | --- | --- | --- |
 | Olostep Scrapes | Retrieve two registered public Ministry notices and show the district deadline in each edition. | The selected notice's source URL, exact passage, edition, retrieval time and live or replay mode. Individual proof still comes from the configured district receipt. [Live observations](olostep.md#live-observations) · [Scrapes API](https://docs.olostep.com/api-reference/scrapes/create) |
 | Cyberwave REST | Read recent connection events for the configured equipment twin. | The practice view shows the last matching event and check time, or an unknown result when the provider has no history. Booking proof is recorded by the appointment provider and calendar. [Hosted observation](cyberwave.md#hosted-observation) |
+| Crustdata Company Identify | Find company names for a selected public domain. | A person can confirm a company as a practice follow-up lead and review the resulting note. The invoice and any receipt still come from their respective issuers. [Company lookup walkthrough](crustdata.md) |
 | n8n Cloud and OpenAI | Return a draft goal, check date and evidence request for user review. | The rehearsal report records interpretation separately from outcomes read back from the simulator. Current live smoke and rehearsal use the managed `gpt-5.4-mini` alias. [Planner contract and gateway setup](n8n.md) |
 
 ## A specialist case with real dates

@@ -479,3 +479,63 @@ test('the practice desk explains both sponsor outages after reload and retains t
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   assert.deepEqual(await readLocal(page, origin, '/api/fixture/visit'), visit);
 });
+
+test('confirm a practice company for follow-up without overwriting an unsaved note', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'company-followup-320', width: 320, householdMode: true, warm: false });
+  const before = await readLocal(page, origin, '/api/inspect');
+  const bill = await readLocal(page, origin, '/api/fixture/bill');
+  const note = page.getByLabel('Your errand', { exact: true });
+  await note.fill('I am still working on this practice errand.');
+  const panel = page.getByRole('region', { name: 'Find the company on a bill' });
+  await panel.getByText('Offline replay of Crustdata company records', { exact: false }).waitFor();
+  const examples = panel.getByLabel('Practice bill example');
+  const search = panel.getByRole('button', { name: 'Look up company' });
+  await examples.selectOption('tata-play');
+  const posted = page.waitForRequest(request => request.url().endsWith('/api/practice/company-lookup') && request.method() === 'POST');
+  await search.press('Enter');
+  assert.deepEqual((await posted).postDataJSON(), { optionId: 'tata-play' });
+  await panel.getByRole('radio', { name: 'Tata Play Ltd', exact: true }).waitFor();
+  await panel.getByRole('radio', { name: 'Tata Sky Ltd', exact: true }).check();
+  const confirm = panel.getByRole('button', { name: 'Confirm follow-up lead' });
+  await confirm.press('Enter');
+  const lead = panel.getByRole('region', { name: 'Follow-up lead' });
+  await lead.getByText('Tata Sky Ltd', { exact: true }).waitFor();
+  assert.equal(await lead.getByRole('link', { name: 'tataplay.com', exact: true }).getAttribute('href'), 'https://www.tataplay.com/');
+  assert.equal(await lead.getByRole('heading').evaluate(element => element === document.activeElement), true);
+
+  const next = lead.getByRole('button', { name: 'Start practice follow-up' });
+  await next.press('Enter');
+  await lead.getByText('Finish or clear your current errand before starting this one.', { exact: true }).waitFor();
+  assert.equal(await note.inputValue(), 'I am still working on this practice errand.');
+  await note.fill('');
+  await next.press('Enter');
+  const suggested = await note.inputValue();
+  assert.match(suggested, /Tata Sky Ltd.*tataplay\.com/u);
+  assert.equal(await note.evaluate(element => element === document.activeElement), true);
+  assert.deepEqual(await readLocal(page, origin, '/api/inspect'), before);
+
+  await page.getByRole('button', { name: 'Review errand' }).click();
+  const goal = page.getByLabel('What you want to happen');
+  await goal.fill('Find someone to ask about the practice bill');
+  await page.getByRole('button', { name: 'Save errand' }).click();
+  await page.getByRole('article', { name: 'Find someone to ask about the practice bill' }).waitFor();
+  const after = await readLocal(page, origin, '/api/inspect');
+  assert.equal(after.errands.find(record => record.note === suggested)?.status, 'open');
+  assert.deepEqual(after.grants, before.grants);
+  assert.deepEqual(after.actions, before.actions);
+  assert.deepEqual(await readLocal(page, origin, '/api/fixture/bill'), bill);
+
+  await examples.selectOption('airtel');
+  assert.equal(await lead.count(), 0);
+  await page.route('**/api/practice/company-lookup', route => route.fulfill({
+    json: { mode: 'replay', optionId: 'airtel', status: 'no-match', candidates: [] }
+  }), { times: 1 });
+  await search.click();
+  await panel.getByText('No company matched the registered domain.', { exact: false }).waitFor();
+  await page.route('**/api/practice/company-lookup', route => route.fulfill({
+    json: { mode: 'replay', optionId: 'airtel', status: 'unavailable', candidates: [] }
+  }), { times: 1 });
+  await search.click();
+  await panel.getByText('The company lookup is unavailable. Try again.', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+});

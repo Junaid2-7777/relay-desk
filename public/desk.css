@@ -338,6 +338,20 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 }
 .site-check h2 { font-size: clamp(1.45rem, 2.6vw, 2rem); padding: 0; border: 0; }
 .site-check .source-scope { margin-block: .5rem .75rem; }
+.company-check .company-search { margin-block-start: .9rem; }
+.company-check select { inline-size: 100%; }
+.company-check #check-company[aria-disabled=true] { cursor: wait; opacity: .65; }
+.company-check .company-results { margin-block-start: .75rem; }
+.company-results legend { font-weight: 700; }
+.company-options { list-style: none; margin: .5rem 0 .8rem; padding: 0; border-block-end: 1px solid var(--line); }
+.company-options li { border-block-start: 1px solid var(--line); padding: .2rem 0 .45rem; }
+.company-option-label { display: flex; gap: .55rem; align-items: flex-start; min-block-size: 2.75rem; padding-block: .55rem; cursor: pointer; }
+.company-option-label input { flex: 0 0 auto; min-block-size: 0; margin: .24rem 0 0; padding: 0; accent-color: var(--violet); }
+.company-options a { margin-inline-start: 1.37rem; }
+.company-check a { color: var(--violet); overflow-wrap: anywhere; text-underline-offset: .17em; }
+.company-lead { margin-block-start: 1rem; padding: .9rem; border: 1px solid var(--line); background: var(--carbon); }
+.company-lead h3 { font-size: 1.4rem; }
+.company-lead p { margin-block: .5rem; }
 
 @media (max-width: 49rem) {
   .desk, .household, .returning { grid-template-columns: minmax(0, 1fr); }

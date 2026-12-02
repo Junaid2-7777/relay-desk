@@ -1,4 +1,5 @@
 import { addText, fact } from './household.mjs';
+import { bindCompanyLookup } from './company-lookup.mjs';
 
 const dates = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const timestamps = new Intl.DateTimeFormat('en-IN', {
@@ -62,7 +63,7 @@ export function showPublicNotice(after, notice) {
   after.after(details);
 }
 
-export function bindSourceChecks(request, showFollowup) {
+export function bindSourceChecks(request, showFollowup, startCompanyFollowup) {
   const element = id => document.getElementById(id);
   const panel = element('source-desk');
   const jump = element('show-sources');
@@ -161,7 +162,8 @@ export function bindSourceChecks(request, showFollowup) {
     started = true;
     panel.hidden = false;
     jump.hidden = false;
-    request('/api/practice/sources').then(({ notices, siteReadiness }) => {
+    request('/api/practice/sources').then(({ notices, siteReadiness, companyLookup }) => {
+      bindCompanyLookup(request, companyLookup, startCompanyFollowup);
       element('notice-scope').textContent = notices.mode === 'olostep'
         ? 'Live via Olostep. Relay sends only the two public notice addresses.'
         : 'Offline replay of two archived Ministry editions.';

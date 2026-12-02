@@ -85,6 +85,32 @@
             <p id="site-status" class="status" role="status"></p>
             <dl id="site-facts" class="facts" hidden></dl>
           </section>
+          <section id="company-lookup" class="site-check company-check" aria-labelledby="company-heading" hidden>
+            <h2 id="company-heading">Find the company on a bill</h2>
+            <form id="company-search" class="company-search">
+              <label for="company-option">Practice bill example</label>
+              <select id="company-option" required aria-describedby="company-scope">
+                <option value="">Choose a company</option>
+              </select>
+              <p id="company-scope" class="source-scope"></p>
+              <button id="check-company" type="submit">Look up company</button>
+            </form>
+            <p id="company-status" class="status" role="status"></p>
+            <form id="company-results" class="company-results" hidden>
+              <fieldset>
+                <legend>Which name is on the bill?</legend>
+                <ul id="company-options" class="company-options"></ul>
+              </fieldset>
+              <button id="confirm-company" type="submit" disabled>Confirm follow-up lead</button>
+            </form>
+            <section id="company-lead" class="company-lead" aria-labelledby="company-lead-heading" hidden>
+              <h3 id="company-lead-heading" tabindex="-1">Follow-up lead</h3>
+              <p id="company-lead-details"></p>
+              <p class="source-scope">The website can help find a contact. Invoice and receipt checks establish the issuer and any payment.</p>
+              <button id="company-next" class="primary" type="button">Start practice follow-up</button>
+              <p id="company-next-status" class="status" role="status"></p>
+            </section>
+          </section>
         </div>
       </section>
       <section aria-labelledby="errands-heading" class="work">
