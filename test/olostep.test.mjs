@@ -22,6 +22,7 @@ function readResponse(value) {
 test('archived editions reproduce different public dates without network access or case proof', async () => {
   const reader = createPublicNoticeReader({ apiKey: '', clock, fetchImpl: assert.fail });
   const deadlines = [];
+  const instituteDeadlines = [];
   for (const source of reader.sources) {
     const result = await reader.check(source.id);
     assert.equal(result.sourceId, source.id);
@@ -32,8 +33,42 @@ test('archived editions reproduce different public dates without network access 
     assert.equal(result.checkedAt, clock().toISOString());
     assert.match(result.quote, /^District Nodal Officer/);
     deadlines.push(result.deadline);
+    assert.equal(result.institute.status, 'found');
+    assert.match(result.institute.quote, /^Institute Nodal Officer/);
+    instituteDeadlines.push(result.institute.deadline);
   }
   assert.deepEqual(deadlines, ['2026-11-30', '2026-12-15']);
+  assert.deepEqual(instituteDeadlines, ['2026-11-15', '2026-11-30']);
+});
+
+test('the institute row has its own verbatim proof and can corroborate a recap with a shared year', async () => {
+  const instituteRow = 'Institute Nodal Officer (L1) Verification\n\nNovember 30, 2026';
+  const content = `${passage}\n${instituteRow}\nInstitute Nodal Officer (L1) by November 30 and District Nodal Officer (L2) by December 15, 2026.`;
+  const result = await readResponse(scrape(content));
+  assert.deepEqual(result.institute, { status: 'found', deadline: '2026-11-30', quote: instituteRow });
+  assert.equal(result.quote, line);
+  assert.equal(result.deadline, '2026-12-15');
+});
+
+test('the two stages abstain independently when their wording is missing or contradictory', async () => {
+  const instituteRow = 'Institute Nodal Officer (L1) Verification November 30, 2026';
+  for (const institute of [
+    'Institute Nodal Officer (L1) by November 30, 2026.',
+    `${instituteRow}\nInstitute Nodal Officer (L1) by November 29 and District Nodal Officer (L2) by December 15, 2026.`,
+    `${instituteRow}\nInstitute Nodal Officer (L1) by November 30, 2025.`,
+    instituteRow.replace('November 30', 'November 31'),
+    instituteRow.replace('30, 2026', '30, 2026 or December 1, 2026')
+  ]) {
+    const result = await readResponse(scrape(`${passage}\n${institute}`));
+    assert.deepEqual(result.institute, { status: 'needs-review', deadline: null, quote: null });
+    assert.equal(result.status, 'found');
+    assert.equal(result.deadline, '2026-12-15');
+  }
+  const ambiguousDistrict = await readResponse(scrape(
+    `${passage}\n${instituteRow}\nDistrict Nodal Officer (L2) by December 17, 2026.`
+  ));
+  assert.equal(ambiguousDistrict.status, 'needs-review');
+  assert.equal(ambiguousDistrict.institute.deadline, '2026-11-30');
 });
 
 test('only registered published editions can trigger a scrape', async () => {
