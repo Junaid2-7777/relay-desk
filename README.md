@@ -13,7 +13,7 @@
 
 That’s enough to start. Relay keeps the note and the day you want to check. When you come back on Friday, you can see what the shop promised, record what you learned, or prepare a draft message. Your notes and drafts stay on this computer. A second promise from the shop leaves the refund open.
 
-**Current stage · Local desk and synthetic household.** [Watch the working demo](docs/demo.md#recorded-walkthrough) · [Current milestone](roadmap.md#current-stage) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
+**Current stage · Local desk and synthetic household.** [Working demo](docs/demo.md#recorded-walkthrough) · [2 December project audit](docs/project-audit.md) · [Next milestones](roadmap.md#build-order) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
 
 Run the local desk with Node.js 24 or newer. The app uses Node’s built-in HTTP and SQLite modules.
 

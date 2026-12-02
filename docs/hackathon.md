@@ -16,11 +16,13 @@ These are the edition’s five published criteria. The evidence in the table is 
 
 ## Before submission
 
-Homingo’s published entry deadline is **6 December 2026 at 23:59 IST**. [Edition FAQ](https://hackathon.homingo.co.in/hackathons/edition-01#faq)
+The submission window is **4–6 December 2026**, closing at **23:59 IST on 6 December**. Homingo requires a public repository with setup instructions and a short working-video link. [Official timeline](https://hackathon.homingo.co.in/hackathons/edition-01#timeline) · [Submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 
 - [x] Publish the build in a public repository and verify the README setup from a fresh clone. [Repository](https://github.com/Junaid2-7777/relay-desk) · [Build and tools](../README.md)
 - [x] Record a short working demo using synthetic errands, accounts and provider receipts. [Captioned recording and transcript](demo.md#recorded-walkthrough)
 - [x] Verify signed-out access to the repository and the complete recording. [Recording and transcript](demo.md#recorded-walkthrough)
-- [x] Report scripted rehearsal results with failures and denominators. [Local results for the pinned build](evaluation.md#rehearsal-results-from-24-november-2026)
-- [ ] Add the independent planner comparison and participant observations. Label any prerecorded planner trace at the point of playback.
+- [x] Report scripted rehearsal results with failures and denominators. [2 December audit](project-audit.md#checks-reproduced) · [24 November results](evaluation.md#rehearsal-results-from-24-november-2026)
+- [ ] Test the exact video link a judge will receive. Play and seek through the final refund receipt while signed out on another device.
 - [ ] Submit the repository and video from the participant dashboard and reopen the saved entry. A deployed link and pitch deck are optional. [Edition rules and submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules) · [Participant dashboard](https://hackathon.homingo.co.in/me)
+
+The independent planner comparison and participant observations are project evidence goals. At submission, include the results available, label any prerecorded planner trace at playback and identify any pending trials or sessions. [Evidence roadmap](../roadmap.md#build-order)

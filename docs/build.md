@@ -77,7 +77,7 @@ Keep domain facts in adapters. A free calendar interval cannot confirm a booking
 
 ## First build review
 
-1. After the single-note check, run both multi-job starting conditions. In a cold reset the three tasks arrive with **no grants**. Have the owner permit free/busy only and decline ledger access. Record the setup decisions, available actions and missing refund evidence. In the warm Monday reset, capture the original calendar event, invoice history, three existing grants and initial provider records.
+1. After the single-note check, run both multi-job starting conditions. In a cold reset the three tasks arrive with **no grants**. Have the owner permit free/busy only and decline ledger access. Record the setup decisions, available actions and missing refund evidence. In the warm Monday reset, capture the original calendar event, invoice history, eight active grants across the three errands, and initial provider records.
 2. Run the Monday sequence without prompting between errands. Capture the single bill decision, the confirmed 3 pm booking and the outstanding refund reference.
 3. From a fresh reset, remove the 3 pm slot just before confirmation. Then run a separate race in which the provider confirms the visit and a new protected calendar event arrives before sync. Report the existing reservation and conflict, offer a rescheduling decision, and preserve the protected event. Read back the reservation before any second booking.
 4. Approve ₹1,180 once, then revise the invoice again before dispatch. Verify zero debits against the stale approval. In a separate unchanged run, lose a payment response and verify that retry yields one exact payment. Settlement needs its own evidence.

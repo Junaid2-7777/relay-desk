@@ -2,7 +2,7 @@
 
 ## Recorded walkthrough
 
-[Watch the Relay Desk practice recording](media/relay-desk-practice.mp4). The silent video includes on-screen captions and uses separate local directories for the private desk and the synthetic fixed-rule practice household.
+The 73-second silent recording includes on-screen captions and uses separate local directories for the private desk and the synthetic fixed-rule practice household. On GitHub, choose **View raw** to open or download the complete MP4. [Practice recording](media/relay-desk-practice.mp4)
 
 - **0:00–0:26.** Enter the refund note, review the Friday 27 November check and save. Reopen the desk and find the original note and open errand. The inspection trace shows zero account permissions and provider reads.
 - **0:26–0:46.** Check the returning household. The revised ₹1,180 bill needs a decision under the ₹900 standing limit. Provider and calendar records agree on the free 3 pm visit. The original 11 am calendar commitment stays in place.
