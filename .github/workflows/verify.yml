@@ -41,6 +41,7 @@ jobs:
       - name: Check the workflow template and scholarship regressions
         run: |
           node scripts/check-n8n.mjs
+          node scripts/benchmark-notices.mjs > .relay/verification/notice-boundaries.json
           node scripts/replay-scholarship.mjs > .relay/verification/scholarship-authority.json
           node scripts/replay-scholarship-notices.mjs > .relay/verification/scholarship-notices.json
       - name: Install the pinned browser for verification

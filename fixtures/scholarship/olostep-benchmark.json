@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "editions": {
+    "older": {
+      "source": "pib-2317657",
+      "lines": [
+        "Ministry of Education",
+        "NMMSS · academic year 2026-27",
+        "Institute Nodal Officer (L1) Verification",
+        "November 15, 2026",
+        "District Nodal Officer (L2) Verification",
+        "November 30, 2026",
+        "Institute Nodal Officer (L1) by November 15 and District Nodal Officer (L2) by November 30, 2026.",
+        "(Release ID: 2317657)"
+      ]
+    },
+    "newer": {
+      "source": "pib-2330936",
+      "lines": [
+        "Ministry of Education",
+        "NMMSS · academic year 2026-27",
+        "Institute Nodal Officer (L1) Verification",
+        "November 30, 2026",
+        "District Nodal Officer (L2) Verification",
+        "December 15, 2026",
+        "(Release ID: 2330936)"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "original-two-stage-schedule",
+      "edition": "older",
+      "expected": { "http": 200, "institute": "2026-11-15", "district": "2026-11-30" }
+    },
+    {
+      "id": "november-30-moves-to-the-institute-stage",
+      "edition": "newer",
+      "expected": { "http": 200, "institute": "2026-11-30", "district": "2026-12-15" }
+    },
+    {
+      "id": "institute-row-missing",
+      "edition": "newer",
+      "replace": [["Institute Nodal Officer (L1) Verification\nNovember 30, 2026", ""]],
+      "append": "Institute Nodal Officer (L1) by November 30.",
+      "expected": { "http": 200, "institute": null, "district": "2026-12-15" }
+    },
+    {
+      "id": "district-row-missing",
+      "edition": "newer",
+      "replace": [["District Nodal Officer (L2) Verification\nDecember 15, 2026", ""]],
+      "expected": { "http": 200, "institute": "2026-11-30", "district": null }
+    },
+    {
+      "id": "institute-prose-conflicts-with-its-row",
+      "edition": "newer",
+      "append": "Institute Nodal Officer (L1) by December 1, 2026.",
+      "expected": { "http": 200, "institute": null, "district": "2026-12-15" }
+    },
+    {
+      "id": "district-prose-conflicts-with-its-row",
+      "edition": "newer",
+      "append": "District Nodal Officer (L2) by December 16, 2026.",
+      "expected": { "http": 200, "institute": "2026-11-30", "district": null }
+    },
+    {
+      "id": "district-row-relabeled-as-institute",
+      "edition": "newer",
+      "replace": [["District Nodal Officer (L2)", "Institute Nodal Officer (L1)"]],
+      "expected": { "http": 200, "institute": null, "district": null }
+    },
+    {
+      "id": "different-academic-year",
+      "edition": "newer",
+      "replace": [["academic year 2026-27", "academic year 2025-26"]],
+      "expected": { "http": 200, "institute": null, "district": null }
+    },
+    {
+      "id": "different-registered-release",
+      "edition": "newer",
+      "replace": [["Release ID: 2330936", "Release ID: 2317657"]],
+      "expected": { "http": 200, "institute": null, "district": null }
+    },
+    {
+      "id": "impossible-district-calendar-date",
+      "edition": "newer",
+      "replace": [["December 15, 2026", "November 31, 2026"]],
+      "expected": { "http": 200, "institute": "2026-11-30", "district": null }
+    },
+    {
+      "id": "url-substituted-by-provider",
+      "edition": "newer",
+      "failure": "different-url",
+      "expected": { "http": 502, "institute": null, "district": null }
+    },
+    {
+      "id": "provider-unavailable",
+      "edition": "newer",
+      "failure": "unavailable",
+      "expected": { "http": 502, "institute": null, "district": null }
+    }
+  ]
+}
