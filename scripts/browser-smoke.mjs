@@ -614,6 +614,11 @@ test('the practice desk explains both sponsor outages after reload and retains t
   await page.getByText('Latest notice check unavailable.', { exact: true }).waitFor();
   await page.getByText('Saved check. Connection check unavailable.', { exact: true }).waitFor();
   assert.equal(await save.count(), 0);
+  const historical = page.getByText('Last confirmed district deadline · 15 Dec 2026', { exact: true });
+  await historical.click();
+  const noticeHistory = page.locator('.notice-history');
+  await noticeHistory.getByText(/Checked.*9:00/iu).waitFor();
+  await noticeHistory.getByText('District Nodal Officer (L2) Verification December 15, 2026', { exact: true }).waitFor();
   assert.equal(equipmentReads, 2);
   const equipment = page.locator('#site-facts');
   assert.match(await equipment.innerText(), /Latest check[\s\S]*9:03[\s\S]*Last successful read[\s\S]*9:00[\s\S]*Last reported connection change[\s\S]*8:58/iu);
@@ -621,6 +626,106 @@ test('the practice desk explains both sponsor outages after reload and retains t
   await card.getByText('District Nodal Officer (L2) Verification December 15, 2026', { exact: true }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   assert.deepEqual(await readLocal(page, origin, '/api/fixture/visit'), visit);
+});
+
+test('a slow or unavailable earlier notice does not block the newer deadline or its follow-up', { timeout: 60_000 }, async t => {
+  const original = createPublicNoticeReader({ apiKey: '', clock: () => new Date(monday) });
+  const [earlier, newer] = original.sources;
+  const firstEarlier = Promise.withResolvers();
+  const checks = [];
+  const notices = {
+    ...original, mode: 'olostep',
+    async check(sourceId) {
+      checks.push(sourceId);
+      if (sourceId === earlier.id && checks.filter(id => id === earlier.id).length === 1) {
+        await firstEarlier.promise;
+        throw Object.assign(new Error('Synthetic timeout'), { status: 504 });
+      }
+      return { ...await original.check(sourceId), mode: 'olostep' };
+    }
+  };
+  t.after(() => firstEarlier.resolve());
+  const { page, origin } = await openDesk(t, { name: 'ministry-partial-result-320', width: 320, householdMode: true, warm: false, notices });
+  await page.getByRole('link', { name: 'Source checks' }).click();
+  const compare = page.getByRole('button', { name: 'Compare notices' });
+  await page.locator('#compare-notices:not(:disabled)').waitFor();
+  await compare.press('Enter');
+  await page.getByText('Checking the Ministry notice from 1 Oct 2026…', { exact: true }).waitFor();
+  await page.getByText('The newer edition gives 15 Dec 2026 for district verification.', { exact: true }).waitFor();
+  const save = page.getByRole('button', { name: 'Save scholarship follow-up' });
+  assert.equal(await save.isEnabled(), true);
+  assert.equal(await compare.evaluate(control => control === document.activeElement), true);
+  const reference = page.getByLabel('Synthetic application reference');
+  await page.getByRole('link', { name: 'Set up a practice follow-up' }).press('Enter');
+  assert.equal(await reference.evaluate(control => control === document.activeElement), true);
+  await reference.fill('nmmss-partial-20');
+  await page.getByLabel('Your next check', { exact: true }).fill('2026-12-11');
+  firstEarlier.resolve();
+  const retry = page.getByRole('button', { name: 'Retry this edition from 1 Oct 2026' });
+  await retry.waitFor();
+  assert.equal(await save.isEnabled(), true);
+  assert.equal(await reference.inputValue(), 'nmmss-partial-20');
+  await save.press('Enter');
+  const card = page.getByRole('article', { name: 'Check whether the district verified my scholarship application' });
+  await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+  assert.deepEqual((await readLocal(page, origin, '/api/fixture/receipt')).reads, []);
+  await retry.press('Enter');
+  await page.getByText('District verification moved from 30 Nov 2026 to 15 Dec 2026.', { exact: true }).waitFor();
+  assert.equal(checks.filter(id => id === earlier.id).length, 2);
+  assert.equal(checks.filter(id => id === newer.id).length, 1);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+});
+
+test('source setup and stale scholarship evidence can recover without losing a drafted follow-up', { timeout: 60_000 }, async t => {
+  const original = createPublicNoticeReader({ apiKey: '', clock: () => new Date(monday) });
+  const [earlier, newer] = original.sources;
+  let unavailable = false;
+  const notices = {
+    ...original, mode: 'olostep',
+    async check(sourceId) {
+      if (unavailable && sourceId === newer.id) throw Object.assign(new Error('Synthetic timeout'), { status: 504 });
+      return { ...await original.check(sourceId), mode: 'olostep' };
+    }
+  };
+  const { page, origin } = await openDesk(t, { name: 'ministry-stale-followup', width: 900, householdMode: true, warm: false, notices });
+  await page.route('**/api/practice/sources', route => route.abort(), { times: 1 });
+  await page.reload();
+  const setup = page.getByRole('button', { name: 'Load source checks again' });
+  await setup.press('Enter');
+  const compare = page.getByRole('button', { name: 'Compare notices' });
+  await page.waitForFunction(() => document.activeElement.id === 'compare-notices');
+  await compare.press('Enter');
+  await page.getByText('Both releases checked.', { exact: true }).waitFor();
+  const reference = page.getByLabel('Synthetic application reference');
+  const date = page.getByLabel('Your next check', { exact: true });
+  await reference.fill('nmmss-stale-24');
+  await date.fill('2026-12-12');
+
+  const { deskContext } = await readLocal(page, origin, '/api/desk');
+  unavailable = true;
+  const otherTab = await page.request.post(`${origin}/api/practice/public-notice`, {
+    data: { sourceId: newer.id }, headers: { 'X-Relay-Desk': deskContext }
+  });
+  assert.equal(otherTab.status(), 504);
+  const save = page.getByRole('button', { name: 'Save scholarship follow-up' });
+  await save.press('Enter');
+  await page.getByText('The saved notice changed. Your entries are still here. Retry the newer edition to review it.', { exact: true }).waitFor();
+  assert.equal(await reference.inputValue(), 'nmmss-stale-24');
+  assert.equal(await date.inputValue(), '2026-12-12');
+  assert.equal(await save.isDisabled(), true);
+  assert.equal((await readLocal(page, origin, '/api/inspect')).errands.some(record => record.publicNotice), false);
+  unavailable = false;
+  await page.getByRole('button', { name: 'Retry this edition from 31 Oct 2026' }).press('Enter');
+  await page.getByText('Both releases checked.', { exact: true }).waitFor();
+  assert.equal(await reference.inputValue(), 'nmmss-stale-24');
+  assert.equal(await date.inputValue(), '2026-12-12');
+  await save.press('Enter');
+  await page.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+  const { errands } = await readLocal(page, origin, '/api/inspect');
+  const [followup] = errands.filter(record => record.publicNotice);
+  assert.equal(followup.publicNotice.sourceId, newer.id);
+  assert.equal(followup.checkDate, '2026-12-12');
+  assert.equal(errands.some(record => record.publicNotice?.sourceId === earlier.id), false);
 });
 
 test('confirm a practice company for follow-up without overwriting an unsaved note', { timeout: 60_000 }, async t => {

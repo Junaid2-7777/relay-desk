@@ -288,6 +288,7 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   margin-block-start: .35rem;
 }
 .notice-docket button.primary:hover { background: var(--carbon); }
+.notice-docket button[aria-disabled=true] { cursor: default; opacity: .65; }
 .notice-docket :focus-visible { outline-color: var(--carbon); }
 .notice-docket .notice-change {
   margin-block: 1rem .75rem;
@@ -295,6 +296,16 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   font-weight: 700;
   line-height: 1.3;
 }
+.notice-followup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-block-size: 2.75rem;
+  color: var(--paper);
+  font-weight: 700;
+  text-underline-offset: .17em;
+}
+.notice-followup-link:hover { color: var(--melon); }
 .notice-editions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
@@ -315,7 +326,24 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   overflow-wrap: anywhere;
 }
 .notice-editions li:last-child { background: var(--carbon); }
+.notice-editions .notice-edition-label {
+  margin: 0;
+  font: 700 1.3rem/1.1 var(--display);
+}
 .notice-editions time { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.notice-result { display: grid; gap: .6rem; }
+.notice-result > p { margin: .35rem 0; }
+.notice-edition-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem .75rem;
+  margin-block-start: auto;
+}
+.notice-edition-actions button { font-size: .875rem; }
+.notice-edition-actions button:focus-visible, .notice-history summary:focus-visible { outline-color: var(--violet); }
+.notice-history { border-inline-start: .2rem solid var(--violet); padding-inline-start: .55rem; }
+.notice-history summary { cursor: pointer; padding-block: .45rem; font-size: .875rem; font-weight: 700; }
 .notice-stage {
   display: grid;
   gap: .25rem;
@@ -330,7 +358,9 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   margin-block-end: auto;
   font-size: .875rem;
   line-height: 1.35;
+  white-space: pre-wrap;
 }
+.notice-editions .notice-history blockquote { margin-block-start: .35rem; }
 .notice-editions a {
   min-block-size: 2.75rem;
   display: flex;
@@ -351,8 +381,10 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   margin-block-start: 1.25rem;
   padding-block-start: 1rem;
   border-block-start: 1px solid color-mix(in srgb, var(--carbon) 45%, var(--ink));
+  scroll-margin-block-start: 1rem;
 }
 .scholarship-followup legend { padding: 0; font-size: 1.1rem; font-weight: 700; }
+.scholarship-evidence { color: var(--carbon); font-weight: 700; }
 .scholarship-followup label { margin-block-start: .75rem; }
 .scholarship-followup input { max-inline-size: 100%; }
 .source blockquote { margin: 0; padding-block-end: .75rem; }

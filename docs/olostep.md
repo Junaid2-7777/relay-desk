@@ -4,9 +4,11 @@ A student whose school has verified a scholarship application needs to know when
 
 ## Reproduce the comparison
 
-Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. The editions sit side by side. Each has a separate institute and district date, exact passages and an original notice link.
+Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. Each edition shows its institute and district dates, exact passages and a link to the original notice. Editions appear as each read finishes. To retry one edition, use its own button.
 
-The practice desk keeps live and replay results separate across reloads. A failed newest-edition check stays visible as unavailable and a successful recheck is required to create a new follow-up. Existing follow-ups retain the passage pinned at save time. Once both releases display, choose a synthetic application reference and your own next check date. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
+The practice desk keeps live and replay results separate across reloads. Expand **Last confirmed district deadline** to inspect the saved passage after a failed or inconclusive check. If the newer edition is unavailable, saving a new follow-up requires a successful recheck. Any application reference and check date you typed stay in the open tab. A confirmed newer district date is enough to start a follow-up even if the earlier edition is still loading or unavailable.
+
+Enter a synthetic application reference and choose your own next check date. The form names the public deadline you are pinning. Existing follow-ups retain their original passage. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
 
 From the repository root, run one check for each release. The default CLI uses archived excerpts and labels each result `replay`. Each result includes the edition, public URL, date checked and the separately identified stage deadlines and passages.
 
@@ -31,7 +33,7 @@ On 2 December 2026, the live adapter retrieved the two registered URLs and accep
 | 1 October · PIB 2317657 | 18:10:58 | 15 November 2026 | 30 November 2026 |
 | 31 October · PIB 2330936 | 18:10:58 | 30 November 2026 | 15 December 2026 |
 
-Later checks timed out. A later Ministry announcement can also revise the schedule again. [Historical notice series](scholarship-sources.md#nmmss-timeline)
+Some subsequent checks timed out. A rerun of the updated adapter on 3 December retrieved both registered releases with the same four dates. The 31 October release completed at 00:49:01 IST and the 1 October release at 00:49:09 IST. A later Ministry announcement can revise the schedule again. [Historical notice series](scholarship-sources.md#nmmss-timeline)
 
 The sponsor clip uses an earlier live Olostep capture for the district dates and a labeled replay of the current app for the two-stage workflow. [Sponsor clip and transcript](demo.md#compare-the-public-deadline)
 
@@ -43,6 +45,6 @@ All 12 cases passed on Node 24 and 26 with zero unsupported dates and zero exter
 
 ## What the check reads
 
-The server sends a fixed Ministry URL and a request for plain text to Olostep. Household notes, names, applications, calendars, receipts and grants stay outside the request. Relay checks the returned URL and looks for the Ministry, scheme, release ID and academic year. It reads each stage and checks for disagreement in the recaps. Missing or ambiguous evidence returns `needs-review` for the affected stage. A confirmed district date remains available for the district follow-up when only the institute date needs review. [Adapter](../src/olostep.mjs) · [Tests](../test/olostep.test.mjs)
+The server sends a fixed Ministry URL and a request for plain text to Olostep. Household notes, names, applications, calendars, receipts and grants stay outside the request. Relay checks the returned URL and looks for the Ministry, scheme, release ID and academic year. It reads each stage and checks for disagreement in the recaps. Missing or ambiguous evidence returns `needs-review` for the affected stage. A confirmed district date remains available for the district follow-up when only the institute date needs review. Olostep timeouts stay visible until the person retries, and simultaneous requests for the same edition share one in-flight read. [Adapter](../src/olostep.mjs) · [Tests](../test/olostep.test.mjs)
 
 Homingo lists a useful working Olostep integration and a LinkedIn or X post tagging Olostep as requirements for the sponsor award. Olostep selects winners from those posts. [Organizer’s sponsor requirements](https://hackathon.homingo.co.in/prizes)

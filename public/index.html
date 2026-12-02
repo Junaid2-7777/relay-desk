@@ -57,23 +57,26 @@
             <p>Compare institute and district dates in two Ministry of Education notices for the national means-cum-merit scholarship.</p>
             <p id="notice-scope" class="source-scope"></p>
             <button id="compare-notices" class="primary" type="button" disabled>Compare notices</button>
+            <button id="retry-source-setup" class="primary" type="button" hidden>Load source checks again</button>
             <p id="notice-status" class="status" role="status"></p>
             <p id="notice-institute-change" class="notice-change" hidden></p>
             <p id="notice-change" class="notice-change" hidden></p>
             <p id="notice-shared-date" class="source-scope" hidden></p>
+            <a id="open-scholarship-followup" class="notice-followup-link" href="#scholarship-followup" hidden>Set up a practice follow-up <span aria-hidden="true">↓</span></a>
             <ol id="notice-editions" class="notice-editions" hidden></ol>
             <p class="case-proof">The district's own verification receipt is still needed for an individual application.</p>
             <form id="scholarship-followup" class="scholarship-followup" hidden>
               <fieldset>
                 <legend>Keep track of a practice application</legend>
-                <p id="scholarship-proof">Only a matching receipt from the practice district office can complete this check.</p>
+                <p id="scholarship-evidence" class="scholarship-evidence"></p>
+                <p id="scholarship-reference-hint">Use a made-up reference for this practice check.</p>
                 <label for="scholarship-reference">Synthetic application reference</label>
                 <input id="scholarship-reference" required maxlength="100" placeholder="nmmss-204"
-                  pattern="[A-Za-z0-9][A-Za-z0-9._:\-]{0,99}" autocomplete="off" aria-describedby="scholarship-proof">
+                  pattern="[A-Za-z0-9][A-Za-z0-9._:\-]{0,99}" autocomplete="off" aria-describedby="scholarship-reference-hint">
                 <label for="scholarship-date">Your next check</label>
                 <input id="scholarship-date" type="date" required>
                 <p class="source-scope">Choose when to look again. You can grant district receipt access after saving.</p>
-                <button type="submit" class="primary">Save scholarship follow-up</button>
+                <button type="submit" class="primary" aria-describedby="scholarship-evidence">Save scholarship follow-up</button>
               </fieldset>
               <p id="scholarship-save-status" class="status" role="status"></p>
             </form>
