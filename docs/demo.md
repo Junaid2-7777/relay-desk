@@ -11,9 +11,16 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 
 ## Compare the public deadline
 
-The recording follows one practice application from live Ministry notices to a district receipt in the simulation. [Play the Olostep recording](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4) · [Repository copy](media/relay-desk-olostep.mp4)
+The 33-second sponsor clip opens with an earlier live Olostep check, then uses an explicitly labeled archived replay of the current desk to demonstrate both stages and the complete synthetic application. Separate live checks recovered all four stage dates. [Play the sponsor clip](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4) · [Repository copy](media/relay-desk-olostep-evidence.mp4) · [Live observations](olostep.md#live-observations)
 
-1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. The district deadline moved from **30 November to 15 December 2026**. Open the publisher links or read the original passages on screen. [Olostep configuration and live evidence](olostep.md)
+- **0:00–0:07.** An earlier live Olostep read shows both Ministry releases and the district date change.
+- **0:07–0:14.** Current archived replay shows that 30 November was the district date in the first notice and the institute date in the next. Four passages support the comparison.
+- **0:14–0:26.** Save a synthetic application with an 11 December check. A scoped district lookup leaves it open when the evidence comes from the wrong issuer or application.
+- **0:26–0:33.** The matching practice receipt, **district-204**, verifies the same errand.
+
+[Play the complete earlier live district walkthrough](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4)
+
+1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. Institute verification moved from **15 November to 30 November**. District verification moved from **30 November to 15 December 2026**. Open the publisher links or read each stage's passage on screen. [Olostep configuration and live evidence](olostep.md)
 2. Enter the synthetic reference `nmmss-204` and choose **12 December** for **Your next check**. Save the scholarship follow-up. In the new errand, open **Ministry notice on your follow-up**. The official deadline and chosen date appear separately. Refresh the desk and find the same open case. No receipt access has been granted.
 3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school claim about district verification and a district receipt for a different application. Select **Check your errands** and confirm this application stays open.
 

@@ -11,11 +11,14 @@ npm run evaluate
 npm run compare:planners
 npm run compare:morning
 npm run check:n8n
+npm run benchmark:notices
 node scripts/replay-scholarship.mjs
 node scripts/replay-scholarship-notices.mjs
 ```
 
-The planner comparison records interpretation misses and outcomes after scripted review. The morning comparison checks the manual and fixed-rule arms against the same starting permissions and cutoff. The two scholarship replays cover separate case-authority and public-notice histories. [Scoring and interpretation](evaluation.md)
+The planner comparison records interpretation misses and outcomes after scripted review. The morning comparison checks the manual and fixed-rule arms against the same starting permissions and cutoff. The notice benchmark exercises 12 authored Scrapes responses through the production adapter, including missing and contradictory evidence. CI keeps the result as `notice-boundaries.json`. The two scholarship replays cover separate case-authority and public-notice histories. [Scoring and interpretation](evaluation.md) · [Notice benchmark](olostep.md#authored-benchmark)
+
+The source checks replay a failed Olostep recheck through a restart and keep already pinned evidence readable. The Cyberwave replay separates a failed attempt from the last successful read and the last scoped equipment event, with zero appointment effects. [Public notice tests](../test/source-checks.test.mjs) · [Equipment evidence tests](../test/equipment-evidence.test.mjs)
 
 ## Replay the browser checks
 
@@ -33,7 +36,7 @@ npm run check:browser
 - **Private backup and restore, 320 CSS pixels.** Download an actual private desk backup, reject an invalid file, preview one errand before it is saved, then restore it by keyboard. Previewing the same backup again reports that the errand is already saved. The original report and check date survive reload.
 - **Edits during private restore.** Delay the restore's desk refresh while saving one edit and typing another. The newer saved version and the other edit's text and keyboard focus survive the delayed response.
 - **Warm bill, 320 CSS pixels.** The keyboard reaches the morning check and the decision to leave the bill unpaid. The screen shows ₹850, ₹1,180 and the ₹900 standing limit, with no horizontal page overflow. After deferral the bill heading receives focus. The saved record identifies the deferred invoice revision and the biller has zero payment attempts or payments.
-- **Scholarship follow-up, 320 CSS pixels.** Compare the two archived Ministry editions, save a synthetic application reference with an 11 December check, then reload. The card retains the 31 October notice's exact passage and link. Before consent, a household check reads zero district records. After consent, a receipt for another reference leaves the application open. The matching district receipt verifies the same saved errand.
+- **Scholarship follow-up, 320 CSS pixels.** Compare both stages across the archived Ministry editions, where 30 November changes from the district cutoff to the institute cutoff. Save an application with an 11 December check and reload. The card retains the 31 October district passage and link. Consent allows a scoped district lookup, and only a matching district receipt verifies the same saved errand.
 
 The browser writes Playwright traces to `.relay/verification/`. The two backup checks each open a source and destination desk and write a trace for both. Open a trace locally to inspect the actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
 

@@ -1,14 +1,14 @@
 # Check a public scholarship notice with Olostep
 
-A student whose school has verified a scholarship application needs to know when to follow up with the district. The Ministry of Education moved the 2026–27 NMMSS district verification deadline from 30 November to 15 December. Compare the two releases to see what changed. Only a district-issued case receipt establishes whether a particular application passed district verification. [1 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2317657&lang=1&reg=3) · [31 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1)
+A student whose school has verified a scholarship application needs to know when to follow up with the district. In the Ministry's 1 October release, 30 November was the district deadline. In the 31 October release it became the institute deadline, and the district deadline moved to 15 December. Relay shows each date together with the office responsible for it. Only a matching district-issued receipt can establish district verification for an individual practice application. [1 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2317657&lang=1&reg=3) · [31 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1)
 
 ## Reproduce the comparison
 
-Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. The results sit side by side after the explicit check. Each includes the edition, district date, exact passage and original notice link.
+Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. The editions sit side by side. Each has a separate institute and district date, exact passages and an original notice link.
 
-The practice desk retains the last retrieved editions when you reopen the session and keeps live and replay results separate. Once both releases display, choose a synthetic application reference and your own next check date. Saving pins the newer notice's exact evidence and date to the follow-up. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
+The practice desk keeps live and replay results separate across reloads. A failed newest-edition check stays visible as unavailable and a successful recheck is required to create a new follow-up. Existing follow-ups retain the passage pinned at save time. Once both releases display, choose a synthetic application reference and your own next check date. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
 
-From the repository root, run one check for each release. The default CLI uses archived excerpts and labels each result `replay`. Each result includes the selected edition, public URL, date checked, district deadline and supporting words.
+From the repository root, run one check for each release. The default CLI uses archived excerpts and labels each result `replay`. Each result includes the edition, public URL, date checked and the separately identified stage deadlines and passages.
 
 ```sh
 node scripts/olostep-notice.mjs pib-2317657
@@ -24,17 +24,25 @@ node scripts/olostep-notice.mjs --live pib-2330936
 
 ## Live observations
 
-On 2 December 2026 the two live checks returned HTTP 200 for each source page, the exact registered URL and its district verification row. Both Olostep responses reported `from_cache: false`.
+On 2 December 2026, the live adapter retrieved the two registered URLs and accepted all four stage passages. The earlier district-only run and the later two-stage run took place separately.
 
-| Ministry release | Checked (UTC) | District date in that edition |
-| --- | --- | --- |
-| 1 October · PIB 2317657 | 06:39:36 | 30 November 2026 |
-| 31 October · PIB 2330936 | 06:39:39 | 15 December 2026 |
+| Ministry release | Two-stage check (IST) | Institute verification | District verification |
+| --- | --- | --- | --- |
+| 1 October · PIB 2317657 | 18:10:58 | 15 November 2026 | 30 November 2026 |
+| 31 October · PIB 2330936 | 18:10:58 | 30 November 2026 | 15 December 2026 |
 
-These observations apply to the two dated editions. A later Ministry announcement can revise the schedule again. The [scholarship source register](scholarship-sources.md#nmmss-timeline) tracks the historical series.
+Later checks timed out. A later Ministry announcement can also revise the schedule again. [Historical notice series](scholarship-sources.md#nmmss-timeline)
+
+The sponsor clip uses an earlier live Olostep capture for the district dates and a labeled replay of the current app for the two-stage workflow. [Sponsor clip and transcript](demo.md#compare-the-public-deadline)
+
+## Authored benchmark
+
+Run `npm run benchmark:notices` to exercise the production adapter against 12 authored Scrapes responses. Cases include missing stages, conflicting table and prose dates, a mislabeled stage, a different scheme year or release, an impossible date, a substituted URL and an unavailable provider. The run checks which dates were accepted, that each quote uses the expected authority, and that requests contain only a registered URL and the text format.
+
+All 12 cases passed on Node 24 and 26 with zero unsupported dates and zero external requests. CI retains every expected and observed result plus the fixture hash. [Authored cases](../fixtures/scholarship/olostep-benchmark.json) · [Verification workflow](../.github/workflows/verify.yml)
 
 ## What the check reads
 
-The server sends a fixed Ministry URL and a request for plain text to Olostep. Household notes, names, applications, calendars, receipts and grants stay outside the request. Relay checks the returned URL and looks for the Ministry, scheme, release ID and academic year. It reads the district row and checks other occurrences of the district deadline in the page text for disagreement. A missing or ambiguous passage returns `needs-review` with an empty deadline. A failed live fetch reports an error. Neither action alters an errand, permission or individual verification stage. [Adapter](../src/olostep.mjs) · [Tests](../test/olostep.test.mjs)
+The server sends a fixed Ministry URL and a request for plain text to Olostep. Household notes, names, applications, calendars, receipts and grants stay outside the request. Relay checks the returned URL and looks for the Ministry, scheme, release ID and academic year. It reads each stage and checks for disagreement in the recaps. Missing or ambiguous evidence returns `needs-review` for the affected stage. A confirmed district date remains available for the district follow-up when only the institute date needs review. [Adapter](../src/olostep.mjs) · [Tests](../test/olostep.test.mjs)
 
 Homingo lists a useful working Olostep integration and a LinkedIn or X post tagging Olostep as requirements for the sponsor award. Olostep selects winners from those posts. [Organizer’s sponsor requirements](https://hackathon.homingo.co.in/prizes)
