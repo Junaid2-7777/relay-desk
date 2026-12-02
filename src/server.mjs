@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { zonedInstant } from '../shared/evidence-time.mjs';
+import { kolkataDay, zonedInstant } from '../shared/evidence-time.mjs';
 import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
 import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
@@ -25,11 +25,12 @@ const assets = new Map([
   ['/shared/brief-order.mjs', ['../shared/brief-order.mjs', 'text/javascript']],
   ['/shared/bill-terms.mjs', ['../shared/bill-terms.mjs', 'text/javascript']],
   ['/shared/evidence-time.mjs', ['../shared/evidence-time.mjs', 'text/javascript']],
+  ['/shared/grant-time.mjs', ['../shared/grant-time.mjs', 'text/javascript']],
   ['/shared/private-portfolio.mjs', ['../shared/private-portfolio.mjs', 'text/javascript']],
   ['/private-workspace.mjs', ['../public/private-workspace.mjs', 'text/javascript']],
-  ['/shared/grant-time.mjs', ['../shared/grant-time.mjs', 'text/javascript']],
   ['/household.mjs', ['../public/household.mjs', 'text/javascript']],
   ['/source-checks.mjs', ['../public/source-checks.mjs', 'text/javascript']],
+  ['/private-clock.mjs', ['../public/private-clock.mjs', 'text/javascript']],
   ['/wordmark.svg', ['../docs/brand/wordmark.svg', 'image/svg+xml']],
   ['/mark.svg', ['../docs/brand/mark.svg', 'image/svg+xml']]
 ]);
@@ -126,6 +127,11 @@ export function createDeskServer({
         return send(response, 200, await readFile(new URL(file, import.meta.url)), type);
       }
       if (method === 'GET' && pathname === '/api/desk') return send(response, 200, desk.readWithContext(desk.brief));
+      if (!fixtureMode && method === 'GET' && pathname === '/api/private/clock') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before checking its date.', 409);
+        const now = clock === undefined ? new Date() : clock();
+        return send(response, 200, { today: kolkataDay(now), now: now.toISOString() });
+      }
       if (!fixtureMode && method === 'GET' && pathname === '/api/private/export') {
         if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before downloading your errands.', 409);
         const snapshot = desk.privateExport();

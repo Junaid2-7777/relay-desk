@@ -72,6 +72,17 @@ async function readLocal(page, origin, path) {
   return result.json();
 }
 
+async function savePrivateErrand(page, { note, goal, checkDate }) {
+  await page.getByLabel('Your errand', { exact: true }).fill(note);
+  await page.getByRole('button', { name: 'Review errand' }).click();
+  await page.getByLabel('What you want to happen').fill(goal);
+  if (checkDate) await page.getByLabel('Your check date').fill(checkDate);
+  await page.getByRole('button', { name: 'Save errand' }).click();
+  const card = page.getByRole('article', { name: goal });
+  await card.waitFor();
+  return card;
+}
+
 test('save a private refund by keyboard and find the original Friday check after reload', { timeout: 60_000 }, async t => {
   const { page, origin, clock } = await openDesk(t, { name: 'private-first-use', width: 1280 });
   const note = 'The shop said it would refund me. Can you help me check on Friday?';
@@ -102,6 +113,49 @@ test('save a private refund by keyboard and find the original Friday check after
   assert.equal(inspection.errands[0].status, 'open');
   assert.deepEqual(inspection.grants, []);
   assert.deepEqual(inspection.effects, []);
+});
+
+test('find private errands at 320 pixels and update the due list without interrupting an edit', { timeout: 60_000 }, async t => {
+  const { page, clock } = await openDesk(t, { name: 'private-due-list', width: 320 });
+  const goal = 'Check the lamp refund';
+  await savePrivateErrand(page, {
+    note: 'Blue River said it would refund the lamp.', goal, checkDate: '2026-11-27'
+  });
+  const second = await savePrivateErrand(page, {
+    note: 'Red Vale said it would refund the kettle.', goal: 'Check the kettle refund', checkDate: '2026-11-28'
+  });
+  const first = page.getByRole('article', { name: goal });
+  await page.reload();
+  await first.waitFor();
+  assert.equal(await page.locator('main > section').first().getAttribute('aria-labelledby'), 'errands-heading');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  const search = page.getByLabel('Find an errand');
+  const filter = page.getByLabel('Show', { exact: true });
+  await filter.selectOption('due');
+  await page.getByText('No errands match these filters.').waitFor();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  assert.equal(await search.evaluate(control => control === document.activeElement), true);
+  await search.fill('RIVER lamp');
+  await first.waitFor();
+  await second.waitFor({ state: 'hidden' });
+  await first.getByRole('button', { name: 'Edit errand' }).click();
+  const edit = first.getByRole('textbox', { name: 'What you want to happen' });
+  await edit.fill('Unsaved lamp check');
+
+  const clockRead = page.waitForResponse(response => response.url().endsWith('/api/private/clock') && response.ok());
+  clock.now = '2026-11-27T00:00:00+05:30';
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await clockRead;
+  await first.getByText('Check today', { exact: true }).waitFor();
+  await first.getByText('Look for the posted credit for this return.').waitFor();
+  await page.getByText('1 to check today', { exact: true }).waitFor();
+  assert.equal(await edit.inputValue(), 'Unsaved lamp check');
+  assert.equal(await edit.evaluate(control => control === document.activeElement), true);
+  await first.getByRole('button', { name: 'Cancel edit' }).click();
+  await filter.selectOption('due');
+  await search.fill('');
+  await first.waitFor();
+  await second.waitFor({ state: 'hidden' });
 });
 
 test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {

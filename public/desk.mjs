@@ -1,7 +1,9 @@
 import { grantActiveAt, grantStateAt, orderChecks, reviewNeeded } from '../shared/brief-order.mjs';
 import { evidenceInstant } from '../shared/evidence-time.mjs';
+import { privateDueState } from '../shared/private-portfolio.mjs';
 import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
+import { bindPrivateClock } from './private-clock.mjs';
 import { bindPrivateWorkspace } from './private-workspace.mjs';
 
 const element = id => document.getElementById(id);
@@ -18,6 +20,7 @@ const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
 const privateWorkspace = bindPrivateWorkspace(errands);
+const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
 const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
@@ -60,6 +63,30 @@ function updateCheckpointButton() {
 }
 
 const dateLabel = value => format.format(new Date(value));
+const checkLabel = due => due === 'today' ? 'Check today' : due === 'overdue' ? 'Check overdue' : 'Your check date';
+
+function showDeskDay(today, now) {
+  deskTime = now;
+  deskDay = today;
+  const label = element('today');
+  label.dateTime = today;
+  label.textContent = dateLabel(today);
+}
+
+function refreshPrivateDay({ today, now }) {
+  showDeskDay(today, now);
+  for (const record of records) {
+    const card = element(`errand-${record.id}`);
+    if (!card) continue;
+    const due = privateDueState(record, today);
+    card.dataset.day = today;
+    card.querySelector('[data-private-check-label]').textContent = checkLabel(due);
+    for (const part of card.querySelectorAll('[data-private-next-step]')) part.hidden = !due;
+    const reportDate = card.querySelector('[data-private-report-date]');
+    if (reportDate) reportDate.max = today;
+  }
+  privateWorkspace.update(records, today, true);
+}
 
 async function request(path, { method = 'GET', body } = {}) {
   let response;
@@ -151,6 +178,7 @@ function renderPrivateResolution(panel, record, cardControls, replaceCard) {
     date = document.createElement('input');
     date.id = `resolution-date-${id}`;
     date.type = 'date';
+    date.dataset.privateReportDate = '';
     date.max = deskDay;
     date.value = draft.reportedOn ?? deskDay;
     addText(form, 'label', 'Date of your report').htmlFor = date.id;
@@ -549,13 +577,18 @@ function renderErrand(record, accessState) {
   if (privateDesk && record.status === 'resolved') part('status').textContent = 'Resolved by you';
   card.classList.toggle('review-needed', reviewing);
   if (record.status === 'verified') card.querySelector('.ring').classList.add('verified');
-  const due = !householdMode && record.status === 'open' && checkDate && checkDate <= deskDay;
-  const dateTitle = due ? (checkDate === deskDay ? 'Check today' : 'Check overdue') : 'Your check date';
+  const due = !householdMode && privateDueState(record, deskDay);
   const billReview = record.bill && record.invoice && reviewing;
   const dates = billReview ? document.createElement('dl') : part('facts');
   if (billReview) dates.className = 'facts';
-  fact(dates, dateTitle, checkDate ? dateLabel(checkDate) : 'Choose when to check');
-  if (due && kind === 'refund') fact(part('facts'), 'What to check', 'Look for the posted credit for this return.');
+  const [checkTitle] = fact(dates, checkLabel(due), checkDate ? dateLabel(checkDate) : 'Choose when to check');
+  if (privateDesk) checkTitle.dataset.privateCheckLabel = '';
+  if (kind === 'refund' && (due || privateDesk)) {
+    for (const field of fact(part('facts'), 'What to check', 'Look for the posted credit for this return.')) {
+      if (privateDesk) field.dataset.privateNextStep = '';
+      field.hidden = !due;
+    }
+  }
   if (kind === 'refund') {
     fact(part('facts'), 'Merchant deadline', merchantDeadline ? dateLabel(merchantDeadline) : 'Unknown');
   }
@@ -967,11 +1000,8 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
   const mode = plannerMode ?? 'fixed-rule';
   pagePlannerMode ??= mode;
   if (mode !== pagePlannerMode) throw new Error('The planner changed. Reload the desk to review where your note will go.');
-  deskTime = now;
-  deskDay = today;
+  showDeskDay(today, now);
   receiptSources = sources;
-  element('today').dateTime = today;
-  element('today').textContent = dateLabel(today);
   element('practice').hidden = !fixture;
   const plannerLabel = element('planner-mode');
   plannerLabel.hidden = !household;
@@ -983,6 +1013,10 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
   addErrand.hidden = !household;
   householdMode = household;
   privateDesk = !fixture && !household;
+  if (privateDesk) {
+    startPrivateClock({ today });
+    element('date-hint').textContent = 'The errand appears as due when you open the desk.';
+  }
   if (household) {
     element('main').classList.add('household');
     const newErrand = intake.closest('section');

@@ -67,6 +67,7 @@ export function fact(list, name, text) {
   title.textContent = name;
   value.textContent = text;
   list.append(title, value);
+  return [title, value];
 }
 
 const issues = {
