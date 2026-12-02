@@ -15,6 +15,7 @@ import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
 import { districtProof, districtSource } from './notice-evidence.mjs';
 import { readPrivateExport } from './private-export.mjs';
+import { openPrivateRestore, PrivateRestoreConflict } from './private-restore.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
 import { practiceRefundSubject } from './refund-fixture.mjs';
@@ -141,6 +142,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     WHERE (id IN ('demo-refund', 'demo-visit', 'demo-bill') OR COALESCE(json_extract(record, '$.practiceCase'), 0) = 1)
       = ${practice ? 1 : 0}
   `);
+  const privateRestore = practice ? undefined : openPrivateRestore(database);
   const requestContext = new AsyncLocalStorage();
   const deskContext = ({ id, resetVersion } = readIdentity.get()) => {
     return createHash('sha256').update(JSON.stringify([id, practice ? resetVersion : 0, directory, role, intakePlanner?.mode ?? 'fixed-rule'])).digest('hex');
@@ -212,6 +214,15 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   }
   const write = action => transactionOpen ? action() : transaction(action);
   const readWithContext = read => practice || requestContext.getStore()?.expected !== undefined ? write(read) : read();
+  function withPrivateRestore(action) {
+    if (!privateRestore) throw new DeskError('Open the private desk to restore errands.', 404);
+    try {
+      return transaction(() => action(deskContext()));
+    } catch (error) {
+      if (error instanceof PrivateRestoreConflict) throw new DeskError(error.message, 409, error.code);
+      throw error;
+    }
+  }
   function changeCase(id, action) {
     return transaction(() => {
       const record = find(id);
@@ -328,6 +339,12 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     privateExport() {
       if (practice) throw new DeskError('Open the private desk to export your errands.', 404);
       return readPrivateExport(database, clock, checkDeskContext);
+    },
+    previewPrivateRestore(snapshot) {
+      return withPrivateRestore(context => privateRestore.preview(snapshot, context));
+    },
+    applyPrivateRestore(snapshot, previewToken) {
+      return withPrivateRestore(context => privateRestore.apply(snapshot, previewToken, context));
     },
     deskContext,
     checkDeskContext,

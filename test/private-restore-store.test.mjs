@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { openDesk } from '../src/desk.mjs';
+import { validatePrivateSnapshot } from '../src/private-restore-format.mjs';
+
+const instant = '2026-11-23T03:30:00.000Z';
+const clock = () => new Date(instant);
+const conflict = { status: 409, code: 'private-restore-conflict' };
+const exportSnapshot = desk => validatePrivateSnapshot(desk.privateExport());
+
+async function workspace(t) {
+  const root = await mkdtemp(join(tmpdir(), 'relay-private-restore-'));
+  const closers = [];
+  t.after(async () => {
+    for (const close of closers.reverse()) close();
+    await rm(root, { recursive: true, force: true });
+  });
+  return {
+    data: name => join(root, name),
+    desk(name) {
+      const desk = openDesk({ dataDir: join(root, name), clock });
+      const close = () => desk.close();
+      closers.push(close);
+      return { ...desk, close() {
+        closers.splice(closers.indexOf(close), 1);
+        close();
+      } };
+    }
+  };
+}
+
+test('restoring a real export keeps IDs, exact drafts, updates and local reports across a restart', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const target = host.desk('target');
+  const errand = source.save({
+    note: 'My shop promised to refund the lamp.',
+    goal: 'Check the lamp refund',
+    checkDate: '2026-11-24'
+  });
+  source.addUpdate(errand.id, { requestId: randomUUID(), text: '  The shop replied.\r\n' });
+  source.addUpdate(errand.id, { requestId: randomUUID(), text: 'I checked again.' });
+  source.saveLocalDraft(errand.id, { text: '  Hello,\r\nwhere is the refund?\n ', draftRevision: 0 });
+  source.resolution(errand.id, { choice: 'resolve', text: 'I saw the credit.', reportedOn: '2026-11-22', revision: 1 });
+  const stopped = source.save({ note: 'Ask the library about the old membership.' });
+  source.tracking(stopped.id, { choice: 'stop', revision: 1 });
+  const snapshot = exportSnapshot(source);
+  const preview = target.previewPrivateRestore(snapshot);
+  assert.deepEqual(preview, { add: 2, alreadySaved: 0, keepLocal: 0, previewToken: preview.previewToken });
+  assert.match(preview.previewToken, /^[a-f0-9]{64}$/u);
+  assert.deepEqual(target.privateExport().errands, []);
+  const restored = target.applyPrivateRestore(snapshot, preview.previewToken);
+  assert.deepEqual(restored, { added: 2, alreadySaved: 0, keepLocal: 0 });
+  assert.deepEqual(target.privateExport(), snapshot);
+  assert.deepEqual(target.inspect().grants, []);
+  assert.deepEqual(target.inspect().effects, []);
+  target.edit(errand.id, { goal: 'Record the lamp credit', checkDate: '2026-11-24', revision: 2 });
+  target.close();
+
+  const reopened = host.desk('target');
+  assert.deepEqual(reopened.applyPrivateRestore(snapshot, preview.previewToken), restored);
+  const after = reopened.privateExport();
+  assert.equal(after.errands.length, 2);
+  assert.equal(after.errands[0].goal, 'Record the lamp credit');
+  const replay = reopened.previewPrivateRestore(snapshot);
+  assert.deepEqual(replay, { add: 0, alreadySaved: 1, keepLocal: 1, previewToken: replay.previewToken });
+  assert.deepEqual(reopened.applyPrivateRestore(snapshot, replay.previewToken), { added: 0, alreadySaved: 1, keepLocal: 1 });
+  assert.deepEqual(reopened.privateExport(), after);
+});
+
+test('a relevant edit in another connection invalidates the preview and a new preview keeps the local copy', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const target = host.desk('target');
+  const editor = host.desk('target');
+  const shared = source.save({ note: 'Ask for a new key.' });
+  const snapshot = exportSnapshot(source);
+  target.applyPrivateRestore(snapshot, target.previewPrivateRestore(snapshot).previewToken);
+  source.save({ note: 'Check my post.' });
+  const expanded = exportSnapshot(source);
+  const preview = target.previewPrivateRestore(expanded);
+  assert.deepEqual(preview, { add: 1, alreadySaved: 1, keepLocal: 0, previewToken: preview.previewToken });
+  editor.saveLocalDraft(shared.id, { text: 'My newer draft.', draftRevision: 0 });
+  assert.throws(() => target.applyPrivateRestore(expanded, preview.previewToken), conflict);
+  assert.equal(target.privateExport().errands.length, 1);
+  assert.equal(target.draft(shared.id).text, 'My newer draft.');
+
+  const reviewed = target.previewPrivateRestore(expanded);
+  assert.deepEqual(reviewed, { add: 1, alreadySaved: 0, keepLocal: 1, previewToken: reviewed.previewToken });
+  editor.save({ note: 'Keep this unrelated errand as well.' });
+  assert.deepEqual(target.applyPrivateRestore(expanded, reviewed.previewToken), { added: 1, alreadySaved: 0, keepLocal: 1 });
+  assert.equal(target.privateExport().errands.length, 3);
+  assert.equal(target.draft(shared.id).text, 'My newer draft.');
+});
+
+test('a late row or update ID collision rolls back the whole file without listing hidden records', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const target = host.desk('target');
+  const first = source.save({ note: 'Check my library loan.' });
+  const second = source.save({ note: 'Check my utility account.' });
+  const updateId = randomUUID();
+  source.addUpdate(second.id, { requestId: updateId, text: 'I made a call.' });
+
+  const snapshot = exportSnapshot(source);
+  const preview = target.previewPrivateRestore(snapshot);
+  const database = new DatabaseSync(join(host.data('target'), 'desk.sqlite'));
+  try {
+    const hidden = { ...second, note: 'Synthetic practice detail', practiceCase: true };
+    database.prepare('INSERT INTO errands VALUES (?, ?, ?)').run(hidden.id, hidden.revision, JSON.stringify(hidden));
+    assert.deepEqual(target.previewPrivateRestore(snapshot), preview);
+    assert.throws(() => target.applyPrivateRestore(snapshot, preview.previewToken), conflict);
+    assert.deepEqual(target.privateExport().errands, []);
+    const saved = database.prepare('SELECT record FROM errands ORDER BY rowid').all().map(row => JSON.parse(row.record));
+    assert.deepEqual(saved, [hidden]);
+
+    database.prepare('DELETE FROM errands WHERE id = ?').run(hidden.id);
+    const local = target.save({ note: 'Keep this newer errand.' });
+    const update = target.addUpdate(local.id, { requestId: updateId, text: 'This update belongs to my newer errand.' });
+    assert.deepEqual(target.previewPrivateRestore(snapshot), preview);
+    assert.throws(() => target.applyPrivateRestore(snapshot, preview.previewToken), conflict);
+    assert.deepEqual(target.privateExport().errands.map(row => row.id), [local.id]);
+    assert.deepEqual(target.privateExport().errands[0].updates, [update]);
+    assert.throws(() => target.updates(first.id), { status: 404 });
+  } finally {
+    database.close();
+  }
+});
+
+test('a preview token is bound to its desk and complete file before and after successful restore', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const target = host.desk('target');
+  const other = host.desk('other');
+  source.save({ note: 'Ask when the replacement arrives.' });
+  const snapshot = exportSnapshot(source);
+  const editedFile = structuredClone(snapshot);
+  editedFile.errands[0].goal = 'Ask for a new delivery estimate';
+  const { previewToken } = target.previewPrivateRestore(snapshot);
+  assert.throws(() => target.applyPrivateRestore(editedFile, previewToken), conflict);
+  assert.throws(() => other.applyPrivateRestore(snapshot, previewToken), conflict);
+  assert.deepEqual(target.applyPrivateRestore(snapshot, previewToken), { added: 1, alreadySaved: 0, keepLocal: 0 });
+  assert.throws(() => target.applyPrivateRestore(editedFile, previewToken), conflict);
+  assert.deepEqual(other.privateExport().errands, []);
+  assert.deepEqual(target.privateExport(), snapshot);
+});

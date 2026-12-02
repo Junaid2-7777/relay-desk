@@ -1,4 +1,4 @@
-function exportErrand({ record, text, draftRevision }) {
+export function privateSnapshotErrand({ record, text, draftRevision }) {
   const {
     id, revision, kind, note, goal, checkDate = null, merchantDeadline = null, owner = null, status, stoppedStatus,
     resolutionHistory = []
@@ -24,7 +24,7 @@ export function readPrivateExport(database, clock, checkDeskContext) {
       ORDER BY e.savedOrder
     `).all();
     const exportedAt = clock().toISOString();
-    const errands = rows.map(exportErrand);
+    const errands = rows.map(privateSnapshotErrand);
     const byId = new Map(errands.map(errand => [errand.id, errand]));
     const updates = database.prepare(`
       SELECT u.errandId, u.id, u.text, u.recordedAt
