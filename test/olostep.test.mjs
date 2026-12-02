@@ -56,6 +56,7 @@ test('the two stages abstain independently when their wording is missing or cont
     'Institute Nodal Officer (L1) by November 30, 2026.',
     `${instituteRow}\nInstitute Nodal Officer (L1) by November 29 and District Nodal Officer (L2) by December 15, 2026.`,
     `${instituteRow}\nInstitute Nodal Officer (L1) by November 30, 2025.`,
+    instituteRow.replace('November 30', 'October 30'),
     instituteRow.replace('November 30', 'November 31'),
     instituteRow.replace('30, 2026', '30, 2026 or December 1, 2026')
   ]) {
@@ -69,6 +70,17 @@ test('the two stages abstain independently when their wording is missing or cont
   ));
   assert.equal(ambiguousDistrict.status, 'needs-review');
   assert.equal(ambiguousDistrict.institute.deadline, '2026-11-30');
+});
+
+test('a second date joined to a deadline leaves that stage needing review', async () => {
+  const institute = 'Institute Nodal Officer (L1) Verification November 30, 2026';
+  for (const suffix of [' and December 17, 2026', ', December 17, 2026', ', and December 17, 2026']) {
+    const result = await readResponse(scrape(`${passage.replace(line, line + suffix)}\n${institute}`));
+    assert.equal(result.status, 'needs-review');
+    assert.equal(result.deadline, null);
+    assert.equal(result.quote, null);
+    assert.deepEqual(result.institute, { status: 'found', deadline: '2026-11-30', quote: institute });
+  }
 });
 
 test('only registered published editions can trigger a scrape', async () => {
@@ -138,4 +150,22 @@ test('wrong source and failed or oversized provider responses keep private detai
     const reader = createPublicNoticeReader({ apiKey: 'fixture-secret', clock, fetchImpl: makeResponse });
     await assert.rejects(reader.check(id), error => error.status === 502 && !error.message.includes('fixture-secret'));
   }
+});
+
+test('an Olostep scrape timeout is reported distinctly and only a new check makes a new request', async () => {
+  let calls = 0;
+  const reader = createPublicNoticeReader({
+    apiKey: 'fixture-key', clock,
+    async fetchImpl() {
+      calls++;
+      if (calls > 1) return Response.json(scrape(passage));
+      return Response.json({ error: { code: 'scrape_poll_timeout', message: 'fixture-private-response' } }, { status: 504 });
+    }
+  });
+  await assert.rejects(reader.check(id), { status: 504, message: 'Olostep timed out while checking this notice.' });
+  assert.equal(calls, 1);
+  const result = await reader.check(id);
+  assert.equal(calls, 2);
+  assert.equal(result.deadline, '2026-12-15');
+  assert.equal(result.quote, line);
 });

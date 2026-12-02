@@ -30,6 +30,7 @@ const stagePatterns = {
   district: /\bDistrict\s+Nodal\s+Officer\s+\(L2\)\s+(Verification|by)\s+/giu
 };
 const months = 'January February March April May June July August September October November December'.split(' ');
+const joinedDate = new RegExp(`^\\s*(?:,\\s*(?:and\\s+)?|and\\s+)(?:${months.join('|')})\\s+\\d{1,2}\\b`, 'iu');
 const maximumBytes = 512 * 1024;
 
 class PublicNoticeError extends Error {}
@@ -47,28 +48,29 @@ function matchesRelease(content, source) {
     /\bMinistry\s+of\s+Education\b/iu.test(content) && /\bNMMSS\b/u.test(content);
 }
 
-function readDeadline(content, stage) {
+function readDeadline(content, stage, publishedOn) {
   const candidates = new Map();
   const monthDays = new Set();
   for (const field of content.matchAll(stagePatterns[stage])) {
     const dateStart = field.index + field[0].length;
     const tail = content.slice(dateStart, dateStart + 100);
     const date = /^([A-Za-z]+)\s+(\d{1,2})(?:,\s+(\d{4}))?\b/u.exec(tail);
-    if (!date || field[0].length + date[0].length > 130 ||
-        /^\s*(?:[-/–—]|or\b|to\b|through\b)/iu.test(tail.slice(date[0].length))) return null;
+    if (!date || field[0].length + date[0].length > 130) return null;
+    const afterDate = tail.slice(date[0].length);
+    if (/^\s*(?:[-/–—]|or\b|to\b|through\b)/iu.test(afterDate) || joinedDate.test(afterDate)) return null;
     const monthIndex = months.findIndex(month => month.toLowerCase() === date[1].toLowerCase());
     if (monthIndex === -1) return null;
     const monthDay = `${String(monthIndex + 1).padStart(2, '0')}-${date[2].padStart(2, '0')}`;
     const fromTable = field[1].toLowerCase() === 'verification';
     if (!date[3]) {
       // An L1 recap may share the year printed after L2. It can corroborate the table date.
-      if (stage !== 'institute' || fromTable || !/^\s*(?:and\b|[.;]|$)/iu.test(tail.slice(date[0].length))) return null;
+      if (stage !== 'institute' || fromTable || !/^\s*(?:and\b|[.;]|$)/iu.test(afterDate)) return null;
       monthDays.add(monthDay);
       continue;
     }
     const iso = `${date[3]}-${monthDay}`;
     const timestamp = new Date(`${iso}T00:00:00Z`);
-    if (!Number.isFinite(+timestamp) || timestamp.toISOString().slice(0, 10) !== iso) return null;
+    if (iso < publishedOn || !Number.isFinite(+timestamp) || timestamp.toISOString().slice(0, 10) !== iso) return null;
     if (!candidates.get(iso)) candidates.set(iso, fromTable || stage === 'district' ? field[0] + date[0] : null);
   }
   if (candidates.size !== 1) return null;
@@ -84,6 +86,7 @@ async function readScrape(response) {
   if (response.status !== 200 || !response.body ||
       !/^application\/json\b/iu.test(response.headers.get('content-type') ?? '')) {
     await response.body?.cancel();
+    if (response.status === 504) throw noticeError(504, 'Olostep timed out while checking this notice.');
     throw noticeError(502, 'Olostep could not retrieve this notice. Check the connection and API key.');
   }
   const chunks = [];
@@ -134,8 +137,8 @@ export function createPublicNoticeReader({ apiKey = process.env.OLOSTEP_API_KEY,
       const { id, ...metadata } = source;
       return {
         sourceId: id, ...metadata, mode, checkedAt: clock().toISOString(), stage: 'district',
-        ...stageEvidence(identified && readDeadline(content, 'district')),
-        institute: stageEvidence(identified && readDeadline(content, 'institute'))
+        ...stageEvidence(identified && readDeadline(content, 'district', source.publishedOn)),
+        institute: stageEvidence(identified && readDeadline(content, 'institute', source.publishedOn))
       };
     }
   };
