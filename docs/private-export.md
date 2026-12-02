@@ -1,10 +1,10 @@
 # Download your private errands
 
-Open the private desk and use its download control to save `relay-desk-private-YYYY-MM-DD.json` to your computer. The date in the filename is the UTC export date. The file contains the words you saved, including any personal information in your notes and drafts.
+After saving an errand in the private desk, choose **Download private errands** below the list. This saves `relay-desk-private-YYYY-MM-DD.json` to your computer. The date in the filename is the UTC export date. The file contains the words you saved, including any personal information in your notes and drafts.
 
 ## Read the file
 
-The top-level `format` is `relay-desk-private`, `version` is the number `1`, and `exportedAt` is a UTC timestamp. `errands` lists your private records in their original save order, oldest first. An empty desk produces an empty list.
+The top-level `format` is `relay-desk-private`, `version` is the number `1`, and `exportedAt` is a UTC timestamp. `errands` lists your private records in their original save order, oldest first. The endpoint returns an empty list if called before the first save.
 
 | Fields on each errand | Meaning |
 | --- | --- |

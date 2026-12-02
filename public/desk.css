@@ -31,7 +31,8 @@ html { scrollbar-gutter: stable; }
   min-height: 5rem;
   gap: .75rem;
 }
-.masthead img { display: block; height: auto; max-width: 56%; }
+.masthead h1 { max-width: 56%; }
+.masthead img { display: block; height: auto; max-width: 100%; }
 .desk-date { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; font-variant-numeric: tabular-nums; text-align: end; }
 #practice { font-weight: 700; }
 
@@ -55,9 +56,9 @@ html { scrollbar-gutter: stable; }
 }
 
 h1, h2, h3 { font-family: var(--display); line-height: 1.07; margin: 0; }
-h1 { font-size: clamp(2.45rem, 5vw, 4.35rem); font-weight: 700; letter-spacing: -.035em; }
 h2 { font-size: clamp(1.8rem, 3vw, 2.45rem); padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 h3 { font-size: clamp(1.45rem, 2.6vw, 2rem); overflow-wrap: anywhere; }
+.intake h2 { font-size: clamp(2.45rem, 5vw, 4.35rem); font-weight: 700; letter-spacing: -.035em; padding: 0; border: 0; }
 .intake form { margin-top: 2rem; }
 fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 label { display: block; font-weight: 700; }
@@ -124,7 +125,7 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .household { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
 .returning { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
-.returning h1 { font-size: clamp(2rem, 4vw, 3.6rem); }
+.returning .intake h2, .household .intake h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
 .private-workspace { padding-block-start: .8rem; }
 .private-attention { margin: 0; font-weight: 700; }
 .private-filters {
@@ -139,7 +140,6 @@ button:disabled { cursor: default; opacity: .65; }
 .private-no-results p { margin: 0; }
 .private-export { margin-block-start: 2rem; padding-block-start: 1rem; border-top: 1px solid var(--line); }
 .private-export .hint { margin-block: .5rem 0; }
-.household h1 { font-size: clamp(2rem, 4vw, 3.6rem); }
 #errands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding-top: 1.25rem; }
 .empty {
   margin: 0;

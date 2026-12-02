@@ -13,7 +13,7 @@
     <a class="skip" href="#main">Skip to your desk</a>
     <header class="masthead">
       <div class="frame masthead-inner">
-        <img src="/wordmark.svg" width="174" height="43" alt="Relay Desk">
+        <h1><img src="/wordmark.svg" width="174" height="43" alt="Relay Desk"></h1>
         <div class="desk-date">
           <span id="practice" hidden>Practice household</span>
           <span id="planner-mode" hidden></span>
@@ -23,7 +23,7 @@
     </header>
     <main class="frame desk" id="main">
       <section aria-labelledby="intake-heading" class="intake">
-        <h1 id="intake-heading">What would you like help following up on?</h1>
+        <h2 id="intake-heading">What would you like help following up on?</h2>
         <form id="intake" novalidate>
           <fieldset id="intake-fields" disabled>
             <label for="note">Your errand</label>
@@ -122,7 +122,7 @@
         </div>
         <section id="private-export" class="private-export" aria-label="Keep a copy of your errands" hidden>
           <button id="download-errands" type="button" aria-describedby="download-hint">Download private errands</button>
-          <p id="download-hint" class="hint">Saves all your errands and their history in a plain-text JSON file.</p>
+          <p id="download-hint" class="hint">A plain-text JSON copy of every saved errand, its updates, latest saved draft and resolution reports.</p>
           <p id="download-status" class="status" role="status"></p>
         </section>
         <noscript><p>Enable JavaScript to open your saved errands.</p></noscript>

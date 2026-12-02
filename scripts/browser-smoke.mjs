@@ -127,6 +127,8 @@ test('find private errands at 320 pixels and update the due list without interru
   const first = page.getByRole('article', { name: goal });
   await page.reload();
   await first.waitFor();
+  assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
+  await page.getByRole('heading', { name: 'Relay Desk', level: 1 }).waitFor();
   assert.equal(await page.locator('main > section').first().getAttribute('aria-labelledby'), 'errands-heading');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   const search = page.getByLabel('Find an errand');
