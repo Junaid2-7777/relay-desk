@@ -153,6 +153,8 @@ try {
     return true;
   });
   const backToTop = page.locator('.site-footer').getByRole('link', { name: 'Back to top', exact: true });
+  await backToTop.scrollIntoViewIfNeeded();
+  await backToTop.focus();
   await backToTop.press('Enter');
   await page.waitForURL(address => address.hash === '#top');
   await page.waitForFunction(() => window.scrollY <= 2);

@@ -69,8 +69,13 @@ function queueNavigationUpdate() {
 }
 
 function followSectionLink() {
-  const destination = sectionLinks.find(({ link }) => link.hash === window.location.hash)?.section;
-  if (destination) window.requestAnimationFrame(() => destination.scrollIntoView({ block: 'start' }));
+  const destination = document.getElementById(window.location.hash.slice(1));
+  if (destination) {
+    window.requestAnimationFrame(() => {
+      if (destination === document.body) window.scrollTo({ top: 0 });
+      else destination.scrollIntoView({ block: 'start' });
+    });
+  }
   queueNavigationUpdate();
 }
 
