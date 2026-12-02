@@ -6,7 +6,8 @@
   "outputDirectory": "website/dist",
   "trailingSlash": true,
   "rewrites": [
-    { "source": "/practice/", "destination": "/practice/index.html" }
+    { "source": "/practice/", "destination": "/practice/index.html" },
+    { "source": "/walkthrough/", "destination": "/walkthrough/index.html" }
   ],
   "headers": [
     {

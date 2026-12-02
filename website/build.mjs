@@ -9,8 +9,13 @@ const site = await realpath(fileURLToPath(new URL('./', import.meta.url)));
 const output = join(site, 'dist');
 const landingFiles = ['index.html', 'site.css', 'site.mjs', 'lab.mjs'];
 const practiceFiles = ['demo.css', 'demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
+const walkthroughFiles = ['tour.css', 'tour.mjs'];
 const practiceNavigationMarker = '<!-- product-site-navigation -->';
-const practiceNavigation = '<div class="wrap"><a class="product-return" href="../">Back to product site</a></div>';
+const practiceNavigation = `<nav class="wrap practice-navigation" aria-label="Product navigation">
+      <a class="product-return" href="../">Back to product site</a>
+      <a href="../walkthrough/">Walkthrough</a>
+    </nav>`;
+const tourChaptersMarker = '<!-- tour-chapters -->';
 const brandFiles = ['mark.svg', 'wordmark-reversed.svg'];
 const assetTypes = new Set(['.avif', '.gif', '.ico', '.jpeg', '.jpg', '.png', '.svg', '.txt', '.webp', '.woff', '.woff2']);
 const run = promisify(execFile);
@@ -38,6 +43,12 @@ async function copyAssets(from, to) {
   }
 }
 
+function insertMarkup(template, marker, markup) {
+  const parts = template.split(marker);
+  assert.equal(parts.length, 2, `Expected one ${marker} marker in the page template.`);
+  return parts.join(markup);
+}
+
 async function publish(staged, workspace) {
   const previous = join(workspace, 'previous');
   let hasPrevious = false;
@@ -63,17 +74,24 @@ async function buildWebsite() {
   const staged = join(workspace, 'site');
   const replay = join(workspace, 'replay');
   const practice = join(staged, 'practice');
+  const walkthrough = join(staged, 'walkthrough');
+  const walkthroughSource = join(site, 'walkthrough');
   const assets = join(staged, 'assets');
   try {
-    await Promise.all([mkdir(assets, { recursive: true }), mkdir(practice, { recursive: true })]);
+    await Promise.all([assets, practice, walkthrough].map(directory => mkdir(directory, { recursive: true })));
     await run(process.execPath, [fileURLToPath(new URL('../hosted/build.mjs', import.meta.url)), '--output', replay]);
-    const practicePage = await readFile(join(replay, 'index.html'), 'utf8');
-    const practicePageParts = practicePage.split(practiceNavigationMarker);
-    assert.equal(practicePageParts.length, 2, 'The practice page must have one product navigation marker.');
+    const [practicePage, walkthroughTemplate, tourChapters] = await Promise.all([
+      readFile(join(replay, 'index.html'), 'utf8'),
+      readFile(join(walkthroughSource, 'index.html'), 'utf8'),
+      readFile(join(walkthroughSource, 'chapters.html'), 'utf8')
+    ]);
+    const walkthroughPage = insertMarkup(walkthroughTemplate, tourChaptersMarker, tourChapters);
     await Promise.all([
       ...landingFiles.map(file => copyFile(join(site, file), join(staged, file))),
       ...practiceFiles.map(file => copyFile(join(replay, file), join(practice, file))),
-      writeFile(join(practice, 'index.html'), practicePageParts.join(practiceNavigation)),
+      ...walkthroughFiles.map(file => copyFile(join(walkthroughSource, file), join(walkthrough, file))),
+      writeFile(join(practice, 'index.html'), insertMarkup(practicePage, practiceNavigationMarker, practiceNavigation)),
+      writeFile(join(walkthrough, 'index.html'), walkthroughPage),
       copyAssets(join(site, 'fonts'), join(staged, 'fonts')),
       copyAssets(join(site, 'assets'), assets)
     ]);
@@ -90,4 +108,4 @@ async function buildWebsite() {
 }
 
 await buildWebsite();
-console.log('Built the product site and its practice replay in website/dist');
+console.log('Built the product site, walkthrough and practice replay in website/dist');

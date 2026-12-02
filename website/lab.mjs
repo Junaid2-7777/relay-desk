@@ -173,6 +173,7 @@ function mount(root) {
   const tabs = [...root.querySelectorAll('[data-lab-tab]')];
   const panel = root.querySelector('[data-lab-panel]');
   const announcement = root.querySelector('[data-lab-announcement]');
+  const walkthrough = document.getElementById('lab-walkthrough');
   const steps = Object.fromEntries(tabs.map(tab => [tab.dataset.labTab, 'start']));
   let selected = tabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
   if (selected < 0) selected = 0;
@@ -214,6 +215,7 @@ function mount(root) {
       tab.tabIndex = offset === selected ? 0 : -1;
     }
     panel.setAttribute('aria-labelledby', tabs[selected].id);
+    if (walkthrough) walkthrough.hash = tabs[selected].dataset.guideChapter;
     if (moveFocus) tabs[selected].focus();
     if (scenes) show();
     announcement.textContent = '';

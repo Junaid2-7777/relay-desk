@@ -33,6 +33,12 @@ for (const link of document.querySelectorAll('[data-open-case]')) {
 }
 
 const header = document.querySelector('.site-header');
+function syncHeaderOffset() {
+  document.documentElement.style.setProperty('--header-offset', `${header.getBoundingClientRect().height}px`);
+}
+syncHeaderOffset();
+if ('ResizeObserver' in window) new ResizeObserver(syncHeaderOffset).observe(header);
+
 const sectionLinks = [...header.querySelectorAll('[data-section-link]')]
   .map(link => ({ link, section: document.getElementById(link.hash.slice(1)) }))
   .filter(({ section }) => section);

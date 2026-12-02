@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const directoryPages = new Set(['/practice', '/walkthrough']);
 const mimeTypes = new Map([
   ['.avif', 'image/avif'],
   ['.css', 'text/css; charset=utf-8'],
@@ -46,11 +47,12 @@ export async function createPreviewServer() {
       return;
     }
     const { pathname, search } = url;
-    if (pathname === '/practice') {
-      response.writeHead(308, { ...headers, Location: `/practice/${search}` }).end();
+    if (directoryPages.has(pathname)) {
+      response.writeHead(308, { ...headers, Location: `${pathname}/${search}` }).end();
       return;
     }
-    const path = pathname === '/' || pathname === '/practice/' ? `${pathname}index.html` : pathname;
+    const directoryPage = pathname.endsWith('/') && directoryPages.has(pathname.slice(0, -1));
+    const path = pathname === '/' || directoryPage ? `${pathname}index.html` : pathname;
     const type = mimeTypes.get(extname(path));
     if (!type || !/^\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*$/i.test(path)) {
       response.writeHead(404, headers).end();

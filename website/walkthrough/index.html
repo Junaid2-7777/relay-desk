@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="canonical" href="https://relay-desk-site.vercel.app/walkthrough/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://relay-desk-site.vercel.app/walkthrough/">
+  <meta property="og:site_name" content="Relay Desk">
+  <meta property="og:title" content="See how Relay Desk works">
+  <meta property="og:description" content="A step-by-step walkthrough from the first local note to decisions, source checks and the proof that closes an errand.">
+  <meta property="og:image" content="https://relay-desk-site.vercel.app/assets/share-walkthrough.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Relay Desk walkthrough on cream paper with a sample lamp refund.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#321d3d">
+  <meta name="description" content="A guided Relay Desk walkthrough from your first local errand to scoped permissions, practice bills, bookings, public notice checks and proof.">
+  <title>Relay Desk Walkthrough</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../fonts/barlow-semi-condensed-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/atkinson-hyperlegible-next-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="./tour.css">
+  <script type="module" src="./tour.mjs"></script>
+</head>
+<body class="tour-page" id="top">
+  <a class="skip-link" href="#tour-main">Skip to the walkthrough</a>
+  <header class="site-header tour-header">
+    <div class="shell header-inner">
+      <a class="brand" href="../" aria-label="Relay Desk home">
+        <img src="../assets/wordmark-reversed.svg" alt="" width="174" height="40">
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="../">Product site</a>
+        <a href="./" aria-current="page">Walkthrough</a>
+        <a class="nav-demo" href="../practice/">Practice desk<span class="arrow" aria-hidden="true"></span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="tour-main" tabindex="-1">
+    <section class="tour-hero" aria-labelledby="tour-title">
+      <div class="shell tour-hero-grid">
+        <div class="tour-hero-copy">
+          <h1 id="tour-title">See how<br class="tour-desktop-break"> Relay Desk <em>works.</em></h1>
+          <p>Start with an errand in your own words. Follow it through a check, a decision and the evidence that can finally close it.</p>
+          <div class="tour-actions">
+            <a class="button button-violet" href="#start-a-note">Start at the first step <span class="arrow" aria-hidden="true"></span></a>
+            <a class="text-link" href="#tour-contents">Browse the chapters</a>
+          </div>
+        </div>
+        <figure class="tour-example" aria-labelledby="tour-example-title">
+          <div class="tour-example-sheet">
+            <p class="tour-example-index"><span aria-hidden="true"></span> Waiting for credit</p>
+            <p id="tour-example-title" class="tour-example-title">The lamp refund</p>
+            <dl>
+              <div><dt>Your note</dt><dd>Blue River promised a refund.</dd></div>
+              <div><dt>Next check</dt><dd>Friday, 27 November</dd></div>
+              <div><dt>What closes it</dt><dd>A posted credit for this return</dd></div>
+            </dl>
+          </div>
+          <figcaption>A sample errand. Every step below explains who can act and what counts as proof.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <div class="tour-entry">
+      <nav class="shell tour-entry-grid" aria-label="Ways to use Relay Desk">
+        <a href="#start-a-note">
+          <strong>Your private desk</strong>
+          <span>Save and revisit your own errands on this computer.</span>
+          <span class="arrow" aria-hidden="true"></span>
+        </a>
+        <a href="#practice-permissions">
+          <strong>The practice household</strong>
+          <span>Try scoped reads and decisions using sample records.</span>
+          <span class="arrow" aria-hidden="true"></span>
+        </a>
+        <a href="#source-checks">
+          <strong>Optional live sources</strong>
+          <span>Run explicit checks with configured credentials.</span>
+          <span class="arrow" aria-hidden="true"></span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="shell tour-layout" id="tour-contents">
+      <aside class="tour-sidebar">
+        <details id="tour-index-panel" open>
+          <summary>
+            <span>Chapters</span>
+            <span class="tour-menu-current" data-tour-menu-current hidden></span>
+          </summary>
+          <nav id="tour-index" aria-label="Walkthrough chapters">
+            <p class="tour-index-title" aria-hidden="true">On this page</p>
+            <form class="tour-search" role="search" aria-label="Find a feature in the walkthrough" hidden>
+              <label class="sr-only" for="tour-search-input">Find a feature</label>
+              <input type="search" id="tour-search-input" maxlength="100" autocomplete="off" placeholder="Find a feature" aria-controls="tour-chapter-list">
+              <p class="sr-only" role="status" data-tour-search-status></p>
+            </form>
+            <div class="tour-index-tools">
+              <button type="button" class="tour-mode-switch" data-tour-mode-switch hidden>Show all steps</button>
+            </div>
+            <ol class="tour-index-list" id="tour-chapter-list" role="list">
+              <li><a href="#start-a-note"><span aria-hidden="true">01</span> Save your first errand</a></li>
+              <li><a href="#return-to-the-desk"><span aria-hidden="true">02</span> Return to your desk</a></li>
+              <li><a href="#drafts-and-backups"><span aria-hidden="true">03</span> Drafts and backups</a></li>
+              <li><a href="#practice-permissions"><span aria-hidden="true">04</span> Practice and permissions</a></li>
+              <li><a href="#refunds"><span aria-hidden="true">05</span> Refunds</a></li>
+              <li><a href="#visits"><span aria-hidden="true">06</span> Visits and calendars</a></li>
+              <li><a href="#bills"><span aria-hidden="true">07</span> Bills and settlement</a></li>
+              <li><a href="#scholarships"><span aria-hidden="true">08</span> Scholarship deadlines</a></li>
+              <li><a href="#source-checks"><span aria-hidden="true">09</span> Company and equipment checks</a></li>
+              <li><a href="#planner"><span aria-hidden="true">10</span> Planning with n8n</a></li>
+              <li><a href="#run-it"><span aria-hidden="true">11</span> Run the desk yourself</a></li>
+            </ol>
+            <p class="tour-search-empty" hidden>No matching chapters. Try “refund” or “backup”.</p>
+          </nav>
+        </details>
+      </aside>
+
+      <div class="tour-reading">
+        <div class="tour-reader-tools">
+          <p>Jump to any chapter. The screenshots use sample records.</p>
+          <p class="sr-only" role="status" data-tour-status></p>
+        </div>
+        <!-- tour-chapters -->
+      </div>
+    </div>
+  </main>
+
+  <dialog class="tour-image-dialog" aria-labelledby="tour-image-title">
+    <div class="tour-image-bar">
+      <h2 id="tour-image-title"></h2>
+      <button type="button" data-close-tour-image autofocus>Close image</button>
+    </div>
+    <img alt="">
+    <a class="text-link" target="_blank" rel="noopener noreferrer">Open full-size image <span class="arrow arrow-external" aria-hidden="true"></span></a>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="footer-callout">
+      <div class="shell footer-callout-inner">
+        <h2>Try a case yourself.</h2>
+        <a class="button button-melon" href="../practice/">Open the practice desk <span class="arrow" aria-hidden="true"></span></a>
+      </div>
+    </div>
+    <div class="shell">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="../" aria-label="Relay Desk home"><img src="../assets/wordmark-reversed.svg" alt="" width="188" height="44" loading="lazy"></a>
+          <p>A personal assistant for everyday errands.</p>
+        </div>
+        <nav aria-label="Footer navigation">
+          <div>
+            <h3>Explore</h3>
+            <ul>
+              <li><a href="../">Product site</a></li>
+              <li><a href="#tour-contents">Walkthrough index</a></li>
+              <li><a href="../practice/">Practice desk</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Resources</h3>
+            <ul>
+              <li><a href="../#proof">Sources and evidence</a></li>
+              <li><a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/demo.md#recorded-walkthrough">Watch the recording</a></li>
+              <li><a href="../#setup">Run it locally</a></li>
+              <li><a href="https://github.com/Junaid2-7777/relay-desk">GitHub <span class="arrow arrow-external" aria-hidden="true"></span></a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-end">
+        <p>Built for Homingo Hack Days · Agents A3</p>
+        <a href="#top">Back to top <span class="arrow arrow-up" aria-hidden="true"></span></a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
