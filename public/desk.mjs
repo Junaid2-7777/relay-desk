@@ -4,6 +4,7 @@ import { privateDueState } from '../shared/private-portfolio.mjs';
 import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
 import { bindPrivateClock } from './private-clock.mjs';
+import { bindPrivateRestore } from './private-restore.mjs';
 import { bindPrivateWorkspace } from './private-workspace.mjs';
 
 const element = id => document.getElementById(id);
@@ -22,6 +23,7 @@ const addErrand = element('add-errand');
 const downloadErrands = element('download-errands');
 const privateWorkspace = bindPrivateWorkspace(errands);
 const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
+bindPrivateRestore(request, async () => showBrief(await request('/api/desk')));
 const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
@@ -92,16 +94,17 @@ function refreshPrivateDay({ today, now }) {
   privateWorkspace.update(records, today, true);
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, file, previewToken } = {}) {
   let response;
   try {
     response = await fetch(path, {
       method,
       headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(deskContext === undefined ? {} : { 'X-Relay-Desk': deskContext })
+        ...(body === undefined && !file ? {} : { 'Content-Type': 'application/json' }),
+        ...(deskContext === undefined ? {} : { 'X-Relay-Desk': deskContext }),
+        ...(previewToken === undefined ? {} : { 'X-Relay-Restore': previewToken })
       },
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: file ?? (body === undefined ? undefined : JSON.stringify(body))
     });
   } catch {
     throw new Error('The desk could not be reached. Check that Relay Desk is running and try again.');
@@ -977,6 +980,7 @@ function renderErrand(record, accessState) {
 }
 
 function showErrands(changedId) {
+  element('private-backup').hidden = !privateDesk;
   element('private-export').hidden = !privateDesk || records.length === 0;
   if (privateDesk) {
     const returning = records.length > 0;

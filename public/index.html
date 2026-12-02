@@ -120,10 +120,32 @@
           <p>No errands match these filters.</p>
           <button id="private-reset" type="button">Clear filters</button>
         </div>
-        <section id="private-export" class="private-export" aria-label="Keep a copy of your errands" hidden>
-          <button id="download-errands" type="button" aria-describedby="download-hint">Download private errands</button>
-          <p id="download-hint" class="hint">A plain-text JSON copy of every saved errand, its updates, latest saved draft and resolution reports.</p>
-          <p id="download-status" class="status" role="status"></p>
+        <section id="private-backup" class="private-backup" aria-label="Private backups" hidden>
+          <div id="private-export" hidden>
+            <button id="download-errands" type="button" aria-describedby="download-hint">Download private errands</button>
+            <p id="download-hint" class="hint">A plain-text JSON copy of every saved errand, its updates, latest saved draft and resolution reports.</p>
+            <p id="download-status" class="status" role="status"></p>
+          </div>
+          <details class="private-restore">
+            <summary>Restore from a backup</summary>
+            <form id="private-restore" novalidate>
+              <label for="backup-file">Relay Desk backup</label>
+              <input id="backup-file" type="file" accept=".json,application/json" aria-describedby="backup-hint">
+              <p id="backup-hint" class="hint">Choose a JSON export from Relay Desk to see what can be restored.</p>
+              <button id="preview-backup" type="submit">Preview backup</button>
+              <section id="restore-preview" aria-labelledby="restore-heading" hidden>
+                <h3 id="restore-heading" tabindex="-1">Restore preview</h3>
+                <dl class="facts">
+                  <dt>Errands to add</dt><dd id="restore-add"></dd>
+                  <dt>Already saved</dt><dd id="restore-existing"></dd>
+                  <dt>Use this desk’s version</dt><dd id="restore-keep"></dd>
+                </dl>
+                <button id="apply-backup" class="primary" type="button"></button>
+              </section>
+              <p id="restore-status" class="status" role="status" tabindex="-1"></p>
+              <p id="restore-error" class="error" role="alert"></p>
+            </form>
+          </details>
         </section>
         <noscript><p>Enable JavaScript to open your saved errands.</p></noscript>
       </section>

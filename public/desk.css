@@ -138,8 +138,15 @@ button:disabled { cursor: default; opacity: .65; }
 .private-results { font-size: .9rem; }
 .private-no-results { margin-block-start: .65rem; flex-wrap: wrap; gap: .65rem; }
 .private-no-results p { margin: 0; }
-.private-export { margin-block-start: 2rem; padding-block-start: 1rem; border-top: 1px solid var(--line); }
-.private-export .hint { margin-block: .5rem 0; }
+.private-backup { margin-block-start: 2rem; padding-block-start: 1rem; border-top: 1px solid var(--line); }
+#private-export .hint { margin-block: .5rem 0; }
+#private-export:not([hidden]) + .private-restore { margin-block-start: 1rem; }
+.private-restore { border: 1px solid var(--line); padding-inline: .85rem; }
+.private-restore summary { min-block-size: 2.75rem; padding-block: .6rem; font-weight: 700; cursor: pointer; }
+.private-restore form { padding-block: .35rem .85rem; }
+.private-restore input[type=file] { inline-size: 100%; }
+#restore-preview { border-block-start: 1px solid var(--line); margin-block-start: 1rem; padding-block-start: .85rem; }
+.private-restore button[aria-disabled=true] { cursor: default; opacity: .65; }
 #errands { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem; padding-top: 1.25rem; }
 .empty {
   margin: 0;

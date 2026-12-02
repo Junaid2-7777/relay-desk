@@ -34,6 +34,7 @@ const assets = new Map([
   ['/household.mjs', ['../public/household.mjs', 'text/javascript']],
   ['/source-checks.mjs', ['../public/source-checks.mjs', 'text/javascript']],
   ['/private-clock.mjs', ['../public/private-clock.mjs', 'text/javascript']],
+  ['/private-restore.mjs', ['../public/private-restore.mjs', 'text/javascript']],
   ['/wordmark.svg', ['../docs/brand/wordmark.svg', 'image/svg+xml']],
   ['/mark.svg', ['../docs/brand/mark.svg', 'image/svg+xml']]
 ]);

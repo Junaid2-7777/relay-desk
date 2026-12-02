@@ -211,9 +211,62 @@ test('resolve an errand, download the full private desk and reopen the errand', 
   assert.deepEqual(inspection.effects, []);
 });
 
+test('preview a downloaded backup and restore it into an empty private desk at 320 pixels', { timeout: 60_000 }, async t => {
+  const { page: original } = await openDesk(t, { name: 'private-backup-source', width: 640 });
+  const card = await savePrivateErrand(original, {
+    note: 'The Blue River shop promised a refund.', goal: 'Check the Blue River refund', checkDate: '2026-11-27'
+  });
+  await card.getByText('Mark resolved', { exact: true }).click();
+  await card.getByLabel('What did you see? (optional)').fill('I saw the refund in my account.');
+  await card.getByRole('button', { name: 'Save resolution' }).click();
+  await card.getByText('Resolved by you', { exact: true }).waitFor();
+  const downloaded = original.waitForEvent('download');
+  await original.getByRole('button', { name: 'Download private errands' }).click();
+  const download = await downloaded;
+  const file = { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
+
+  const { page, origin } = await openDesk(t, { name: 'private-backup-restore-320', width: 320 });
+  await page.getByText('Restore from a backup', { exact: true }).click();
+  const input = page.getByLabel('Relay Desk backup');
+  const check = page.getByRole('button', { name: 'Preview backup' });
+  await input.setInputFiles({ name: 'empty.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await check.click();
+  await page.getByText('The restore file is missing a required field.').waitFor();
+  await input.setInputFiles(file);
+  await check.click();
+  const preview = page.getByRole('heading', { name: 'Restore preview' });
+  await preview.waitFor();
+  assert.equal(await preview.evaluate(control => control === document.activeElement), true);
+  assert.equal(await page.locator('#restore-add').textContent(), '1');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  assert.deepEqual((await readLocal(page, origin, '/api/desk')).errands, []);
+  const apply = page.getByRole('button', { name: 'Restore 1 errand', exact: true });
+  await tabTo(page, apply);
+  await page.keyboard.press('Enter');
+  const restored = page.getByText('Restored 1 errand.', { exact: true });
+  await restored.waitFor();
+  const newCard = page.getByRole('article', { name: 'Check the Blue River refund' });
+  await newCard.getByText('Resolved by you', { exact: true }).waitFor();
+  assert.equal(await restored.evaluate(control => control === document.activeElement), true);
+  await newCard.getByText('Resolution history', { exact: true }).click();
+  await newCard.getByText('I saw the refund in my account.', { exact: true }).waitFor();
+  await input.setInputFiles(file);
+  await check.click();
+  await page.getByText('This backup has no errands to add.', { exact: true }).waitFor();
+  assert.equal(await page.locator('#restore-existing').textContent(), '1');
+  assert.equal(await apply.count(), 0);
+  await page.reload();
+  await newCard.getByText(/Fri.*27 Nov.*2026/).waitFor();
+  const inspection = await readLocal(page, origin, '/api/inspect');
+  assert.equal(inspection.errands.length, 1);
+  assert.deepEqual(inspection.grants, []);
+  assert.deepEqual(inspection.effects, []);
+});
+
 test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'warm-bill-320', width: 320, householdMode: true });
   assert.equal(await page.getByRole('button', { name: 'Download private errands' }).count(), 0);
+  assert.equal(await page.getByText('Restore from a backup', { exact: true }).isVisible(), false);
   await tabTo(page, page.getByRole('button', { name: 'Check your errands' }));
   await page.keyboard.press('Enter');
   await page.getByText('Errands checked.', { exact: true }).waitFor();
