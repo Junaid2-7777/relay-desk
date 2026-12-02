@@ -7,12 +7,15 @@ import { promisify } from 'node:util';
 
 const site = await realpath(fileURLToPath(new URL('./', import.meta.url)));
 const output = join(site, 'dist');
-const landingFiles = ['index.html', 'site.mjs', 'lab.mjs'];
+const landingFiles = ['site.mjs', 'lab.mjs'];
 const landingStyles = ['site.css', 'evidence.css', 'journey.css', 'lab-motion.css', 'stage.css'];
 const practiceFiles = ['demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
 const walkthroughFiles = ['tour.css', 'tour.mjs'];
 const practiceHome = 'href="https://relay-desk-site.vercel.app/"';
 const practiceNavigationMarker = '<!-- product-site-navigation -->';
+const navigationMarker = '<!-- page-transition-opt-in -->';
+// The document can opt in before its external styles finish loading. vercel.json allows this exact style.
+const navigationOptIn = '<style>@view-transition{navigation:auto}@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}</style>';
 const practiceNavigation = `<nav class="wrap practice-navigation" aria-label="Product navigation">
       <a class="product-return" href="../">Back to product site</a>
       <a href="../walkthrough/">Walkthrough</a>
@@ -82,7 +85,8 @@ async function buildWebsite() {
   try {
     await Promise.all([assets, practice, walkthrough].map(directory => mkdir(directory, { recursive: true })));
     await run(process.execPath, [fileURLToPath(new URL('../hosted/build.mjs', import.meta.url)), '--output', replay]);
-    const [practicePage, walkthroughTemplate, tourChapters, styles, practiceStyles, navigationStyles] = await Promise.all([
+    const [landingTemplate, practicePage, walkthroughTemplate, tourChapters, styles, practiceStyles, navigationStyles] = await Promise.all([
+      readFile(join(site, 'index.html'), 'utf8'),
       readFile(join(replay, 'index.html'), 'utf8'),
       readFile(join(walkthroughSource, 'index.html'), 'utf8'),
       readFile(join(walkthroughSource, 'chapters.html'), 'utf8'),
@@ -90,10 +94,14 @@ async function buildWebsite() {
       readFile(join(replay, 'demo.css'), 'utf8'),
       readFile(join(site, 'navigation.css'), 'utf8')
     ]);
-    const linkedPractice = insertMarkup(practicePage, practiceHome, 'href="../"');
-    const walkthroughPage = insertMarkup(walkthroughTemplate, tourChaptersMarker, tourChapters);
+    const includeOptIn = (page, heading) => insertMarkup(page, navigationMarker, `${navigationOptIn}
+  <link rel="expect" href="#${heading}" blocking="render" media="(prefers-reduced-motion: no-preference)">`);
+    const landingPage = includeOptIn(landingTemplate, 'hero-title');
+    const linkedPractice = insertMarkup(includeOptIn(practicePage, 'title'), practiceHome, 'href="../"');
+    const walkthroughPage = insertMarkup(includeOptIn(walkthroughTemplate, 'tour-title'), tourChaptersMarker, tourChapters);
     await Promise.all([
       ...landingFiles.map(file => copyFile(join(site, file), join(staged, file))),
+      writeFile(join(staged, 'index.html'), landingPage),
       writeFile(join(staged, 'site.css'), [...styles, navigationStyles].join('\n')),
       writeFile(join(practice, 'demo.css'), [practiceStyles, navigationStyles].join('\n')),
       ...practiceFiles.map(file => copyFile(join(replay, file), join(practice, file))),
