@@ -206,3 +206,73 @@ test('new follow-ups require current evidence while a completed save can be repl
   assert.equal((await save({ ...body, requestId: randomUUID() })).status, 409);
   assert.deepEqual(await save(body), original);
 });
+
+test('a live notice outage persists across restart and gates new follow-ups until a successful check', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'relay-notice-outage-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const replay = createPublicNoticeReader({ apiKey: '', clock });
+  const sourceId = 'pib-2330936';
+  const source = replay.sources.find(source => source.id === sourceId);
+  let outageStatus;
+  const notices = {
+    ...replay, mode: 'olostep',
+    async check(sourceId) {
+      if (outageStatus) throw Object.assign(new Error('private provider response'), { status: outageStatus });
+      return { ...await replay.check(sourceId), mode: 'olostep' };
+    }
+  };
+  const start = (reset, provider = notices) => open(t, { dataDir, householdMode: true, reset, warm: false, notices: provider });
+  let practice = await start(true);
+  const check = () => practice('/api/practice/public-notice', { body: { sourceId } });
+  const save = body => practice('/api/practice/scholarship-followup', { body });
+  const latest = async client => (await client('/api/practice/sources')).data.notices.checks;
+  try {
+    const retrieved = await check();
+    assert.equal(retrieved.status, 200);
+    const body = { noticeId: retrieved.data.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID() };
+    const pinned = await save(body);
+    assert.equal(pinned.status, 201);
+    assert.deepEqual(pinned.data.publicNotice, retrieved.data);
+
+    for (const [status, error] of [
+      [502, 'Olostep could not retrieve this notice.'],
+      [504, 'Olostep timed out.']
+    ]) {
+      outageStatus = status;
+      assert.deepEqual(await check(), { status, data: { error, code: 'public-notice-unavailable' } });
+    }
+    const [recent] = await latest(practice);
+    const { id, ...attempt } = recent;
+    assert.match(id, /^[\da-f]{64}$/u);
+    assert.notEqual(id, retrieved.data.id);
+    assert.deepEqual(attempt, {
+      sourceId, title: source.title, issuer: source.issuer, publishedOn: source.publishedOn, url: source.url,
+      mode: 'olostep', checkedAt: clock().toISOString(), stage: 'district', status: 'unavailable', deadline: null, quote: null
+    });
+    await practice.close();
+
+    practice = await start(false, replay);
+    assert.deepEqual(await latest(practice), []);
+    await practice.close();
+    practice = await start(false);
+    assert.deepEqual(await latest(practice), [recent]);
+    const fresh = { ...body, subject: 'nmmss-205', requestId: randomUUID() };
+    assert.deepEqual(await save(fresh), {
+      status: 409, data: { error: 'A newer check changed the evidence. Compare the notices again before saving.' }
+    });
+    assert.deepEqual(await save(body), pinned);
+    const { data: { errands } } = await practice('/api/desk');
+    assert.deepEqual(errands.find(row => row.id === body.requestId).publicNotice, retrieved.data);
+    assert.ok(!errands.some(row => row.id === fresh.requestId));
+
+    outageStatus = undefined;
+    assert.deepEqual(await check(), retrieved);
+    assert.deepEqual(await latest(practice), [retrieved.data]);
+    assert.equal((await save(fresh)).status, 201);
+    await practice.close();
+    practice = await start(true);
+    assert.deepEqual(await latest(practice), []);
+  } finally {
+    await practice.close();
+  }
+});

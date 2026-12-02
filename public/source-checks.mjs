@@ -23,19 +23,21 @@ function renderNoticeStage(item, label, evidence, url) {
   item.append(stage);
 }
 
-function renderEdition(edition, result) {
+function renderEdition(edition, evidence) {
   const item = document.createElement('li');
   const released = addText(item, 'time', `Published ${date(edition.publishedOn)}`);
   released.dateTime = edition.publishedOn;
-  const evidence = result.status === 'fulfilled' ? result.value : null;
-  if (evidence) {
+  if (evidence?.status === 'unavailable') {
+    addText(item, 'p', 'Latest notice check unavailable.');
+  } else if (evidence) {
     renderNoticeStage(item, 'Institute verification (L1)', evidence.institute, edition.url);
     renderNoticeStage(item, 'District verification (L2)', evidence, edition.url);
   } else {
-    addText(item, 'p', 'This release could not be retrieved.');
+    addText(item, 'p', 'Check this Ministry notice.');
   }
   if (evidence?.checkedAt) {
-    const checked = addText(item, 'time', `Checked ${time(evidence.checkedAt)}`);
+    const label = evidence.status === 'unavailable' ? 'Last attempt' : 'Checked';
+    const checked = addText(item, 'time', `${label} ${time(evidence.checkedAt)}`);
     checked.dateTime = evidence.checkedAt;
   }
   const source = addText(item, 'a', 'Open Ministry notice');
@@ -120,9 +122,10 @@ export function bindSourceChecks(request, showFollowup) {
   });
 
   function showComparison(sources, results, reloaded = false) {
-    editions.replaceChildren(...sources.map((edition, i) => renderEdition(edition, results[i])));
+    const checks = results.map(result => result.status === 'fulfilled' ? result.value :
+      result.reason ? { status: 'unavailable' } : undefined);
+    editions.replaceChildren(...sources.map((edition, i) => renderEdition(edition, checks[i])));
     editions.hidden = false;
-    const checks = results.map(result => result.status === 'fulfilled' ? result.value : undefined);
     const [earlier, later] = checks;
     const instituteConfirmed = earlier?.institute?.status === 'found' && later?.institute?.status === 'found';
     newerNotice = earlier?.status === 'found' && later?.status === 'found' ? later : undefined;
@@ -146,6 +149,8 @@ export function bindSourceChecks(request, showFollowup) {
         sharedDate.hidden = false;
       }
       noticeStatus.textContent = reloaded ? 'Showing the last saved comparison.' : 'Both releases checked.';
+    } else if (checks.some(check => check?.status === 'unavailable')) {
+      noticeStatus.textContent = 'A Ministry notice check is unavailable. Try again or open the original notice.';
     } else {
       noticeStatus.textContent = 'The district dates need a manual check. Open the Ministry notices or try again.';
     }

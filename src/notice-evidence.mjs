@@ -19,11 +19,12 @@ export function openNoticeEvidence(dataDir) {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS latest_notice_check ON notice_checks (desk, mode, source, checkedAt);
   `);
-  const insert = database.prepare('INSERT OR IGNORE INTO notice_checks VALUES (?, ?, ?, ?, ?, ?)');
+  // Replace an identical snapshot so a repeat at the same clock instant still becomes the latest attempt.
+  const insert = database.prepare('INSERT OR REPLACE INTO notice_checks VALUES (?, ?, ?, ?, ?, ?)');
   const find = database.prepare('SELECT record FROM notice_checks WHERE desk = ? AND mode = ? AND id = ?');
   const latest = database.prepare(`
     WITH ranked AS (
-      SELECT record, ROW_NUMBER() OVER (PARTITION BY source ORDER BY checkedAt DESC, rowid DESC) AS position
+      SELECT record, ROW_NUMBER() OVER (PARTITION BY source ORDER BY rowid DESC) AS position
       FROM notice_checks WHERE desk = ? AND mode = ?
     )
     SELECT record FROM ranked WHERE position = 1

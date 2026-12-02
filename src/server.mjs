@@ -172,12 +172,31 @@ export function createDeskServer({
       if (household && pathname === '/api/practice/public-notice' && method === 'POST') {
         sourceSession(request);
         const body = await checkedBody(request);
-        if (Object.keys(body).length !== 1 || !notices.sources.some(source => source.id === body.sourceId)) {
+        const source = notices.sources.find(edition => edition.id === body.sourceId);
+        if (Object.keys(body).length !== 1 || !source) {
           throw new DeskError('Choose one of the registered Ministry notices.', 400);
         }
         const context = desk.deskContext();
-        const result = await checkSource(`${context}:${body.sourceId}`, () => notices.check(body.sourceId));
-        return send(response, 200, desk.readWithContext(() => noticeEvidence.record(context, result)));
+        const snapshot = await checkSource(`public-notice:${context}:${source.id}`, async () => {
+          let result;
+          try {
+            result = await notices.check(source.id);
+          } catch (error) {
+            const status = error?.status;
+            if (notices.mode !== 'olostep' || (status !== 502 && status !== 504)) throw error;
+            const { id: sourceId, title, issuer, publishedOn, url } = source;
+            desk.readWithContext(() => noticeEvidence.record(context, {
+              sourceId, title, issuer, publishedOn, url, mode: notices.mode,
+              checkedAt: (clock?.() ?? new Date()).toISOString(),
+              stage: 'district', status: 'unavailable', deadline: null, quote: null
+            }));
+            throw new DeskError(status === 504 ? 'Olostep timed out.' : 'Olostep could not retrieve this notice.',
+              status, 'public-notice-unavailable');
+          }
+          return desk.readWithContext(() => noticeEvidence.record(context, result));
+        });
+        desk.checkDeskContext();
+        return send(response, 200, snapshot);
       }
       if (household && pathname === '/api/practice/scholarship-followup' && method === 'POST') {
         sourceSession(request);
