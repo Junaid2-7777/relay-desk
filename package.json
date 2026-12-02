@@ -8,6 +8,7 @@
     "start": "node src/server.mjs",
     "test": "node --test",
     "evaluate": "node scripts/evaluate.mjs",
+    "check:browser": "node --test scripts/browser-smoke.mjs",
     "compare:planners": "node scripts/compare-planners.mjs",
     "compare:held-out": "node scripts/compare-planners.mjs --held-out",
     "check:held-out": "node scripts/compare-planners.mjs --preflight",
@@ -20,5 +21,8 @@
     "demo": "node src/server.mjs --fixture",
     "demo:sources": "node --env-file-if-exists=.env src/server.mjs --fixture --sources",
     "reset": "node src/server.mjs --fixture --reset"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
   }
 }

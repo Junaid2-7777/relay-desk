@@ -1,0 +1,59 @@
+name: Verify Relay Desk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        node: ['24.0.0', '26.8.1']
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Run the test suite
+        run: |
+          mkdir -p .relay/verification
+          node scripts/evaluate.mjs | tee .relay/verification/evaluation.log
+      - name: Run both offline comparisons
+        run: |
+          node scripts/compare-planners.mjs > .relay/verification/planner-rehearsal.json
+          node scripts/compare-morning.mjs > .relay/verification/morning.json
+      - name: Check the workflow template and scholarship regressions
+        run: |
+          node scripts/check-n8n.mjs
+          node scripts/replay-scholarship.mjs > .relay/verification/scholarship-authority.json
+          node scripts/replay-scholarship-notices.mjs > .relay/verification/scholarship-notices.json
+      - name: Install the pinned browser for verification
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+      - name: Exercise the keyboard and narrow-screen paths
+        run: npm run check:browser
+      - name: Keep the reports and browser traces
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-${{ matrix.os }}-node-${{ matrix.node }}
+          path: .relay/verification/
+          include-hidden-files: true
+          retention-days: 14

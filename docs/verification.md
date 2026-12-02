@@ -1,0 +1,38 @@
+# Reproduce the release checks
+
+GitHub Actions runs the same checks on Ubuntu 24.04 and Windows Server 2025 with Node.js 24.0.0 and 26.8.1. Each job starts from its own checkout and needs no provider credentials. The browser uses temporary local records, fixed clocks and the fixed-rule planner. The n8n check inspects the workflow offline. [Verification workflow](../.github/workflows/verify.yml)
+
+## Run the offline checks
+
+Run these commands from the checkout root. Each exits with a nonzero status when its acceptance check fails.
+
+```console
+npm run evaluate
+npm run compare:planners
+npm run compare:morning
+npm run check:n8n
+node scripts/replay-scholarship.mjs
+node scripts/replay-scholarship-notices.mjs
+```
+
+The planner comparison records interpretation misses and outcomes after scripted review. The morning comparison checks the manual and fixed-rule arms against the same starting permissions and cutoff. The two scholarship replays cover separate case-authority and public-notice histories. [Scoring and interpretation](evaluation.md)
+
+## Replay the browser checks
+
+Install the locked development dependency and its matching Chromium headless shell. Linux runners use `install --with-deps --only-shell chromium` to install any missing OS libraries. The normal desk has no third-party runtime dependencies. [Playwright CI instructions](https://playwright.dev/docs/ci)
+
+```console
+npm ci --ignore-scripts
+node node_modules/playwright-core/cli.js install --only-shell chromium
+npm run check:browser
+```
+
+- **Private first use, 1280 CSS pixels.** A keyboard user types the refund note, reviews Friday, and saves. After a reload at Friday's fixture clock the same note is due, with the refund open. The local inspector shows zero grants and provider effects.
+- **Warm bill, 320 CSS pixels.** The keyboard reaches the morning check and the decision to leave the bill unpaid. The screen shows ₹850, ₹1,180 and the ₹900 standing limit, with no horizontal page overflow. After deferral the bill heading receives focus. The saved record identifies the deferred invoice revision and the biller has zero payment attempts or payments.
+
+The browser writes two Playwright traces to `.relay/verification/`. Open a trace locally to inspect the keyboard actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
+
+```console
+node node_modules/playwright-core/cli.js show-trace .relay/verification/private-first-use.zip
+node node_modules/playwright-core/cli.js show-trace .relay/verification/warm-bill-320.zip
+```
