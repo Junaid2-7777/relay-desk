@@ -66,8 +66,13 @@ test('the CLI clock and operator evidence agree on the instant across offsets', 
   let stderr = '';
   server.stderr.on('data', chunk => { stderr += chunk; });
   try {
+    // The server starts and resets several SQLite stores while the rest of the suite runs.
+    const startup = once(lines, 'line', { signal: AbortSignal.timeout(20_000) }).catch(error => {
+      if (error.name !== 'AbortError') throw error;
+      throw new Error(`The server did not announce its listening address within 20 seconds. ${stderr}`, { cause: error });
+    });
     const [line] = await Promise.race([
-      once(lines, 'line', { signal: AbortSignal.timeout(5000) }),
+      startup,
       closed.then(([code]) => assert.fail(`The server exited with code ${code}. ${stderr}`))
     ]);
     const address = /http:\/\/127\.0\.0\.1:\d+/.exec(line)?.[0];
