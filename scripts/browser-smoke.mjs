@@ -22,27 +22,36 @@ async function openDesk(t, { name, width, householdMode = false, warm = true }) 
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-browser-'));
   const clock = { now: monday };
   const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm });
+  const errors = [];
+  let context;
   t.after(async () => {
-    if (server.listening) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-    await rm(dataDir, { recursive: true, force: true });
+    try {
+      if (context) {
+        try {
+          await context.tracing.stop({ path: join(output, `${name}.zip`) });
+        } finally {
+          await context.close();
+        }
+      }
+      assert.deepEqual(errors, []);
+    } finally {
+      if (server.listening) {
+        const closing = once(server, 'close');
+        server.close();
+        server.closeAllConnections();
+        await closing;
+      }
+      await rm(dataDir, { recursive: true, force: true });
+    }
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata' });
-  t.after(async () => {
-    try {
-      await context.tracing.stop({ path: join(output, `${name}.zip`) });
-    } finally {
-      await context.close();
-    }
-  });
+  context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata' });
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(8_000);
-  const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  t.after(() => assert.deepEqual(errors, []));
   await page.goto(origin);
   return { page, origin, clock, dataDir };
 }
@@ -63,7 +72,7 @@ async function readLocal(page, origin, path) {
   return result.json();
 }
 
-test('save a private refund by keyboard and find the original Friday check after reload', async t => {
+test('save a private refund by keyboard and find the original Friday check after reload', { timeout: 60_000 }, async t => {
   const { page, origin, clock } = await openDesk(t, { name: 'private-first-use', width: 1280 });
   const note = 'The shop said it would refund me. Can you help me check on Friday?';
   await tabTo(page, page.getByLabel('Your errand', { exact: true }));
@@ -95,7 +104,7 @@ test('save a private refund by keyboard and find the original Friday check after
   assert.deepEqual(inspection.effects, []);
 });
 
-test('review the revised bill at 320 pixels and retain focus and evidence after deferring', async t => {
+test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'warm-bill-320', width: 320, householdMode: true });
   await tabTo(page, page.getByRole('button', { name: 'Check your errands' }));
   await page.keyboard.press('Enter');
@@ -120,7 +129,7 @@ test('review the revised bill at 320 pixels and retain focus and evidence after 
   assert.deepEqual(payments, []);
 });
 
-test('save the public deadline with an application and verify only its matching district receipt', async t => {
+test('save the public deadline with an application and verify only its matching district receipt', { timeout: 60_000 }, async t => {
   const { page, origin, dataDir } = await openDesk(t, {
     name: 'scholarship-followup-320', width: 320, householdMode: true, warm: false
   });
