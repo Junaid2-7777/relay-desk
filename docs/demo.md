@@ -2,7 +2,7 @@
 
 ## Recorded walkthrough
 
-The 73-second silent recording includes on-screen captions and uses separate local directories for the private desk and the synthetic fixed-rule practice household. On GitHub, choose **View raw** to open or download the complete MP4. [Practice recording](media/relay-desk-practice.mp4)
+The 73-second silent recording includes on-screen captions and uses separate local directories for the private desk and the synthetic fixed-rule practice household. The pinned player opens directly in signed-out Chromium and supports seeking to the final refund receipt. [Play the practice recording](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4) · [Repository copy](media/relay-desk-practice.mp4)
 
 - **0:00–0:26.** Enter the refund note, review the Friday 27 November check and save. Reopen the desk and find the original note and open errand. The inspection trace shows zero account permissions and provider reads.
 - **0:26–0:46.** Check the returning household. The revised ₹1,180 bill needs a decision under the ₹900 standing limit. Provider and calendar records agree on the free 3 pm visit. The original 11 am calendar commitment stays in place.
@@ -11,7 +11,7 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 
 ## Compare the public deadline
 
-The recording follows one practice application from live Ministry notices to a district receipt in the simulation. [Live Olostep recording](media/relay-desk-olostep.mp4)
+The recording follows one practice application from live Ministry notices to a district receipt in the simulation. [Play the Olostep recording](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4) · [Repository copy](media/relay-desk-olostep.mp4)
 
 1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. The district deadline moved from **30 November to 15 December 2026**. Open the publisher links or read the original passages on screen. [Olostep configuration and live evidence](olostep.md)
 2. Enter the synthetic reference `nmmss-204` and choose **12 December** for **Your next check**. Save the scholarship follow-up. In the new errand, open **Ministry notice on your follow-up**. The official deadline and chosen date appear separately. Refresh the desk and find the same open case. No receipt access has been granted.
