@@ -13,7 +13,7 @@
 
 That’s enough to start. Relay keeps the note and the day you want to check. When you return, due and overdue errands come first. Search your saved notes, record what you learned, or prepare a draft message. A second promise from the shop leaves the refund open. Once you see the outcome yourself, select **Mark resolved**. You can reopen it and keep both decisions in its history. Notes and drafts stay on this computer.
 
-**Current stage · Local desk and synthetic household.** [Product site and practice demo](website/README.md) · [Recorded walkthrough](docs/demo.md#recorded-walkthrough) · [Judging evidence](docs/hackathon.md#what-a-judge-should-be-able-to-verify) · [2 December project audit](docs/project-audit.md) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
+**Current stage · Local desk and synthetic household.** [Live product site](https://relay-desk-site.vercel.app/) · [Recorded walkthrough](docs/demo.md#recorded-walkthrough) · [Judging evidence](docs/hackathon.md#what-a-judge-should-be-able-to-verify) · [2 December project audit](docs/project-audit.md) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
 
 Run the local desk with Node.js 24 or newer. The app uses Node’s built-in HTTP and SQLite modules.
 

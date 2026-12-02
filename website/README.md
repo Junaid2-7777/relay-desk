@@ -1,5 +1,7 @@
 # Relay Desk product site
 
+[Open the live product site](https://relay-desk-site.vercel.app/). The public practice desk is available from the homepage.
+
 Build and preview from the repository root with Node.js 24 or newer.
 
 ```sh
