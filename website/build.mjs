@@ -10,6 +10,7 @@ const output = join(site, 'dist');
 const landingFiles = ['index.html', 'site.css', 'site.mjs', 'lab.mjs'];
 const practiceFiles = ['demo.css', 'demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
 const walkthroughFiles = ['tour.css', 'tour.mjs'];
+const practiceHome = 'href="https://relay-desk-site.vercel.app/"';
 const practiceNavigationMarker = '<!-- product-site-navigation -->';
 const practiceNavigation = `<nav class="wrap practice-navigation" aria-label="Product navigation">
       <a class="product-return" href="../">Back to product site</a>
@@ -85,12 +86,13 @@ async function buildWebsite() {
       readFile(join(walkthroughSource, 'index.html'), 'utf8'),
       readFile(join(walkthroughSource, 'chapters.html'), 'utf8')
     ]);
+    const linkedPractice = insertMarkup(practicePage, practiceHome, 'href="../"');
     const walkthroughPage = insertMarkup(walkthroughTemplate, tourChaptersMarker, tourChapters);
     await Promise.all([
       ...landingFiles.map(file => copyFile(join(site, file), join(staged, file))),
       ...practiceFiles.map(file => copyFile(join(replay, file), join(practice, file))),
       ...walkthroughFiles.map(file => copyFile(join(walkthroughSource, file), join(walkthrough, file))),
-      writeFile(join(practice, 'index.html'), insertMarkup(practicePage, practiceNavigationMarker, practiceNavigation)),
+      writeFile(join(practice, 'index.html'), insertMarkup(linkedPractice, practiceNavigationMarker, practiceNavigation)),
       writeFile(join(walkthrough, 'index.html'), walkthroughPage),
       copyAssets(join(site, 'fonts'), join(staged, 'fonts')),
       copyAssets(join(site, 'assets'), assets)

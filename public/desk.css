@@ -32,6 +32,7 @@ html { scrollbar-gutter: stable; }
   gap: .75rem;
 }
 .masthead h1 { max-width: 56%; }
+.desk-home { display: block; }
 .masthead img { display: block; height: auto; max-width: 100%; }
 .desk-date { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; font-variant-numeric: tabular-nums; text-align: end; }
 #practice { font-weight: 700; }

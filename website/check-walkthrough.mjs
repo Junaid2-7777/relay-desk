@@ -294,7 +294,14 @@ try {
   assert.equal(await backToProduct.evaluate(link => link.href), site.href);
   await practiceNavigation.getByRole('link', { name: 'Walkthrough', exact: true }).press('Enter');
   await page.waitForURL(route.href);
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Product site' }).press('Enter');
+  const wordmark = checkedPage => checkedPage.getByRole('banner').getByRole('link', { name: 'Relay Desk home', exact: true });
+  await wordmark(page).press('Enter');
+  await page.waitForURL(site.href);
+  await page.goto(new URL('#evidence', site).href);
+  await wordmark(page).press('Enter');
+  await page.waitForURL(site.href);
+  await page.goto(new URL('practice/#refund', site).href);
+  await wordmark(page).press('Enter');
   await page.waitForURL(site.href);
   assert.deepEqual(errors, []);
 

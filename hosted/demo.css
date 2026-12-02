@@ -29,7 +29,9 @@ button { font: inherit; }
 
 .masthead { color: var(--paper); background: var(--ink); }
 .brand { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 5rem; }
-.brand img { inline-size: min(11rem, 52%); block-size: auto; }
+.brand-home { inline-size: min(11rem, 52%); }
+.brand-home img { display: block; inline-size: 100%; block-size: auto; }
+.brand-home:focus-visible { outline-color: var(--melon); }
 .brand .kicker { color: var(--carbon); }
 .kicker { font-weight: 800; font-size: .76rem; letter-spacing: .075em; text-transform: uppercase; }
 .practice-navigation {

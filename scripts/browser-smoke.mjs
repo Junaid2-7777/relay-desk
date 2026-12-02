@@ -91,6 +91,18 @@ async function downloadPrivateBackup(page) {
   const download = await started;
   return { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
 }
+
+test('the desk wordmark opens the product landing page by keyboard', { timeout: 60_000 }, async t => {
+  const { page } = await openDesk(t, { name: 'product-home-wordmark', width: 320 });
+  const landingPage = 'https://relay-desk-site.vercel.app/';
+  await page.route(landingPage, route => route.fulfill({ contentType: 'text/html', body: '<h1>Product landing page</h1>' }));
+  const wordmark = page.getByRole('banner').getByRole('link', { name: 'Relay Desk home', exact: true });
+  await tabTo(page, wordmark);
+  await page.keyboard.press('Enter');
+  await page.waitForURL(landingPage);
+  await page.getByRole('heading', { name: 'Product landing page' }).waitFor();
+});
+
 test('save a private refund by keyboard and find the original Friday check after reload', { timeout: 60_000 }, async t => {
   const { page, origin, clock } = await openDesk(t, { name: 'private-first-use', width: 1280 });
   const note = 'The shop said it would refund me. Can you help me check on Friday?';
