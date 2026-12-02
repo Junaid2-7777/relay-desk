@@ -50,6 +50,7 @@ test('a credit without a return reference needs both the merchant lookup and its
   assert.equal(proof([merchant, linked], record, [{ ...issued, issuedAt: later }]), false);
   assert.equal(proof([merchant, linked], record, [issued, { ...contradictory, issuedAt: later }]), true);
   assert.equal(proof([merchant, linked], record, [issued, { ...contradictory, issuedAt: checkedAt }]), false);
+  assert.equal(proof([merchant, linked], record, [issued, { ...contradictory, thread: 'second-thread', issuedAt: checkedAt }]), false);
   const tomorrowLedger = { ...linked, checkedAt: later };
   const laterCheck = { ...record, checks: { ...record.checks, credits: { status: 'checked', checkedAt: later } } };
   assert.equal(proof([merchant, tomorrowLedger], laterCheck, [{ ...issued, issuedAt: later }]), false);

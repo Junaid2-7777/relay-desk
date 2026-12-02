@@ -25,15 +25,21 @@ Saved notes stay in `.relay/desk.sqlite`. Private notes stay on the private desk
 
 Use `npm run reset` to start the three-errand practice household on 23 November 2026 IST. Select **Check your errands** to see the morning brief. To start with no permissions, use `npm run reset -- --cold`. To reopen the practice desk, use `npm run demo`. Stop the desk before switching commands. The practice desk uses `.relay/demo` by default.
 
+To try a refund of your own, save a synthetic note in practice, confirm its return reference and amount, and allow the specific sources it needs. A same-value credit for a different return leaves it open. [Run the new refund walkthrough](docs/demo.md#track-a-refund-you-entered)
+
 Run `npm run check:n8n` to check the optional planner setup offline. When you are ready to try model-backed intake, import the workflow into n8n and attach your OpenAI credential there. [Connect the practice planner](docs/n8n.md)
 
-### Follow evidence beyond the household
+### From a public deadline to your own follow-up
 
-In the practice desk, open **Source checks** and choose **Compare notices**. Relay shows where the Ministry moved an NMMSS district verification deadline from **30 November to 15 December 2026**, with the exact passages, source links and check times. A separate **Check equipment connection** reads the practice visit twin's latest connection event. The appointment still needs provider and calendar confirmation. [Olostep live evidence](docs/olostep.md) · [Cyberwave setup](docs/cyberwave.md)
+Run `npm run reset -- --cold`, open **Source checks** and choose **Compare notices**. Relay shows where the Ministry moved an NMMSS district verification deadline from **30 November to 15 December 2026**. Save a synthetic application and your chosen next check. The same errand can track the practice district's matching receipt after you grant access. [Walk through the case](docs/demo.md#compare-the-public-deadline) · [Watch the live Olostep demo](docs/media/relay-desk-olostep.mp4)
 
-Use `npm run demo:sources -- --reset` to load optional provider credentials from the ignored `.env`. The default `npm run reset` runs both source checks as labeled offline replays. [Source check walkthrough](docs/demo.md#compare-the-public-deadline)
+Use `npm run demo:sources -- --reset` to load credentials from the ignored `.env`. The ordinary reset includes labeled offline replays. **Check equipment connection** reads the designated practice twin. The visit still needs provider and calendar confirmation. [Olostep live evidence](docs/olostep.md) · [Cyberwave setup](docs/cyberwave.md)
+
+**Tools and models used.** Node.js and SQLite run the desk. Olostep Scrapes retrieves the Ministry sources. Cyberwave REST reads the rehearsal twin. The connected n8n workflow uses OpenAI's `gpt-5.4-mini` alias via n8n Gateway credits. Codex assisted development. [Workflow configuration](docs/n8n.md) · [Sources and limits](docs/sources.md)
 
 Run `npm run evaluate` for automated checks, or `npm run compare:planners` to replay twelve synthetic scenarios against fixed rules and authored planner responses. The comparison reports each interpretation and provider outcome. [Build and verification commands](docs/build.md#run-the-local-build)
+
+The Windows and Linux verification matrix also runs a keyboard and narrow-screen browser replay. [Reproduce the checks](docs/verification.md)
 
 Run `npm run compare:morning` to compare scripted manual follow-up with fixed rules for the cold and warm practice mornings. [Scripted morning baseline](docs/evaluation.md#scripted-morning-baseline)
 

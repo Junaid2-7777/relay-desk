@@ -265,7 +265,7 @@ export function renderHousehold(panel, list, record, run, deskTime) {
     const { issuer, subject, type, status } = record.receiptPlan;
     fact(list, 'Issuer', issuer);
     fact(list, 'Record reference', subject);
-    fact(list, 'Required proof', `${type} · ${status}`);
+    fact(list, 'Required proof', record.publicNotice ? 'District verification receipt' : `${type} · ${status}`);
     if (record.receiptProof) {
       fact(list, 'Matching receipt', record.receiptProof.id);
       fact(list, 'Issued', `${when(record.receiptProof.occurredAt)} IST`);
@@ -278,14 +278,25 @@ export function renderHousehold(panel, list, record, run, deskTime) {
 
 export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   const editingVisit = record.visitPlanEditable === true;
-  const editing = editingVisit || Boolean(record.receiptPlan);
-  const checkedItem = editingVisit ? 'visit' : 'receipt';
-  const suggestion = editingVisit ? { ...record.visit, capability: 'visit' } : record.receiptPlan ?? record.practicePlan ?? {};
+  const editingRefund = Boolean(record.refund);
+  const editing = editingVisit || editingRefund || Boolean(record.receiptPlan);
+  const checkedItem = editingVisit ? 'visit' : editingRefund ? 'refund' : 'receipt';
+  let suggestion = record.receiptPlan ?? record.practicePlan ?? {};
+  if (!editing && record.kind === 'refund' && !record.publicNotice && suggestion.capability !== 'visit' &&
+      !suggestion.issuer && !suggestion.status) {
+    suggestion = { capability: 'refund', subject: suggestion.subject };
+  }
+  if (editingVisit) suggestion = { ...record.visit, capability: 'visit' };
+  if (editingRefund) suggestion = {
+    capability: 'refund', subject: record.refund.reference,
+    amount: String(record.refund.amountMinor).padStart(3, '0').replace(/(\d{2})$/u, '.$1')
+  };
   const details = document.createElement('details');
   details.className = 'source evidence';
   const summary = addText(details, 'summary', editing ? `Edit ${checkedItem} check` : 'Set up a practice check');
   addText(details, 'p', editingVisit
-    ? 'Changing the provider, service, reference or booking window requires fresh permissions.' : editing
+    ? 'Changing the provider, service, reference or booking window requires fresh permissions.' : editingRefund
+    ? 'Changing the return or amount requires fresh permissions.' : editing
     ? 'Changing the issuer or record reference requires fresh permission to read it.'
     : 'Confirm the details. You can review each permission after saving.');
   const form = document.createElement('form');
@@ -294,8 +305,9 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   const select = document.createElement('select');
   select.id = `capability-${record.id}`;
   addText(select, 'option', 'Watch for a receipt').value = 'receipt';
+  addText(select, 'option', 'Track a practice refund').value = 'refund';
   addText(select, 'option', 'Reserve a free slot').value = 'visit';
-  select.value = suggestion.capability ?? 'receipt';
+  select.value = suggestion.capability ?? (record.kind === 'refund' ? 'refund' : 'receipt');
   const fields = document.createElement('div');
   const submit = addText(form, 'button', editing ? `Save ${checkedItem} check` : 'Save agreed check');
   submit.type = 'submit';
@@ -340,8 +352,15 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     if (select.value === 'receipt' && sources.length) {
       addText(fields, 'p', sources.map(source => `${source.label} (${source.issuer})`).join(' · '));
     }
-    for (const [name, label] of [...common, ...variants[select.value]]) {
-      appendField(fields, name, label, 'text', suggestion[name] ?? (name === 'type' ? 'receipt' : ''));
+    if (select.value === 'refund') {
+      addText(fields, 'p', 'Use a synthetic return from Demo shop. Its shop thread can report a promise. A matching posted credit in the practice INR ledger settles the refund.');
+    }
+    const inputs = select.value === 'refund' ? [['subject', 'Practice return reference'], ['amount', 'Expected amount (INR)']]
+      : [...common, ...variants[select.value]];
+    for (const [name, label] of inputs) {
+      const value = select.value === initialCapability ? suggestion[name] : '';
+      appendField(fields, name, label, 'text', value || (name === 'type' ? 'receipt' : ''));
+      if (name === 'amount') form.elements.namedItem(name).inputMode = 'decimal';
     }
     if (select.value === 'visit') {
       for (const [name, label] of bookingWindows) {
@@ -387,6 +406,11 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const values = formValues();
+    if (select.value === 'refund') {
+      const match = /^(\d+)(?:\.(\d{1,2}))?$/u.exec(values.amount.trim());
+      values.amountMinor = match ? Number(match[1] + (match[2] ?? '').padEnd(2, '0')) : null;
+      delete values.amount;
+    }
     if (select.value === 'visit') {
       for (const [name] of bookingWindows) {
         const date = values[`${name}Date`];

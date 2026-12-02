@@ -33,7 +33,21 @@ function renderEdition(edition, result) {
   return item;
 }
 
-export function bindSourceChecks(request) {
+export function showPublicNotice(after, notice) {
+  const details = document.createElement('details');
+  details.className = 'source evidence';
+  addText(details, 'summary', 'Ministry notice on your follow-up');
+  addText(details, 'p', `Published ${date(notice.publishedOn)} · ${notice.mode === 'olostep' ? 'Olostep live check' : 'Archived replay'} · ${time(notice.checkedAt)}`);
+  const quote = addText(details, 'blockquote', notice.quote);
+  quote.cite = notice.url;
+  const source = addText(details, 'a', 'Open Ministry notice');
+  source.href = notice.url;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  after.after(details);
+}
+
+export function bindSourceChecks(request, showFollowup) {
   const element = id => document.getElementById(id);
   const panel = element('source-desk');
   const jump = element('show-sources');
@@ -44,9 +58,55 @@ export function bindSourceChecks(request) {
   const editions = element('notice-editions');
   const siteStatus = element('site-status');
   const siteFacts = element('site-facts');
+  const followup = element('scholarship-followup');
+  const saveStatus = element('scholarship-save-status');
   let started = false;
+  let newerNotice;
+  let saveAttempt;
 
   jump.addEventListener('click', () => element('public-notices-heading').focus());
+  followup.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!newerNotice) return;
+    const body = { noticeId: newerNotice.id, subject: element('scholarship-reference').value.trim(),
+      checkDate: element('scholarship-date').value };
+    const intent = JSON.stringify(body);
+    if (saveAttempt?.intent !== intent) saveAttempt = { intent, id: crypto.randomUUID() };
+    const options = followup.querySelector('fieldset');
+    options.disabled = true;
+    saveStatus.textContent = 'Saving your next check…';
+    try {
+      const record = await request('/api/practice/scholarship-followup', {
+        method: 'POST', body: { ...body, requestId: saveAttempt.id }
+      });
+      followup.reset();
+      saveAttempt = undefined;
+      saveStatus.textContent = 'Saved an open errand for your application.';
+      showFollowup(record);
+    } catch (error) {
+      saveStatus.textContent = error.message;
+    } finally {
+      options.disabled = false;
+    }
+  });
+
+  function showComparison(sources, results, reloaded = false) {
+    editions.replaceChildren(...sources.map((edition, i) => renderEdition(edition, results[i])));
+    editions.hidden = false;
+    const found = results.flatMap(result => result.status === 'fulfilled' && result.value.status === 'found' ? [result.value] : []);
+    newerNotice = found.length === sources.length ? found.at(-1) : undefined;
+    followup.hidden = !newerNotice;
+    noticeChange.hidden = !newerNotice;
+    if (newerNotice) {
+      const earlier = found[0];
+      noticeChange.textContent = earlier.deadline === newerNotice.deadline
+        ? `District verification remains due ${date(earlier.deadline)}.`
+        : `District verification moved from ${date(earlier.deadline)} to ${date(newerNotice.deadline)}.`;
+      noticeStatus.textContent = reloaded ? 'Showing the last saved comparison.' : 'Both releases checked.';
+    } else {
+      noticeStatus.textContent = 'The deadline change could not be confirmed. Open the Ministry notices or try again.';
+    }
+  }
 
   return function openSourceChecks() {
     if (started) return;
@@ -64,9 +124,16 @@ export function bindSourceChecks(request) {
           : 'Finish configuring the Cyberwave practice twin to check its connection.';
       compare.disabled = false;
       checkSite.disabled = siteReadiness.mode === 'unconfigured';
+      if (notices.checks?.length) {
+        const saved = new Map(notices.checks.map(result => [result.sourceId, result]));
+        showComparison(notices.sources, notices.sources.map(edition => saved.has(edition.id)
+          ? { status: 'fulfilled', value: saved.get(edition.id) } : { status: 'rejected' }), true);
+      }
 
       compare.addEventListener('click', async () => {
         compare.disabled = true;
+        followup.hidden = true;
+        newerNotice = undefined;
         noticeChange.hidden = true;
         editions.hidden = true;
         noticeStatus.textContent = 'Checking both Ministry notices…';
@@ -78,19 +145,7 @@ export function bindSourceChecks(request) {
             noticeStatus.textContent = changed.reason.message;
             return;
           }
-          editions.replaceChildren(...notices.sources.map((edition, i) => renderEdition(edition, results[i])));
-          editions.hidden = false;
-          const deadlines = results.flatMap(result => result.status === 'fulfilled' && result.value.status === 'found'
-            ? [result.value.deadline] : []);
-          if (deadlines.length === 2) {
-            noticeChange.textContent = deadlines[0] === deadlines[1]
-              ? `District verification remains due ${date(deadlines[0])}.`
-              : `District verification moved from ${date(deadlines[0])} to ${date(deadlines[1])}.`;
-            noticeChange.hidden = false;
-            noticeStatus.textContent = 'Both releases checked.';
-          } else {
-            noticeStatus.textContent = 'The deadline change could not be confirmed. Open the Ministry notices or try again.';
-          }
+          showComparison(notices.sources, results);
         } catch {
           noticeStatus.textContent = 'The comparison could not be displayed. Try again.';
         } finally {

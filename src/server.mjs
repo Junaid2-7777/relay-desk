@@ -8,10 +8,11 @@ import { openBillFixture } from './bill-fixture.mjs';
 import { createCyberwaveReaderFromEnv } from './cyberwave.mjs';
 import { DeskError, openDesk } from './desk.mjs';
 import { createN8nPlannerFromEnv } from './n8n-planner.mjs';
+import { openNoticeEvidence } from './notice-evidence.mjs';
 import { createPublicNoticeReader } from './olostep.mjs';
 import { openOutboxFixture } from './outbox-fixture.mjs';
 import { checkReceipt, ReceiptPlanError } from './receipt.mjs';
-import { openReceiptFixture } from './receipt-fixture.mjs';
+import { openReceiptFixture, receiptIdentifier } from './receipt-fixture.mjs';
 import { createRecordedPlanner } from './recorded-planner.mjs';
 import { openRefundFixture } from './refund-fixture.mjs';
 import { runVisit } from './visit.mjs';
@@ -88,6 +89,7 @@ export function createDeskServer({
     outbox: { fixture: openOutboxFixture({ dataDir, clock }) }
   } : undefined;
   const desk = openDesk({ dataDir, clock, refundFixture, household, planner });
+  const noticeEvidence = household ? openNoticeEvidence(dataDir) : undefined;
   const pendingSources = new Map();
   if (household) {
     notices ??= createPublicNoticeReader({ apiKey: '', clock });
@@ -125,7 +127,8 @@ export function createDeskServer({
       if (household && pathname === '/api/practice/sources' && method === 'GET') {
         sourceSession(request);
         return send(response, 200, {
-          notices: { mode: notices.mode, sources: notices.sources },
+          notices: { mode: notices.mode, sources: notices.sources,
+            checks: desk.readWithContext(() => noticeEvidence.latest(desk.deskContext(), notices.mode)) },
           siteReadiness: { mode: siteReadiness.mode }
         });
       }
@@ -135,9 +138,33 @@ export function createDeskServer({
         if (Object.keys(body).length !== 1 || !notices.sources.some(source => source.id === body.sourceId)) {
           throw new DeskError('Choose one of the registered Ministry notices.', 400);
         }
-        const result = await checkSource(body.sourceId, () => notices.check(body.sourceId));
-        desk.checkDeskContext();
-        return send(response, 200, result);
+        const context = desk.deskContext();
+        const result = await checkSource(`${context}:${body.sourceId}`, () => notices.check(body.sourceId));
+        return send(response, 200, desk.readWithContext(() => noticeEvidence.record(context, result)));
+      }
+      if (household && pathname === '/api/practice/scholarship-followup' && method === 'POST') {
+        sourceSession(request);
+        const { noticeId, subject, checkDate, requestId, ...unexpected } = await checkedBody(request);
+        if (Object.keys(unexpected).length || typeof noticeId !== 'string' || !/^[\da-f]{64}$/u.test(noticeId) ||
+            !checkDate || !requestId) throw new DeskError('Choose a checked notice, an application reference and your next check date.');
+        const latestEdition = notices.sources.reduce((a, b) => a.publishedOn > b.publishedOn ? a : b);
+        const context = desk.deskContext();
+        const evidence = noticeEvidence.find(context, notices.mode, noticeId);
+        if (evidence?.sourceId !== latestEdition.id || evidence.status !== 'found') {
+          throw new DeskError('Check the newer Ministry notice before saving this follow-up.', 409);
+        }
+        const districtSubject = receiptIdentifier(subject, 'a practice application reference');
+        function confirmNotice() {
+          const current = noticeEvidence.latest(context, notices.mode).find(row => row.sourceId === latestEdition.id);
+          if (current?.status !== 'found' || current.deadline !== evidence.deadline || current.quote !== evidence.quote) {
+            throw new DeskError('A newer check changed the evidence. Compare the notices again before saving.', 409);
+          }
+        }
+        return send(response, 201, desk.save({
+          requestId, checkDate,
+          note: `Practice NMMSS application ${districtSubject}`,
+          goal: 'Check whether the district verified my scholarship application'
+        }, { publicNotice: evidence, confirmNotice, districtSubject }));
       }
       if (household && pathname === '/api/errands/demo-visit/equipment-connection' && method === 'POST') {
         sourceSession(request);
@@ -235,6 +262,7 @@ export function createDeskServer({
   }
   server.once('close', () => {
     desk.close();
+    noticeEvidence?.close();
     refundFixture?.close();
     household?.bill.fixture.close();
     household?.visit.fixture.close();

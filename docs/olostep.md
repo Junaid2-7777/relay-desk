@@ -6,6 +6,8 @@ A student whose school has verified a scholarship application needs to know when
 
 Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. The results sit side by side after the explicit check. Each includes the edition, district date, exact passage and original notice link.
 
+The practice desk retains the last retrieved editions when you reopen the session and keeps live and replay results separate. Once both releases display, choose a synthetic application reference and your own next check date. Saving pins the newer notice's exact evidence and date to the follow-up. The separate **Issuer receipt** grant enables a lookup for that application at the practice district office. Only the district's matching record can complete verification. [Reproduce the receipt sequence](demo.md#compare-the-public-deadline)
+
 From the repository root, run one check for each release. The default CLI uses archived excerpts and labels each result `replay`. Each result includes the selected edition, public URL, date checked, district deadline and supporting words.
 
 ```sh

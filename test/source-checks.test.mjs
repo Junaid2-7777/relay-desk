@@ -3,25 +3,33 @@ import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { districtProof, districtSource } from '../src/notice-evidence.mjs';
+import { createPublicNoticeReader } from '../src/olostep.mjs';
+import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
 
 const clock = () => new Date('2026-11-23T03:30:00Z');
 
 async function open(t, settings) {
-  const dataDir = await mkdtemp(join(tmpdir(), 'relay-source-checks-'));
+  const dataDir = settings.dataDir ?? await mkdtemp(join(tmpdir(), 'relay-source-checks-'));
   const server = createDeskServer({ dataDir, clock, ...settings });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  t.after(async () => {
+  async function close() {
+    if (!server.listening) return;
     const closed = once(server, 'close');
     server.close();
     await closed;
-    await rm(dataDir, { recursive: true, force: true });
+  }
+  t.after(async () => {
+    await close();
+    if (!settings.dataDir) await rm(dataDir, { recursive: true, force: true });
   });
   const root = `http://127.0.0.1:${server.address().port}`;
   const { deskContext } = await (await fetch(root + '/api/desk')).json();
-  return async (path, { body, context = deskContext } = {}) => {
+  async function request(path, { body, context = deskContext } = {}) {
     const response = await fetch(root + path, {
       method: body ? 'POST' : 'GET',
       headers: {
@@ -31,7 +39,8 @@ async function open(t, settings) {
       body: body && JSON.stringify(body)
     });
     return { status: response.status, data: await response.json() };
-  };
+  }
+  return Object.assign(request, { close, deskContext });
 }
 
 test('source checks are practice-only and do not change errands, grants or provider records', async t => {
@@ -66,4 +75,134 @@ test('source checks are practice-only and do not change errands, grants or provi
   assert.equal((await practice('/api/errands/unrelated-visit/equipment-connection', { body: {} })).status, 404);
   assert.deepEqual(await practice('/api/inspect'), before);
   assert.deepEqual(await practice('/api/fixture/visit'), nativeVisit);
+});
+
+test('a saved public notice gives the same application a next check, while only district proof completes it', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'relay-scholarship-flow-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const start = reset => open(t, { dataDir, householdMode: true, reset, warm: false });
+  const noticePath = '/api/practice/public-notice';
+  const followupPath = '/api/practice/scholarship-followup';
+  let practice = await start(true);
+  const { data: older } = await practice(noticePath, { body: { sourceId: 'pib-2317657' } });
+  const { data: newer } = await practice(noticePath, { body: { sourceId: 'pib-2330936' } });
+  const beforeSave = (await practice('/api/inspect')).data;
+  await practice.close();
+
+  practice = await start(false);
+  const { data: config } = await practice('/api/practice/sources');
+  assert.deepEqual(config.notices.checks.map(row => row.id).sort(), [older.id, newer.id].sort());
+  const body = { noticeId: newer.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID() };
+  assert.equal((await practice(followupPath, { body: { ...body, noticeId: older.id } })).status, 409);
+  assert.equal((await practice(followupPath, { body: { ...body, subject: 'Use my personal name' } })).status, 400);
+  const saved = await practice(followupPath, { body });
+  assert.equal(saved.status, 201);
+  assert.equal(saved.data.id, body.requestId);
+  assert.equal(saved.data.status, 'open');
+  assert.equal(saved.data.owner, districtSource.label);
+  assert.equal(saved.data.checkDate, '2026-12-12');
+  assert.equal(saved.data.publicNotice.deadline, '2026-12-15');
+  assert.deepEqual(saved.data.publicNotice, newer);
+  assert.deepEqual(saved.data.grants, {});
+  assert.deepEqual(saved.data.evidence, []);
+  assert.deepEqual(await practice(followupPath, { body }), saved);
+  assert.equal((await practice(followupPath, { body: { ...body, subject: 'nmmss-205' } })).status, 409);
+  assert.equal((await practice(`/api/errands/${saved.data.id}/setup`, { body: {
+    capability: 'receipt', ...districtProof, issuer: 'library-practice', subject: 'nmmss-204', revision: saved.data.revision
+  } })).status, 409);
+  const afterSave = (await practice('/api/inspect')).data;
+  assert.deepEqual(afterSave.errands.filter(row => row.id !== saved.data.id), beforeSave.errands);
+  assert.deepEqual(afterSave.grants, beforeSave.grants);
+  assert.deepEqual((await practice('/api/fixture/receipt')).data.reads, []);
+
+  const operator = openReceiptFixture({ dataDir, clock });
+  try {
+    const base = { subject: body.subject, ...districtProof, occurredAt: clock().toISOString() };
+    operator.putSource({ issuer: 'school-practice', label: 'Practice school' });
+    operator.putReceipt({ ...base, issuer: 'school-practice', id: 'school-204' });
+    operator.putReceipt({ ...base, subject: 'nmmss-999', issuer: districtSource.issuer, id: 'district-999' });
+    const check = async () => {
+      const result = await practice('/api/checkpoint', { body: {} });
+      assert.equal(result.status, 200);
+      return result.data.errands.find(row => row.id === saved.data.id);
+    };
+    const ungranted = await check();
+    assert.equal(ungranted.status, 'open');
+    assert.deepEqual(operator.inspect().reads, []);
+    await practice.close();
+    practice = await start(false);
+    const reopened = (await practice('/api/desk')).data.errands.find(row => row.id === body.requestId);
+    assert.equal(reopened.checkDate, body.checkDate);
+    assert.deepEqual(reopened.publicNotice, newer);
+    const consent = await practice(`/api/errands/${reopened.id}/household-access`, { body: {
+      operation: 'receipt', choice: 'allowed', revision: reopened.revision
+    } });
+    assert.equal(consent.status, 200);
+    assert.equal((await check()).status, 'open');
+    assert.deepEqual(operator.inspect().reads, [{ issuer: districtSource.issuer, subject: body.subject, checkedAt: clock().toISOString() }]);
+
+    operator.putReceipt({ ...base, issuer: districtSource.issuer, id: 'district-204' });
+    const verified = await check();
+    assert.equal(verified.id, body.requestId);
+    assert.equal(verified.status, 'verified');
+    assert.equal(verified.receiptProof.id, 'district-204');
+    assert.deepEqual(verified.publicNotice, newer);
+  } finally {
+    operator.close();
+    await practice.close();
+  }
+  practice = await start(true);
+  assert.deepEqual((await practice('/api/practice/sources')).data.notices.checks, []);
+  assert.equal((await practice(followupPath, { body })).status, 409);
+  assert.ok(!(await practice('/api/desk')).data.errands.some(row => row.id === body.requestId));
+  await practice.close();
+});
+
+test('changing the source mode does not present or pin an archived edition as a live check', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'relay-notice-mode-'));
+  t.after(() => rm(dataDir, { recursive: true, force: true }));
+  const replay = createPublicNoticeReader({ apiKey: '', clock });
+  const practice = await open(t, { dataDir, householdMode: true, reset: true, notices: replay });
+  const { data: archived } = await practice('/api/practice/public-notice', { body: { sourceId: 'pib-2330936' } });
+  await practice.close();
+  const live = {
+    mode: 'olostep', sources: replay.sources,
+    async check(sourceId) { return { ...await replay.check(sourceId), mode: 'olostep' }; }
+  };
+  const connected = await open(t, { dataDir, householdMode: true, notices: live });
+  try {
+    assert.deepEqual((await connected('/api/practice/sources')).data.notices.checks, []);
+    assert.equal((await connected('/api/practice/scholarship-followup', { body: {
+      noticeId: archived.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID()
+    } })).status, 409);
+    const { data: retrieved } = await connected('/api/practice/public-notice', { body: { sourceId: 'pib-2330936' } });
+    assert.equal(retrieved.mode, 'olostep');
+    assert.notEqual(retrieved.id, archived.id);
+    assert.deepEqual((await connected('/api/practice/sources')).data.notices.checks, [retrieved]);
+  } finally {
+    await connected.close();
+  }
+});
+
+test('new follow-ups require current evidence while a completed save can be replayed exactly', async t => {
+  const replay = createPublicNoticeReader({ apiKey: '', clock });
+  let needsReview = false;
+  const notices = {
+    ...replay,
+    async check(sourceId) {
+      const result = await replay.check(sourceId);
+      return needsReview ? { ...result, deadline: null, quote: null, status: 'needs-review' } : result;
+    }
+  };
+  const practice = await open(t, { householdMode: true, reset: true, notices });
+  const check = () => practice('/api/practice/public-notice', { body: { sourceId: 'pib-2330936' } });
+  const { data: first } = await check();
+  const body = { noticeId: first.id, subject: 'nmmss-204', checkDate: '2026-12-12', requestId: randomUUID() };
+  const save = body => practice('/api/practice/scholarship-followup', { body });
+  const original = await save(body);
+  assert.equal(original.status, 201);
+  needsReview = true;
+  assert.equal((await check()).data.status, 'needs-review');
+  assert.equal((await save({ ...body, requestId: randomUUID() })).status, 409);
+  assert.deepEqual(await save(body), original);
 });

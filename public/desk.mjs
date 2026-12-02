@@ -1,7 +1,7 @@
 import { grantActiveAt, grantStateAt, orderChecks, reviewNeeded } from '../shared/brief-order.mjs';
 import { evidenceInstant } from '../shared/evidence-time.mjs';
-import { action, addText, fact, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
-import { bindSourceChecks } from './source-checks.mjs';
+import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
+import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
 
 const element = id => document.getElementById(id);
 const intake = element('intake');
@@ -16,7 +16,11 @@ const statusMessage = element('intake-status');
 const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
-const openSourceChecks = bindSourceChecks(request);
+const openSourceChecks = bindSourceChecks(request, record => {
+  records = [record, ...records.filter(item => item.id !== record.id)];
+  showErrands(record.id);
+  element(`goal-${record.id}`)?.focus();
+});
 const format = new Intl.DateTimeFormat('en-IN', {
   weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
 });
@@ -365,8 +369,12 @@ function renderRefund(panel, record, update, errorMessage, setBusy) {
     addText(details, 'p', `Posted credit ${receipt.reference} · ${activityFormat.format(new Date(receipt.postedAt))}`);
   }
   const sources = [
-    ['merchant', 'Shop thread', 'Read messages about this return.'],
-    ['credits', 'Incoming credits', 'Read incoming credits linked to this return on the practice ledger.']
+    ['merchant', 'Shop thread', record.refund.thread
+      ? `Read ${record.refund.thread} from ${record.refund.merchantIssuer} for ${record.refund.reference}.`
+      : 'Read messages about this return.'],
+    ['credits', 'Incoming credits', record.refund.account
+      ? `Read incoming credits on ${record.refund.account} linked to ${record.refund.reference}.`
+      : 'Read incoming credits linked to this return on the practice ledger.']
   ];
   const buttons = [];
   const active = grant => grantActiveAt(grant, deskTime);
@@ -446,7 +454,9 @@ function renderErrand(record, accessState) {
   card.setAttribute('aria-labelledby', part('goal').id);
   part('note').textContent = note;
   const reviewing = reviewNeeded(record, deskTime);
-  part('status').textContent = statusLabel(record, deskTime);
+  part('status').textContent = record.publicNotice && record.status !== 'stopped'
+    ? (record.status === 'verified' ? 'District verification complete' : 'Waiting for the district receipt')
+    : statusLabel(record, deskTime);
   card.classList.toggle('review-needed', reviewing);
   if (record.status === 'verified') card.querySelector('.ring').classList.add('verified');
   const due = !householdMode && record.status === 'open' && checkDate && checkDate <= deskDay;
@@ -458,6 +468,13 @@ function renderErrand(record, accessState) {
   if (due && kind === 'refund') fact(part('facts'), 'What to check', 'Look for the posted credit for this return.');
   if (kind === 'refund') {
     fact(part('facts'), 'Merchant deadline', merchantDeadline ? dateLabel(merchantDeadline) : 'Unknown');
+  }
+  if (record.publicNotice) {
+    fact(part('facts'), 'Public district deadline', dateLabel(record.publicNotice.deadline));
+    const savedNote = part('note').closest('details');
+    savedNote.open = false;
+    savedNote.querySelector('summary').textContent = 'Follow-up you saved';
+    showPublicNotice(savedNote, record.publicNotice);
   }
   const replaceCard = (result, showEvidence = false) => {
     openEdits.delete(`setup-${id}`);
@@ -479,6 +496,7 @@ function renderErrand(record, accessState) {
   };
   if (record.refund) {
     fact(part('facts'), 'Return reference', record.refund.reference);
+    if (record.practiceCase) fact(part('facts'), 'Expected refund', money(record.refund.amountMinor, record.refund.currency));
     if (record.queuedFollowup) fact(part('facts'), 'Follow-up', 'Queued in the practice outbox');
     else if (record.pendingFollowup) fact(part('facts'), 'Follow-up', 'Queue confirmation pending');
     if (record.status !== 'stopped') renderRefund(part('evidence'), record, result => replaceCard(result, true), part('error'), busy => {
@@ -488,7 +506,8 @@ function renderErrand(record, accessState) {
     });
   }
   const canSetUp = Object.hasOwn(record, 'practicePlan') && record.status === 'open';
-  if (record.visit || record.bill || record.receiptPlan || canSetUp) {
+  const editableRefund = record.practiceCase && record.refund && record.status === 'open';
+  if (record.visit || record.bill || record.receiptPlan || canSetUp || editableRefund) {
     const panel = part('evidence');
     const source = part('note').closest('details');
     if (record.visit || record.bill) {
@@ -515,8 +534,8 @@ function renderErrand(record, accessState) {
         current.focus();
       }
     };
-    if (!canSetUp) renderHousehold(panel, part('facts'), record, run, deskTime);
-    if (canSetUp || (record.receiptPlan && record.status === 'open') || record.visitPlanEditable) {
+    if (!canSetUp && !record.refund) renderHousehold(panel, part('facts'), record, run, deskTime);
+    if (canSetUp || editableRefund || (record.receiptPlan && record.status === 'open' && !record.publicNotice) || record.visitPlanEditable) {
       renderPracticeSetup(panel, record, receiptSources, run, (dirty, details) => {
         const key = `setup-${id}`;
         if (dirty) openEdits.add(key);

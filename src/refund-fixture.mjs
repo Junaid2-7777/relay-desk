@@ -13,6 +13,14 @@ export const mondayRefund = Object.freeze({
   thread: 'thread-demo-refund'
 });
 
+function refundThread(reference) {
+  return reference === mondayRefund.reference ? mondayRefund.thread : 'thread-return:' + reference;
+}
+
+export function practiceRefundSubject(reference, amountMinor) {
+  return { ...mondayRefund, reference, amountMinor, thread: refundThread(reference) };
+}
+
 const monday = '2026-11-22T18:30:00.000Z';
 const plainRows = rows => rows.map(row => ({ ...row }));
 
@@ -125,7 +133,7 @@ export function openRefundFixture({ dataDir, clock = () => new Date() }) {
     WHERE link.issuer = ? AND link.thread = ? AND link.returnReference = ?
       AND refund_link_visible(link.issuedAt, ?)
       AND NOT EXISTS (
-        SELECT 1 FROM return_links AS other WHERE other.issuer = link.issuer AND other.thread = link.thread
+        SELECT 1 FROM return_links AS other WHERE other.issuer = link.issuer
           AND other.creditId = link.creditId AND other.returnReference <> link.returnReference
           AND refund_link_visible(other.issuedAt, ?)
       )
@@ -184,9 +192,9 @@ export function openRefundFixture({ dataDir, clock = () => new Date() }) {
     }
     const { account, linkedCreditIds = [] } = input;
     let confirmedIds = [];
-    if (linkedCreditIds.length && account === mondayRefund.account && reference === mondayRefund.reference) {
+    if (linkedCreditIds.length && account === mondayRefund.account) {
       const requestedIds = new Set(linkedCreditIds);
-      confirmedIds = merchantLinks.all(mondayRefund.merchantIssuer, mondayRefund.thread, reference, at, at)
+      confirmedIds = merchantLinks.all(mondayRefund.merchantIssuer, refundThread(reference), reference, at, at)
         .map(link => link.creditId)
         .filter(id => requestedIds.has(id));
     }

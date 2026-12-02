@@ -14,6 +14,7 @@ const clock = new Date(zonedInstant(process.env.RELAY_CLOCK ?? '2026-11-23T09:00
 const actions = new Map([
   ['unrelated-credit', [() => postCredit(false)]],
   ['matching-credit', [() => postCredit(true)]],
+  ['refund-credit', [postReturnCredit, 'CREDIT_LABEL', 'RETURN_REFERENCE', 'AMOUNT_MINOR']],
   ['refund-unlinked-credit', [postUnlinkedCredit, 'CREDIT_LABEL']],
   ['refund-link-credit', [linkRefundCredit, 'CREDIT_LABEL', 'merchant|unrelated']],
   ['refund-offline', [source => refundAvailability(source, false), 'merchant|credits']],
@@ -58,10 +59,11 @@ function postCredit(matches) {
   });
 }
 
-function withRefundCredit(label, publish) {
-  const id = `demo-unlinked-refund-${receiptIdentifier(label, 'a synthetic credit label')}`;
-  const { account, amountMinor, currency } = mondayRefund;
-  const terms = { id, account, amountMinor, currency, direction: 'incoming', status: 'posted', returnReference: null };
+function withRefundCredit(label, publish, returnReference = null, amountMinor = mondayRefund.amountMinor) {
+  const prefix = returnReference === null ? 'demo-unlinked-refund-' : 'practice-refund-';
+  const id = prefix + receiptIdentifier(label, 'a synthetic credit label');
+  const { account, currency } = mondayRefund;
+  const terms = { id, account, amountMinor, currency, direction: 'incoming', status: 'posted', returnReference };
   return withFixture(openRefundFixture, 'refund-fixture.sqlite', fixture => fixture.withinSnapshot(() => {
     const previous = fixture.inspect().credits.find(credit => credit.id === id);
     if (previous && (!Object.entries(terms).every(([field, value]) => previous[field] === value) ||
@@ -72,13 +74,24 @@ function withRefundCredit(label, publish) {
   }));
 }
 
+function postFixtureCredit(fixture, previous, terms) {
+  if (previous) return previous;
+  const credit = { ...terms, postedAt: clock.toISOString() };
+  fixture.putCredit(credit);
+  return credit;
+}
+
 function postUnlinkedCredit(label) {
-  return withRefundCredit(label, (fixture, previous, terms) => {
-    if (previous) return previous;
-    const credit = { ...terms, postedAt: clock.toISOString() };
-    fixture.putCredit(credit);
-    return credit;
-  });
+  return withRefundCredit(label, postFixtureCredit);
+}
+
+function postReturnCredit(label, reference, amountText) {
+  const returnReference = receiptIdentifier(reference, 'a practice return reference');
+  const amountMinor = Number(amountText);
+  if (!/^[1-9]\d*$/u.test(amountText) || !Number.isSafeInteger(amountMinor)) {
+    throw new Error('Enter a positive INR credit amount in whole paise.');
+  }
+  return withRefundCredit(label, postFixtureCredit, returnReference, amountMinor);
 }
 
 function linkRefundCredit(label, kind) {

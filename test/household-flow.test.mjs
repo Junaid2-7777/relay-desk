@@ -122,6 +122,105 @@ function errand(brief, kind) {
   return record;
 }
 
+test('a saved refund uses its own return, permissions and posted credit across restart', async t => {
+  const home = await startHousehold(t, false);
+  const seed = errand(await home.desk(), 'refund');
+  const note = 'The practice shop promised to refund my returned kettle. Check on Friday.';
+  const saved = await home.request('/api/errands', { note }, 201);
+  const setup = (record, terms, status) => home.request(`/api/errands/${saved.id}/setup`, {
+    revision: record.revision, capability: 'refund', ...terms
+  }, status);
+  const check = checkpointId => home.request(`/api/errands/${saved.id}/check-refund`, { checkpointId });
+  const reference = 'kettle-return-82';
+  const terms = { subject: reference, amountMinor: 47425 };
+  assert.notEqual(saved.id, seed.id);
+  assert.equal(saved.refund, undefined);
+  await setup(saved, { ...terms, subject: seed.refund.reference }, 400);
+  await setup(saved, { ...terms, amountMinor: 0 }, 400);
+  const configured = await setup(saved, terms);
+  assert.equal(configured.id, saved.id);
+  assert.equal(configured.note, note);
+  assert.equal(configured.checkDate, saved.checkDate);
+  assert.deepEqual(configured.refundAccess, {});
+  assert.deepEqual(await check('before-grant'), configured);
+  assert.deepEqual((await home.native('refund')).reads, []);
+  assert.equal((await home.draft(configured)).recipient, undefined);
+  await home.queue(configured, await home.draft(seed), 404);
+  assert.deepEqual((await home.native('outbox')).attempts, []);
+
+  const { merchantIssuer: issuer, thread, account, currency } = configured.refund;
+  const merchantScope = { issuer, thread, reference };
+  const ledgerScope = { account, reference };
+  const provider = home.provider(openRefundFixture);
+  const event = { id: 'kettle-promise', issuer, thread, returnReference: reference, type: 'promise', occurredAt: monday };
+  provider.putEvent(event);
+  home.operator(['refund-credit', 'other-kettle', 'another-practice-return', '47425']);
+  home.operator(['refund-credit', 'partial-kettle', reference, '1000']);
+  const merchant = await home.refundAccess(configured, 'merchant', 'allowed');
+  assert.deepEqual(merchant.refundAccess.merchant.scope, merchantScope);
+  const promise = await check('merchant-only');
+  assert.equal(promise.merchantEvent.id, event.id);
+  assert.equal(promise.status, 'open');
+  assert.deepEqual(promise.evidence, []);
+  assert.deepEqual((await home.native('refund')).reads.map(row => row.scope), [merchantScope]);
+  const allowed = await home.refundAccess(promise, 'credits', 'allowed');
+  assert.deepEqual(allowed.refundAccess.credits.scope, ledgerScope);
+  const pending = await check('wrong-and-partial');
+  assert.equal(pending.status, 'open');
+  assert.deepEqual(pending.evidence, []);
+  assert.deepEqual((await home.native('refund')).reads.map(row => row.scope), [
+    merchantScope, merchantScope, { ...ledgerScope, linkedCreditIds: [] }
+  ]);
+  await home.restart(tuesday);
+  const exact = home.operator(['refund-credit', 'returned-kettle', reference, '47425']);
+  assert.deepEqual(home.operator(['refund-credit', 'returned-kettle', reference, '47425']), exact);
+  home.operator(['refund-credit', 'returned-kettle', 'different-reference', '47425'], 1);
+  const verified = (await home.checkpoint()).errands.find(row => row.id === saved.id);
+  assert.equal(verified.status, 'verified');
+  assert.deepEqual(verified.evidence, [{
+    source: 'credits', reference: exact.id, amountMinor: terms.amountMinor, currency, postedAt: exact.postedAt
+  }]);
+  await home.restart();
+  const brief = await home.desk();
+  assert.deepEqual(brief.errands.find(row => row.id === saved.id), verified);
+  assert.deepEqual(errand(brief, 'refund'), seed);
+  assert.deepEqual(await check('after-verification'), verified);
+  assert.deepEqual((await home.native('outbox')).messages, []);
+  await setup(verified, terms, 409);
+});
+
+test('correcting a practice refund clears earlier evidence and requires new grants', async t => {
+  const home = await startHousehold(t, false);
+  const saved = await home.request('/api/errands', { note: 'Track the practice return.' }, 201);
+  const path = `/api/errands/${saved.id}`;
+  const setup = (record, subject, status) => home.request(path + '/setup', {
+    revision: record.revision, capability: 'refund', subject, amountMinor: 100
+  }, status);
+  const first = await setup(saved, 'original-return');
+  for (const source of ['merchant', 'credits']) {
+    const current = (await home.desk()).errands.find(row => row.id === saved.id);
+    await home.refundAccess(current, source, 'allowed');
+  }
+  const checked = await home.request(path + '/check-refund', {});
+  assert.ok(checked.checks.credits.checkedAt);
+  const revised = await setup(checked, 'corrected-return');
+  assert.deepEqual(await setup(revised, 'corrected-return'), revised);
+  assert.deepEqual(revised.checks, {});
+  assert.deepEqual(revised.evidence, []);
+  assert.equal(revised.merchantEvent, null);
+  assert.equal(revised.refundAccess.merchant.status, 'withdrawn');
+  assert.equal(revised.refundAccess.credits.status, 'withdrawn');
+  await setup(first, 'stale-edit', 409);
+  await home.request(path + '/setup', { revision: revised.revision, capability: 'visit' }, 409);
+  const previous = (await home.native('refund')).reads.length;
+  home.operator(['refund-credit', 'original-credit', 'original-return', '100']);
+  assert.deepEqual(await home.request(path + '/check-refund', {}), revised);
+  assert.equal((await home.native('refund')).reads.length, previous);
+  const granted = await home.refundAccess(revised, 'credits', 'allowed');
+  assert.equal(granted.refundAccess.credits.scope.reference, 'corrected-return');
+  assert.equal((await home.request(path + '/check-refund', {})).status, 'open');
+});
+
 test('a reopened desk cannot use future standing grants or spend an exact approval before it was given', async t => {
   const household = await startHousehold(t);
   const before = '2026-11-23T03:29:59.999Z';

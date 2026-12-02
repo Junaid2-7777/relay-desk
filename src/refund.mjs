@@ -17,11 +17,10 @@ export function refundLinkVisibleAt(link, asOf) {
 
 function isLinked(credit, refund, links, asOf) {
   if (credit.returnReference !== null || !refund.merchantIssuer || !refund.thread) return false;
-  const references = new Set(links
-    .filter(link => link.issuer === refund.merchantIssuer && link.thread === refund.thread && link.creditId === credit.id &&
-      refundLinkVisibleAt(link, asOf))
-    .map(link => link.returnReference));
-  return references.size === 1 && references.has(refund.reference);
+  const issued = links.filter(link => link.issuer === refund.merchantIssuer && link.creditId === credit.id &&
+    refundLinkVisibleAt(link, asOf));
+  return issued.some(link => link.thread === refund.thread && link.returnReference === refund.reference) &&
+    issued.every(link => link.returnReference === refund.reference);
 }
 
 export function matchRefundCredit(refund, {credits = [], links = []} = {}, asOf = Infinity) {
@@ -55,7 +54,7 @@ export function refundGrant(subject, source, choice, previous, now) {
 const fingerprint = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 export function checkRefund(record, fixture, now, checkpointId) {
-  const subject = fixture.subject;
+  const subject = record.refund?.account ? record.refund : fixture.subject;
   const allowed = (source, at = now) => {
     const grant = record.refundAccess?.[source];
     return grant?.operation === 'read' && refundAccess(grant, at) === 'allowed' &&

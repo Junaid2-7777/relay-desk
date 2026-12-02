@@ -11,8 +11,10 @@ import { billDecision, orderChecks } from '../shared/brief-order.mjs';
 import { activeGrant, makeGrant, sameInvoice, scopes, seedHousehold } from './household.mjs';
 import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
+import { districtProof, districtSource } from './notice-evidence.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
+import { practiceRefundSubject } from './refund-fixture.mjs';
 import { checkRefund, refundGrant, refundSources } from './refund.mjs';
 import { confirmVisitConflict, projectVisitOptions } from './visit.mjs';
 
@@ -214,12 +216,15 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       return projectErrand(next === record ? record : revise(next, record.revision));
     });
   }
+  function seedRefund(record) {
+    return record.id === 'demo-refund' && refundFixture && record.refund?.reference === refundFixture.subject.reference;
+  }
   function withRefund(id, action) {
     return changeCase(id, record => {
-      if (!refundFixture || record.refund?.reference !== refundFixture.subject.reference) {
+      if (!refundFixture || (!seedRefund(record) && !(household && record.practiceCase && record.refund?.account))) {
         throw new DeskError('This errand has no connected refund source.', 404);
       }
-      return action(record);
+      return action(record, record.refund.account ? record.refund : refundFixture.subject);
     });
   }
   function requireRevision(record, revision, code) {
@@ -238,8 +243,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     return household && record.practiceCase && record.visit ? { ...record, visitPlanEditable: canEditVisit(record) } : record;
   }
   function pendingFollowup(record) {
-    if (!household?.outbox || !record.refund || record.queuedFollowup ||
-        record.refund.reference !== refundFixture?.subject.reference) return null;
+    if (!household?.outbox || !seedRefund(record) || record.queuedFollowup) return null;
     const action = journal.latest(record.id, 'followup');
     return ['prepared', 'unknown', 'committed'].includes(action?.status) ? action.payload : null;
   }
@@ -324,7 +328,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       const fixed = fixedProposal(note, day, sources);
       return intakePlanner ? intakePlanner.review(note, day, sources, fixed) : fixed;
     },
-    save({ note: input, goal, checkDate, requestId, previewId }) {
+    save({ note: input, goal, checkDate, requestId, previewId }, { publicNotice, districtSubject, confirmNotice } = {}) {
       if (requestId !== undefined && (typeof requestId !== 'string' || !requestIdPattern.test(requestId))) {
         throw new DeskError('Use a valid save reference.');
       }
@@ -332,7 +336,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       const requestedGoal = goal == null ? undefined : requiredText(goal, 'a goal', 4000);
       const requestedDate = checkDate === undefined ? undefined : optionalDate(checkDate);
       const intent = requestId && createHash('sha256').update(JSON.stringify({
-        note, goal: requestedGoal, checkDate: requestedDate, previewId
+        note, goal: requestedGoal, checkDate: requestedDate, previewId,
+        ...(publicNotice && { noticeId: publicNotice.id, districtSubject })
       })).digest('hex');
       const conflict = () => new DeskError('This errand was already saved. Reload the desk to review it.', 409);
 
@@ -364,15 +369,29 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           ...(practice ? { practiceCase: true } : {}),
           ...(household ? { practicePlan: proposal.practicePlan, plannerMode: proposal.plannerMode } : {})
         };
+        if (publicNotice) {
+          if (!household || !districtSubject) throw new DeskError('Use the practice desk to save this follow-up.');
+          Object.assign(record, {
+            kind: 'receipt', owner: districtSource.label, publicNotice,
+            receiptPlan: { issuer: districtSource.issuer, subject: districtSubject, ...districtProof, available: true },
+            issue: 'receipt-permission', grants: {}
+          });
+          delete record.practicePlan;
+        }
 
         // Older rows lack a saved request, so compare the fields still in the record.
         if (existing) {
           if (record.note !== existing.note || record.goal !== existing.goal || record.checkDate !== existing.checkDate ||
+              record.publicNotice?.id !== existing.publicNotice?.id ||
               (reviewed && existing.practicePlan !== undefined && (existing.plannerMode !== reviewed.plannerMode ||
                 JSON.stringify(existing.practicePlan) !== JSON.stringify(reviewed.practicePlan)))) throw conflict();
           return projectErrand(existing);
         }
 
+        if (publicNotice) {
+          confirmNotice();
+          household.receipt.fixture.putSource(districtSource);
+        }
         if (!insert.run(record.id, record.revision, JSON.stringify(record)).changes) throw conflict();
         if (requestId) insertSave.run(record.id, intent);
         return record;
@@ -423,7 +442,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           ? 'Hello, could you check the status of the refund we discussed? Please let me know when it was issued and any reference I can use to find it. Thank you.'
           : `Hello, could you share an update on this? Thank you.\n\n${errand.goal}`,
         ...(!practice ? { draftRevision: 0 } : {}),
-        ...(household?.outbox && errand.refund && errand.status === 'open' && !errand.queuedFollowup ? followupTerms : {})
+        ...(household?.outbox && seedRefund(errand) && errand.status === 'open' && !errand.queuedFollowup ? followupTerms : {})
       };
     },
     saveLocalDraft(id, { text, draftRevision }) {
@@ -497,7 +516,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       }
 
       const existing = journal.dispatch(id, current => {
-        if (current.refund?.reference !== refundFixture.subject.reference) {
+        if (!seedRefund(current)) {
           throw new DeskError('This errand has no practice shop.', 404);
         }
         const previous = journal.latest(id, 'followup');
@@ -549,13 +568,13 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       if (!refundSources.includes(source) || !['allowed', 'declined', 'withdrawn'].includes(choice)) {
         throw new DeskError('Choose a refund source and a permission.');
       }
-      return withRefund(id, record => {
+      return withRefund(id, (record, subject) => {
         requireRevision(record, revision);
         if (record.status === 'stopped' && choice === 'allowed') {
           throw new DeskError('Resume tracking before allowing access.', 409);
         }
         const previous = record.refundAccess[source];
-        const grant = refundGrant(refundFixture.subject, source, choice, previous, clock());
+        const grant = refundGrant(subject, source, choice, previous, clock());
         return { ...record, refundAccess: { ...record.refundAccess, [source]: grant } };
       });
     },
@@ -580,17 +599,34 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           : { ...withoutAccess, status: 'stopped', stoppedStatus: record.status };
       });
     },
-    setup(id, { revision, capability, issuer, subject, service, owner, type, status, windowStart, windowEnd }) {
-      if (!household || !['receipt', 'visit'].includes(capability)) throw new DeskError('Choose a practice capability.');
+    setup(id, { revision, capability, issuer, subject, amountMinor, service, owner, type, status, windowStart, windowEnd }) {
+      if (!household || !['receipt', 'visit', 'refund'].includes(capability)) throw new DeskError('Choose a practice capability.');
       return changeCase(id, record => {
         requireRevision(record, revision);
+        if (record.publicNotice) throw new DeskError('This follow-up keeps its original district and application reference.', 409);
         const editingReceipt = capability === 'receipt' && Boolean(record.receiptPlan) && !record.visit;
         const editingVisit = capability === 'visit' && canEditVisit(record);
-        const firstPlan = !record.visit && !record.receiptPlan && Object.hasOwn(record, 'practicePlan');
-        if (record.status !== 'open' || (!editingReceipt && !editingVisit && !firstPlan)) {
+        const editingRefund = capability === 'refund' && record.practiceCase && Boolean(record.refund);
+        const firstPlan = !record.visit && !record.receiptPlan && !record.refund && Object.hasOwn(record, 'practicePlan');
+        if (record.status !== 'open' || (!editingReceipt && !editingVisit && !editingRefund && !firstPlan)) {
           throw new DeskError('This errand cannot change its agreed plan.', 409);
         }
         const { practicePlan, ...existing } = record;
+        if (capability === 'refund') {
+          const reference = receiptIdentifier(subject, 'a practice return reference');
+          if (!refundFixture || reference === refundFixture.subject.reference) {
+            throw new DeskError('Use a new practice return reference for this errand.');
+          }
+          if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new DeskError('Enter a positive INR refund amount in whole paise.');
+          if (record.refund?.reference === reference && record.refund.amountMinor === amountMinor) return record;
+          const refundAccess = Object.fromEntries(Object.entries(record.refundAccess ?? {}).map(([source, grant]) => [
+            source, grant.status === 'withdrawn' ? grant : { ...grant, status: 'withdrawn', revision: grant.revision + 1, expiresAt: null }
+          ]));
+          return {
+            ...existing, kind: 'refund', owner: 'Demo shop', refund: practiceRefundSubject(reference, amountMinor),
+            refundAccess, merchantEvent: null, checks: {}, evidence: [], refundCheckpoints: []
+          };
+        }
         if (capability === 'receipt') {
           const sources = household.receipt.fixture.sources();
           const receiptPlan = normalizeReceiptPlan({ issuer, subject, type, status }, sources);

@@ -11,9 +11,23 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 
 ## Compare the public deadline
 
-The 28-second recording shows a live comparison from the running desk. First open **Source checks**, then compare the notices. Both publisher links, the dates checked and the original verification rows are visible in the result. [Live Olostep recording](media/relay-desk-olostep.mp4)
+The recording follows one practice application from live Ministry notices to a district receipt in the simulation. [Live Olostep recording](media/relay-desk-olostep.mp4)
 
-Open the practice desk with `npm run demo:sources -- --reset`. With an Olostep key configured, the desk reads both registered Ministry notices and shows the district deadline change from 30 November to 15 December 2026. Open either source to check the date independently. A student still needs the district's own verification receipt to know what happened to an application. [Olostep configuration and live evidence](olostep.md)
+1. Start `npm run demo:sources -- --reset --cold` for the live Olostep read, or `npm run reset -- --cold` to replay both editions offline. Open **Source checks** and choose **Compare notices**. The district deadline moved from **30 November to 15 December 2026**. Open the publisher links or read the original passages on screen. [Olostep configuration and live evidence](olostep.md)
+2. Enter the synthetic reference `nmmss-204` and choose **12 December** for **Your next check**. Save the scholarship follow-up. In the new errand, open **Ministry notice on your follow-up**. The official deadline and chosen date appear separately. Refresh the desk and find the same open case. No receipt access has been granted.
+3. On that errand, open **Permissions** and allow the issuer receipt. In a second terminal, use the same practice data directory and operator clock as the desk. Publish a school receipt and a district receipt for a different subject. Select **Check your errands** and confirm this application stays open.
+
+   ```console
+   npm run demo:evidence -- receipt-source school-practice "Practice school"
+   npm run demo:evidence -- receipt-record school-practice nmmss-204 district-verification verified school-204
+   npm run demo:evidence -- receipt-record district-practice nmmss-999 district-verification verified district-999
+   ```
+
+4. Publish the correlated district receipt and select **Check your errands** again. The same errand shows **District verification complete** and **district-204**. The district record verifies this stage of the synthetic case. The source panel still shows the public deadline.
+
+   ```console
+   npm run demo:evidence -- receipt-record district-practice nmmss-204 district-verification verified district-204
+   ```
 
 Choose **Check equipment connection** to see the most recent event for the practice equipment twin. The labeled replay shows a disconnect. Point out separately what the broadband provider confirmed and what the calendar recorded. A fresh connection event can help someone prepare for the visit. [Cyberwave configuration and replay](cyberwave.md)
 
@@ -53,6 +67,13 @@ Use a running practice desk and a second terminal pointed at its practice direct
 2. Run `npm run demo:evidence -- receipt-record practice-centre key-17 acknowledgement pending ack-1`. Select **Check your errands**. The acknowledgement appears as issuer activity and the errand stays open.
 3. Run `npm run demo:evidence -- receipt-offline practice-centre`, then publish the matching record with `npm run demo:evidence -- receipt-record practice-centre key-17 key-return received proof-1`. Check the desk again. It shows the issuer outage and preserves the previous successful check. The fixture's native read log at `/api/fixture/receipt` shows the two failed attempts.
 4. Run `npm run demo:evidence -- receipt-online practice-centre` and check again. The card shows the matching receipt `proof-1`. Compare its issuer and reference with the native record. The receipt timestamp comes from the operator’s `RELAY_CLOCK`.
+
+## Track a refund you entered
+
+1. Start `npm run reset -- --cold` in a fresh practice directory. Enter **“I returned a kettle. Check whether my refund arrives on Friday.”** Review and save the errand.
+2. In **Set up a practice check**, choose **Track a practice refund**. Confirm reference `kettle-return-82` and expected credit **₹474.25**. In **Refund evidence and access**, allow **Incoming credits**. The shop thread remains private unless you allow that separate scope.
+3. In a second terminal, point the fixture operator at the same practice directory. Publish the same amount for another return by running `npm run demo:evidence -- refund-credit wrong-kettle other-return 47425`. Check the new errand. It stays open and reads only its agreed return.
+4. Reopen the same practice desk with `npm run demo`. Publish `npm run demo:evidence -- refund-credit matched-kettle kettle-return-82 47425` and check again. The original errand verifies against **practice-refund-matched-kettle**. The preloaded refund stays open, and the new errand makes no outbox attempt. [Transfer check](../test/household-flow.test.mjs)
 
 ## Book through a different practice provider
 

@@ -29,7 +29,7 @@ The independent planner comparison and participant observations are project evid
 
 ## Sponsor entries
 
-- [x] Record the working comparison with **Live via Olostep** visible and both passages behind the deadline change. [Live recording](demo.md#compare-the-public-deadline)
+- [x] Record the working comparison with **Live via Olostep**, both source passages, a saved next check and the synthetic district's matching receipt. [Live recording](demo.md#compare-the-public-deadline)
 - [ ] Publish a LinkedIn or X post tagging Olostep. The sponsor selects winners from those posts. [Live results and reproduction](olostep.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#olostep)
 - [x] Verify an authenticated Cyberwave read on the hosted practice twin. The provider returned empty history and the desk displayed an unknown connection state. [Hosted observation](cyberwave.md#hosted-observation)
 - [ ] Record a matching live connection event if the provider persists one. The labeled replay demonstrates the disconnect path. Include the Cyberwave integration when submitting through the participant dashboard. [Cyberwave setup](cyberwave.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#cyberwave)

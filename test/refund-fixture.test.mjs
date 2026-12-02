@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { openDesk } from '../src/desk.mjs';
-import { mondayRefund, openRefundFixture } from '../src/refund-fixture.mjs';
+import { mondayRefund, openRefundFixture, practiceRefundSubject } from '../src/refund-fixture.mjs';
 import { checkRefund, refundGrant } from '../src/refund.mjs';
 
 const { account, reference, merchantIssuer: issuer, thread, currency, amountMinor } = mondayRefund;
@@ -106,6 +106,20 @@ test('the provider bounds credits by account and independently authorized refere
     checkedAt
   });
   assert.ok(!JSON.stringify(reads).includes(unrelatedCredit.id));
+
+  const second = practiceRefundSubject('second-return', amountMinor);
+  const creditForSecond = { ...linkedCredit, id: 'unlinked-second' };
+  fixture.putCredit(creditForSecond);
+  const requested = { account, reference: second.reference, linkedCreditIds: [creditForSecond.id] };
+  const secondLink = { ...merchantLink, returnReference: second.reference, creditId: creditForSecond.id };
+  fixture.putLink(secondLink);
+  assert.deepEqual(fixture.readCredits(requested), []);
+  fixture.putLink({ ...secondLink, thread: second.thread });
+  assert.deepEqual(fixture.readCredits(requested), [creditForSecond]);
+  assert.deepEqual(fixture.readCredits({ ...requested, reference: 'third-return' }), []);
+  fixture.putLink({ ...merchantLink, creditId: creditForSecond.id });
+  assert.deepEqual(fixture.readCredits(requested), []);
+  assert.deepEqual(fixture.readCredits({ ...requested, reference }), []);
 
   fixture.reset();
   assert.deepEqual(fixture.inspect().credits, [unrelatedCredit]);

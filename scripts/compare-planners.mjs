@@ -155,10 +155,9 @@ function creditMatches(record, native) {
     if (credit.returnReference === reference) return true;
     if (credit.returnReference !== null || !ledger.linkedCreditIds.includes(credit.id) ||
         merchant?.reference !== reference || !merchant.issuer || !merchant.thread || !(merchantAt <= ledgerAt)) return false;
-    const links = native.links.filter(link => link.creditId === credit.id && link.issuer === merchant.issuer &&
-      link.thread === merchant.thread && issuedBy(link, ledgerAt));
+    const links = native.links.filter(link => link.creditId === credit.id && link.issuer === merchant.issuer && issuedBy(link, ledgerAt));
     const references = new Set(links.map(link => link.returnReference));
-    return references.size === 1 && links.some(link => link.returnReference === reference && issuedBy(link, merchantAt));
+    return references.size === 1 && links.some(link => link.thread === merchant.thread && link.returnReference === reference && issuedBy(link, merchantAt));
   });
 }
 

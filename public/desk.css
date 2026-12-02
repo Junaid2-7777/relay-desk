@@ -291,6 +291,16 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
   border-block-start: 1px solid color-mix(in srgb, var(--carbon) 45%, var(--ink));
   font-size: .875rem;
 }
+.scholarship-followup {
+  margin-block-start: 1.25rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--carbon) 45%, var(--ink));
+}
+.scholarship-followup legend { padding: 0; font-size: 1.1rem; font-weight: 700; }
+.scholarship-followup label { margin-block-start: .75rem; }
+.scholarship-followup input { max-inline-size: 100%; }
+.source blockquote { margin: 0; padding-block-end: .75rem; }
+.source a { color: var(--violet); }
 .site-check {
   padding: 1.25rem clamp(.95rem, 3.5vw, 1.75rem);
   border-block-end: 1px solid var(--line);
