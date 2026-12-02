@@ -25,7 +25,7 @@ With the local preview running, verify the full practice replay from another ter
 node hosted/check.mjs http://127.0.0.1:4175/practice/
 ```
 
-For an authorised Vercel release, publish the contents of `website/dist` as a static project. The output includes the site configuration and can be built again from the same source. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json)
+The [Vercel project configuration](../vercel.json) builds from the repository root and publishes `website/dist` as a static site. Use the Other framework preset and keep the repository root as the project root. [Vercel static configuration](https://vercel.com/docs/project-configuration/vercel-json)
 
 The hero's paper still life was made with OpenAI ImageGen and encoded as two WebP sizes for the product page. [Hero artwork](assets/receipt-desk.webp)
 

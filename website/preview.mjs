@@ -31,7 +31,7 @@ export async function createPreviewServer() {
     if (error.code === 'ENOENT') throw new Error('Run node website/build.mjs before previewing the site.', { cause: error });
     throw error;
   }
-  const config = JSON.parse(await readFile(resolve(built, 'vercel.json'), 'utf8'));
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   const headers = Object.fromEntries(config.headers[0].headers.map(({ key, value }) => [key, value]));
   return createServer(async (request, response) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -52,7 +52,7 @@ export async function createPreviewServer() {
     }
     const path = pathname === '/' || pathname === '/practice/' ? `${pathname}index.html` : pathname;
     const type = mimeTypes.get(extname(path));
-    if (!type || path === '/vercel.json' || !/^\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*$/i.test(path)) {
+    if (!type || !/^\/(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*$/i.test(path)) {
       response.writeHead(404, headers).end();
       return;
     }

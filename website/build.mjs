@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 
 const site = await realpath(fileURLToPath(new URL('./', import.meta.url)));
 const output = join(site, 'dist');
-const landingFiles = ['index.html', 'site.css', 'site.mjs', 'lab.mjs', 'vercel.json'];
+const landingFiles = ['index.html', 'site.css', 'site.mjs', 'lab.mjs'];
 const practiceFiles = ['demo.css', 'demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
 const practiceNavigationMarker = '<!-- product-site-navigation -->';
 const practiceNavigation = '<div class="wrap"><a class="product-return" href="../">Back to product site</a></div>';

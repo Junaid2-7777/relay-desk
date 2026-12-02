@@ -47,6 +47,9 @@ try {
   }
   browser = await chromium.launch();
   const { page, errors } = await visit(320, url);
+  for (const path of ['./.env', './api/errands', './vercel.json']) {
+    assert.equal((await page.request.get(new URL(path, url).href)).status(), 404);
+  }
   const lab = page.locator('[data-lab]');
   const refund = lab.locator('[data-lab-tab="refund"]');
   const bill = lab.locator('[data-lab-tab="bill"]');
