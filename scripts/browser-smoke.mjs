@@ -497,7 +497,7 @@ test('review the revised bill at 320 pixels and retain focus and evidence after 
 });
 
 test('save the public deadline with an application and verify only its matching district receipt', { timeout: 60_000 }, async t => {
-  const { page, origin, dataDir } = await openDesk(t, {
+  const { page, origin, dataDir, clock } = await openDesk(t, {
     name: 'scholarship-followup-320', width: 320, householdMode: true, warm: false
   });
   const subject = 'nmmss-browser-204';
@@ -554,6 +554,7 @@ test('save the public deadline with an application and verify only its matching 
     assert.equal(await receiptCheck.count(), 0);
     await card.locator('summary').filter({ hasText: 'Permissions' }).click();
     await card.getByText(`Read receipt records for ${subject} from district-practice.`).waitFor();
+    clock.now = '2026-11-23T09:02:00+05:30';
     await Promise.all([
       page.waitForResponse(response => response.url().endsWith('/household-access') && response.ok()),
       card.getByRole('button', { name: 'Allow issuer receipt' }).click()
@@ -580,7 +581,7 @@ test('save the public deadline with an application and verify only its matching 
     await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
     assert.equal(receiptRequests.length, 2);
     assert.deepEqual(receiptRequests[0], receiptRequests[1]);
-    const scope = { issuer: districtRecord.issuer, subject, checkedAt: districtRecord.occurredAt };
+    const scope = { issuer: districtRecord.issuer, subject, checkedAt: new Date(clock.now).toISOString() };
     assert.deepEqual(operator.inspect().reads, [scope]);
     operator.putReceipt({ ...districtRecord, subject, id: 'district-browser-match' });
     await retry();

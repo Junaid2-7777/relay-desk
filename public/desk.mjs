@@ -1,5 +1,5 @@
 import { grantActiveAt, grantStateAt, orderChecks, reviewNeeded } from '../shared/brief-order.mjs';
-import { evidenceInstant } from '../shared/evidence-time.mjs';
+import { evidenceInstant, kolkataDay } from '../shared/evidence-time.mjs';
 import { privateDueState } from '../shared/private-portfolio.mjs';
 import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
@@ -111,6 +111,9 @@ async function request(path, { method = 'GET', body, file, previewToken } = {}) 
   }
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.error), { code: result.code, status: response.status });
+  const actionTime = response.headers.get('X-Relay-Desk-Time');
+  const actionInstant = evidenceInstant(actionTime);
+  if (actionInstant > evidenceInstant(deskTime)) showDeskDay(kolkataDay(new Date(actionInstant)), actionTime);
   if (path === '/api/desk' || path === '/api/checkpoint') {
     if (typeof result.deskContext !== 'string' || !result.deskContext ||
         (deskContext !== undefined && result.deskContext !== deskContext)) {
@@ -1190,7 +1193,8 @@ async function checkErrands(focusId) {
       return local?.revision > record.revision ? local : record;
     });
     result.errands.unshift(...newer.values());
-    showBrief(result);
+    const latestDay = evidenceInstant(result.now) < evidenceInstant(deskTime) ? { today: deskDay, now: deskTime } : {};
+    showBrief({ ...result, ...latestDay });
     checkpointStatus.textContent = result.conflicts.length ? 'Some errands changed during the check. Check again to update them.' : 'Errands checked.';
   } catch (error) {
     checkpointStatus.textContent = error.message;

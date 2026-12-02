@@ -126,6 +126,10 @@ export function createDeskServer({
     desk.checkDeskContext();
     return body;
   }
+  function sendPracticeCase(response, record) {
+    response.setHeader('X-Relay-Desk-Time', (clock?.() ?? new Date()).toISOString());
+    return send(response, 200, record);
+  }
   async function serve(request, response) {
     try {
       const { host, origin } = request.headers;
@@ -308,21 +312,21 @@ export function createDeskServer({
       if (refundFixture && refund && method === 'POST') {
         const [, id, action] = refund;
         const body = await checkedBody(request);
-        return send(response, 200, action === 'refund-access' ? desk.refundAccess(id, body) : desk.checkRefund(id, body.checkpointId));
+        return sendPracticeCase(response, action === 'refund-access' ? desk.refundAccess(id, body) : desk.checkRefund(id, body.checkpointId));
       }
       const receipt = /^\/api\/errands\/([\w-]+)\/check-receipt$/.exec(pathname);
       if (household && receipt && method === 'POST') {
         const { checkpointId, revision, ...unexpected } = await checkedBody(request);
         if (Object.keys(unexpected).length) throw new DeskError('Check one saved issuer record.');
-        return send(response, 200, desk.checkReceipt(receipt[1], checkpointId, revision));
+        return sendPracticeCase(response, desk.checkReceipt(receipt[1], checkpointId, revision));
       }
       const decision = /^\/api\/errands\/([\w-]+)\/(household-access|bill-choice|visit-choice|setup)$/.exec(pathname);
       if (household && decision && method === 'POST') {
         const [, id, action] = decision;
         const body = await checkedBody(request);
-        if (action === 'setup') return send(response, 200, desk.setup(id, body));
-        if (action === 'visit-choice') return send(response, 200, desk.visitChoice(id, body));
-        return send(response, 200, action === 'bill-choice' ? desk.billChoice(id, body) : desk.householdAccess(id, body));
+        if (action === 'setup') return sendPracticeCase(response, desk.setup(id, body));
+        if (action === 'visit-choice') return sendPracticeCase(response, desk.visitChoice(id, body));
+        return sendPracticeCase(response, action === 'bill-choice' ? desk.billChoice(id, body) : desk.householdAccess(id, body));
       }
       throw new DeskError('This page could not be found.', 404);
     } catch (error) {
