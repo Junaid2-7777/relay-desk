@@ -9,7 +9,7 @@ const site = await realpath(fileURLToPath(new URL('./', import.meta.url)));
 const output = join(site, 'dist');
 const landingFiles = ['index.html', 'site.mjs', 'lab.mjs'];
 const landingStyles = ['site.css', 'evidence.css', 'journey.css', 'lab-motion.css', 'stage.css'];
-const practiceFiles = ['demo.css', 'demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
+const practiceFiles = ['demo.mjs', 'demo.json', 'mark.svg', 'wordmark-reversed.svg'];
 const walkthroughFiles = ['tour.css', 'tour.mjs'];
 const practiceHome = 'href="https://relay-desk-site.vercel.app/"';
 const practiceNavigationMarker = '<!-- product-site-navigation -->';
@@ -82,17 +82,20 @@ async function buildWebsite() {
   try {
     await Promise.all([assets, practice, walkthrough].map(directory => mkdir(directory, { recursive: true })));
     await run(process.execPath, [fileURLToPath(new URL('../hosted/build.mjs', import.meta.url)), '--output', replay]);
-    const [practicePage, walkthroughTemplate, tourChapters, styles] = await Promise.all([
+    const [practicePage, walkthroughTemplate, tourChapters, styles, practiceStyles, navigationStyles] = await Promise.all([
       readFile(join(replay, 'index.html'), 'utf8'),
       readFile(join(walkthroughSource, 'index.html'), 'utf8'),
       readFile(join(walkthroughSource, 'chapters.html'), 'utf8'),
-      Promise.all(landingStyles.map(file => readFile(join(site, file), 'utf8')))
+      Promise.all(landingStyles.map(file => readFile(join(site, file), 'utf8'))),
+      readFile(join(replay, 'demo.css'), 'utf8'),
+      readFile(join(site, 'navigation.css'), 'utf8')
     ]);
     const linkedPractice = insertMarkup(practicePage, practiceHome, 'href="../"');
     const walkthroughPage = insertMarkup(walkthroughTemplate, tourChaptersMarker, tourChapters);
     await Promise.all([
       ...landingFiles.map(file => copyFile(join(site, file), join(staged, file))),
-      writeFile(join(staged, 'site.css'), styles.join('\n')),
+      writeFile(join(staged, 'site.css'), [...styles, navigationStyles].join('\n')),
+      writeFile(join(practice, 'demo.css'), [practiceStyles, navigationStyles].join('\n')),
       ...practiceFiles.map(file => copyFile(join(replay, file), join(practice, file))),
       ...walkthroughFiles.map(file => copyFile(join(walkthroughSource, file), join(walkthrough, file))),
       writeFile(join(practice, 'index.html'), insertMarkup(linkedPractice, practiceNavigationMarker, practiceNavigation)),

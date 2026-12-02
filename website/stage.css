@@ -5,7 +5,7 @@
 
 @supports (backdrop-filter: blur(1px)) {
   .site-header[data-scrolled] {
-    background: linear-gradient(90deg, var(--ink) min(50vw, 19rem), #321d3de8 72%);
+    background: linear-gradient(90deg, var(--ink) min(58vw, 19rem), #321d3de8 72%);
     backdrop-filter: blur(18px) saturate(1.18);
   }
 }
@@ -144,11 +144,11 @@
     transition: opacity .5s var(--ease), translate .7s var(--ease);
     transition-delay: var(--enter-delay, 0ms);
   }
-  [data-motion] [data-enter]:not([data-entered], :focus-within, :target) {
+  [data-motion] [data-enter]:not([data-entered], :focus-visible, :has(:focus-visible), :target) {
     opacity: 0;
     translate: 0 var(--enter-distance, 18px);
   }
-  [data-motion] [data-enter]:focus-within { transition: none; }
+  [data-motion] [data-enter]:is(:focus-visible, :has(:focus-visible)) { transition: none; }
 
   [data-hero-arrival] .hero-line > span { animation: headline-arrive .74s var(--ease) both; }
   [data-hero-arrival] .hero-line:nth-child(2) > span { animation-delay: .075s; }
@@ -158,7 +158,7 @@
   [data-hero-arrival] .hero-actions { animation: hero-arrive .6s .28s var(--ease) both; }
   [data-hero-arrival] .demo-stage { animation: hero-arrive .66s .06s var(--ease) both; }
   [data-hero-arrival] .demo-caption { animation: hero-arrive .62s .26s var(--ease) both; }
-  [data-hero-arrival] .hero :is(.hero-actions, .demo-stage, .demo-caption):focus-within { animation: none; }
+  [data-hero-arrival] .hero :is(.hero-actions, .demo-stage, .demo-caption):has(:focus-visible) { animation: none; }
   .hero-copy .button-melon { transition: background-color .24s ease, transform .32s var(--ease), box-shadow .3s var(--ease); }
 
   @keyframes headline-arrive {

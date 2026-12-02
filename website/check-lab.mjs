@@ -65,6 +65,22 @@ try {
     url = `http://127.0.0.1:${server.address().port}/`;
   }
   browser = await chromium.launch();
+  const arriving = await visit(390, url, { reducedMotion: 'no-preference' });
+  await arriving.page.locator('html[data-hero-arrival]').waitFor({ state: 'attached' });
+  const stillEntering = await arriving.page.locator('.hero-actions').evaluate(actions => {
+    const animation = actions.getAnimations().find(item => item.animationName === 'hero-arrive');
+    if (!animation) return false;
+    animation.pause();
+    animation.currentTime = 0;
+    return true;
+  });
+  assert.equal(stillEntering, true);
+  await arriving.page.getByRole('link', { name: 'Take the walkthrough' }).click();
+  await arriving.page.waitForURL(new URL('./walkthrough/', url).href);
+  await visible(arriving.page.locator('#tour-title'));
+  assert.deepEqual(arriving.errors, []);
+  await arriving.page.close();
+
   const { page, errors } = await visit(320, url);
   for (const path of ['./.env', './api/errands', './vercel.json']) {
     assert.equal((await page.request.get(new URL(path, url).href)).status(), 404);
@@ -224,6 +240,7 @@ try {
   await showcasePage.locator('.site-header[data-scrolled], [data-section-link][aria-current="location"]')
     .first().waitFor({ state: 'detached' });
   assert.deepEqual(showcase.errors, []);
+
   console.log('Verified all three demos, receipt motion, hero lighting, reading progress, section reveals, sticky navigation, setup copy, footer links and reduced motion.');
 } finally {
   await browser?.close();

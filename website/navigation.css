@@ -1,0 +1,19 @@
+@view-transition { navigation: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header .brand, .masthead .brand-home { view-transition-name: relay-wordmark; }
+
+  ::view-transition-group(root) {
+    animation-duration: 210ms;
+    animation-timing-function: ease-out;
+  }
+
+  ::view-transition-group(relay-wordmark) {
+    animation-duration: 280ms;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+  }
+}

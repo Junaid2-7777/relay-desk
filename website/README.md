@@ -32,7 +32,7 @@ The [Vercel project configuration](../vercel.json) builds from the repository ro
 
 The homepage uses a photographic archive folio behind the interactive receipt. The stage uses a separate crop for phones. The cover texture ties the hero, desk preview and footer together. Both photographs were made with the built-in OpenAI ImageGen tool. [Desktop folio](assets/hero-archive.webp) · [Phone folio](assets/hero-archive-small.webp) · [Wide cover](assets/carbon-cover.webp) · [Phone cover](assets/carbon-cover-small.webp)
 
-The build combines the authored homepage styles into one stylesheet. The hero entrance, pointer lighting, receipt transitions and section reveals respect the visitor’s reduced-motion preference. Navigation, case content and source links remain available with motion reduced.
+The build combines the authored homepage styles into one stylesheet. The hero entrance, pointer lighting, receipt transitions and section reveals respect the visitor’s reduced-motion preference. Supporting browsers also animate the wordmark between the three site pages. Navigation, case content and source links remain available with motion reduced. [Browser view transitions](https://developer.chrome.com/docs/web-platform/view-transitions/cross-document)
 
 The walkthrough has its own light cover made with the built-in OpenAI ImageGen tool. Both pages have share previews rendered from their cover art and product typography. [Walkthrough cover](assets/walkthrough-cover.webp) · [Phone cover](assets/walkthrough-cover-small.webp) · [Product share image](assets/share-home.jpg) · [Walkthrough share image](assets/share-walkthrough.jpg)
 
