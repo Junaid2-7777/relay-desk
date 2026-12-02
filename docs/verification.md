@@ -38,6 +38,7 @@ npm run check:browser
 - **Warm bill, 320 CSS pixels.** The keyboard reaches the morning check and the decision to leave the bill unpaid. The screen shows ₹850, ₹1,180 and the ₹900 standing limit, with no horizontal page overflow. After deferral the bill heading receives focus. The saved record identifies the deferred invoice revision and the biller has zero payment attempts or payments.
 - **Scholarship follow-up, 320 CSS pixels.** Compare both stages across the archived Ministry editions, where 30 November changes from the district cutoff to the institute cutoff. Save an application with an 11 December check and reload. The card retains the 31 October district passage and link. Consent allows a scoped district lookup, and only a matching district receipt verifies the same saved errand.
 - **Sponsor outages, 320 CSS pixels.** Simulate an Olostep timeout and a Cyberwave outage, then reload. The saved scholarship still shows its pinned passage. The desk reports the failed notice attempt and blocks a new follow-up from that comparison. The equipment panel preserves three distinct times and makes zero appointment changes.
+- **Crustdata company follow-up, 320 CSS pixels.** Choose between company records on the same domain. Confirm a lead and start a practice follow-up through ordinary intake. An existing draft is preserved and starting the new errand produces no grants or payment effects.
 
 The browser writes Playwright traces to `.relay/verification/`. The two backup checks each open a source and destination desk and write a trace for both. Open a trace locally to inspect the actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
 
@@ -50,4 +51,15 @@ node node_modules/playwright-core/cli.js show-trace .relay/verification/private-
 node node_modules/playwright-core/cli.js show-trace .relay/verification/warm-bill-320.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/scholarship-followup-320.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/sponsor-outage-320.zip
+node node_modules/playwright-core/cli.js show-trace .relay/verification/company-followup-320.zip
+```
+
+## Check the hosted practice demo
+
+Build the public files and play the replay from a local server or the signed-out Vercel link. The check exercises all three cases at phone width with keyboard controls and repeats the opening state in an independent desktop browser context. [Hosted build](../hosted/README.md)
+
+```console
+node hosted/build.mjs
+node hosted/check.mjs
+node hosted/check.mjs https://relay-desk-demo.vercel.app/
 ```

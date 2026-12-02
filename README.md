@@ -13,7 +13,7 @@
 
 That’s enough to start. Relay keeps the note and the day you want to check. When you return, due and overdue errands come first. Search your saved notes, record what you learned, or prepare a draft message. A second promise from the shop leaves the refund open. Once you see the outcome yourself, select **Mark resolved**. You can reopen it and keep both decisions in its history. Notes and drafts stay on this computer.
 
-**Current stage · Local desk and synthetic household.** [Working demo](docs/demo.md#recorded-walkthrough) · [Judging evidence](docs/hackathon.md#what-a-judge-should-be-able-to-verify) · [2 December project audit](docs/project-audit.md) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
+**Current stage · Local desk and synthetic household.** [Try the public practice demo](https://relay-desk-demo.vercel.app/) · [Recorded walkthrough](docs/demo.md#recorded-walkthrough) · [Judging evidence](docs/hackathon.md#what-a-judge-should-be-able-to-verify) · [2 December project audit](docs/project-audit.md) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
 
 Run the local desk with Node.js 24 or newer. The app uses Node’s built-in HTTP and SQLite modules.
 
@@ -49,7 +49,7 @@ Run `npm run benchmark:notices` to check how the desk handles missing, conflicti
 
 ### Tools and models
 
-Node.js and SQLite run the desk. Playwright and Chromium run the browser checks. Olostep Scrapes retrieves public Ministry notices, Cyberwave REST reads the dedicated practice twin, and Crustdata Company Identify suggests public company leads. The n8n practice planner uses OpenAI's `gpt-5.4-mini` alias through the n8n Gateway. Household account records, payments, bookings and individual application receipts are synthetic. Codex assisted with research, writing, design and implementation. [Workflow configuration](docs/n8n.md) · [Sources and limits](docs/sources.md)
+Node.js and SQLite run the desk. Playwright and Chromium run the browser checks. Vercel serves the browser-only practice replay. Olostep Scrapes retrieves public Ministry notices, Cyberwave REST reads the dedicated practice twin, and Crustdata Company Identify suggests public company leads. The n8n practice planner uses OpenAI's `gpt-5.4-mini` alias through the n8n Gateway. Household account records, payments, bookings and individual application receipts are synthetic. Codex assisted with research, writing, design and implementation. [Hosted build](hosted/README.md) · [Workflow configuration](docs/n8n.md) · [Sources and limits](docs/sources.md)
 
 Run `npm run evaluate` for automated checks, or `npm run compare:planners` to replay twelve synthetic scenarios against fixed rules and authored planner responses. The comparison reports each interpretation and provider outcome. [Build and verification commands](docs/build.md#run-the-local-build)
 
