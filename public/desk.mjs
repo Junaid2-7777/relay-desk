@@ -47,6 +47,7 @@ let checking = false;
 const openEdits = new Set();
 const localDrafts = new Map();
 const localUpdates = new Map();
+const resolutionDrafts = new Map();
 const pendingCheckpoints = new Map();
 const editReminder = 'Finish editing your errand before checking.';
 
@@ -108,6 +109,89 @@ function validate(fields, message) {
 
 function restoreFocus(control) {
   if (document.activeElement === document.body) control?.focus();
+}
+
+function renderPrivateResolution(panel, record, cardControls, replaceCard) {
+  const { id, status, resolutionHistory = [] } = record;
+  if (resolutionHistory.length) {
+    const history = document.createElement('details');
+    history.className = 'source updates';
+    addText(history, 'summary', 'Resolution history');
+    const entries = document.createElement('ol');
+    for (const event of resolutionHistory) {
+      const item = document.createElement('li');
+      const label = event.choice === 'resolve' ? 'You reported this resolved' : 'You reopened this errand';
+      addText(item, 'p', `${label} · ${dateLabel(event.reportedOn)}`);
+      if (event.text) addText(item, 'p', event.text);
+      addText(item, 'time', `Saved ${updateTimeFormat.format(new Date(event.recordedAt))} IST`).dateTime = event.recordedAt;
+      entries.append(item);
+    }
+    history.append(entries);
+    panel.append(history);
+  }
+  if (status !== 'open' && status !== 'resolved') return;
+  const resolving = status === 'open';
+  const details = document.createElement(resolving ? 'details' : 'div');
+  const draft = resolutionDrafts.get(id) ?? {};
+  const form = document.createElement('form');
+  let account, date;
+  if (resolving) {
+    details.className = 'source evidence';
+    addText(details, 'summary', 'Mark resolved');
+    addText(details, 'p', 'Save your own account of the outcome. You can reopen the errand later.');
+    account = document.createElement('textarea');
+    account.id = `resolution-note-${id}`;
+    account.rows = 2;
+    account.maxLength = 500;
+    account.value = draft.text ?? '';
+    addText(form, 'label', 'What did you see? (optional)').htmlFor = account.id;
+    form.append(account);
+    date = document.createElement('input');
+    date.id = `resolution-date-${id}`;
+    date.type = 'date';
+    date.max = deskDay;
+    date.value = draft.reportedOn ?? deskDay;
+    addText(form, 'label', 'Date of your report').htmlFor = date.id;
+    form.append(date);
+    form.addEventListener('input', () => resolutionDrafts.set(id, { text: account.value, reportedOn: date.value, open: true }));
+    details.open = Boolean(draft.open);
+  }
+  const submit = addText(form, 'button', resolving ? 'Save resolution' : 'Reopen errand');
+  submit.type = 'submit';
+  const failure = addText(form, 'p', '');
+  failure.setAttribute('role', 'alert');
+  const refresh = action(form, 'Review latest errand', async () => {
+    try {
+      const current = (await request('/api/desk')).errands.find(item => item.id === id);
+      if (current) replaceCard(current);
+    } catch (error) {
+      failure.textContent = error.message;
+    }
+  });
+  refresh.hidden = true;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const controls = [panel, ...cardControls].filter(control => !control.disabled);
+    controls.forEach(control => { control.disabled = true; });
+    submit.disabled = true;
+    failure.textContent = '';
+    try {
+      const body = { choice: resolving ? 'resolve' : 'reopen', revision: record.revision };
+      if (resolving) Object.assign(body, { text: account.value, reportedOn: date.value });
+      const result = await request(`/api/errands/${id}/resolution`, { method: 'POST', body });
+      resolutionDrafts.delete(id);
+      replaceCard(result);
+    } catch (error) {
+      failure.textContent = error.message;
+      controls.forEach(control => { control.disabled = false; });
+      refresh.hidden = error.code !== 'resolution-conflict';
+      submit.disabled = !refresh.hidden;
+      (refresh.hidden ? submit : refresh).focus();
+    }
+  });
+  details.append(form);
+  panel.append(details);
 }
 
 function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
@@ -258,6 +342,7 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
       }
     });
   } else if (status === 'stopped') addText(details, 'p', 'Resume tracking to add an update.');
+  else if (status === 'resolved') addText(details, 'p', 'Reopen the errand to add an update.');
 
   details.addEventListener('toggle', () => {
     if (!details.isConnected) return;
@@ -458,6 +543,7 @@ function renderErrand(record, accessState) {
   part('status').textContent = record.publicNotice && record.status !== 'stopped'
     ? (record.status === 'verified' ? 'District verification complete' : 'Waiting for the district receipt')
     : statusLabel(record, deskTime);
+  if (privateDesk && record.status === 'resolved') part('status').textContent = 'Resolved by you';
   card.classList.toggle('review-needed', reviewing);
   if (record.status === 'verified') card.querySelector('.ring').classList.add('verified');
   const due = !householdMode && record.status === 'open' && checkDate && checkDate <= deskDay;
@@ -549,7 +635,7 @@ function renderErrand(record, accessState) {
     }
   }
   const trackingButton = part('tracking');
-  trackingButton.hidden = record.status === 'verified';
+  trackingButton.hidden = record.status === 'verified' || record.status === 'resolved';
   const stopped = record.status === 'stopped';
   if (stopped) trackingButton.textContent = 'Resume tracking';
   trackingButton.addEventListener('click', async () => {
@@ -569,7 +655,11 @@ function renderErrand(record, accessState) {
   });
 
   const draftButton = part('draft');
-  if (privateDesk) renderPrivateUpdates(part('evidence'), record, [part('edit'), draftButton, trackingButton], replaceCard);
+  if (privateDesk) {
+    const controls = [part('edit'), draftButton, trackingButton];
+    renderPrivateUpdates(part('evidence'), record, controls, replaceCard);
+    renderPrivateResolution(part('evidence'), record, controls, replaceCard);
+  }
   if (record.queuedFollowup) draftButton.textContent = 'Review queued follow-up';
   else if (record.pendingFollowup) draftButton.textContent = 'Review pending follow-up';
   const readDraft = () => request(`/api/errands/${id}/draft`, { method: 'POST' });
