@@ -31,3 +31,72 @@ for (const link of document.querySelectorAll('[data-open-case]')) {
     document.querySelector(`[data-lab-tab="${link.dataset.openCase}"]`)?.click();
   });
 }
+
+const header = document.querySelector('.site-header');
+const sectionLinks = [...header.querySelectorAll('[data-section-link]')]
+  .map(link => ({ link, section: document.getElementById(link.hash.slice(1)) }))
+  .filter(({ section }) => section);
+let currentLink;
+let navigationFrame = 0;
+
+function updateNavigation() {
+  navigationFrame = 0;
+  const marker = header.getBoundingClientRect().bottom + 28;
+  const scrolled = window.scrollY > 12;
+  let nextLink;
+  for (const { link, section } of sectionLinks) {
+    if (section.getBoundingClientRect().top <= marker) nextLink = link;
+  }
+  if (scrolled && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
+    nextLink = sectionLinks.at(-1)?.link;
+  }
+
+  header.toggleAttribute('data-scrolled', scrolled);
+  if (nextLink === currentLink) return;
+  currentLink?.removeAttribute('aria-current');
+  nextLink?.setAttribute('aria-current', 'location');
+  currentLink = nextLink;
+}
+
+function queueNavigationUpdate() {
+  if (!navigationFrame) navigationFrame = window.requestAnimationFrame(updateNavigation);
+}
+
+window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
+window.addEventListener('resize', queueNavigationUpdate);
+window.addEventListener('pageshow', queueNavigationUpdate);
+window.addEventListener('hashchange', queueNavigationUpdate);
+queueNavigationUpdate();
+
+const revealTargets = document.querySelectorAll('[data-reveal]');
+if (revealTargets.length && 'IntersectionObserver' in window) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const observer = new IntersectionObserver(entries => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      target.setAttribute('data-revealed', '');
+      observer.unobserve(target);
+    }
+  }, { rootMargin: '0px 0px -5% 0px' });
+
+  function updateMotionPreference() {
+    observer.disconnect();
+    if (reducedMotion.matches) {
+      document.documentElement.removeAttribute('data-motion');
+      return;
+    }
+
+    for (const target of revealTargets) {
+      if (target.hasAttribute('data-revealed')) continue;
+      if (target.getBoundingClientRect().top < window.innerHeight) {
+        target.setAttribute('data-revealed', '');
+      } else {
+        observer.observe(target);
+      }
+    }
+    document.documentElement.setAttribute('data-motion', '');
+  }
+
+  reducedMotion.addEventListener('change', updateMotionPreference);
+  updateMotionPreference();
+}

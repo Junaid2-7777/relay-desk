@@ -13,16 +13,17 @@
   <script type="module" src="./lab.mjs"></script>
   <script type="module" src="./site.mjs"></script>
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header" id="top">
+  <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#top" aria-label="Relay Desk home">
-        <img src="./assets/wordmark-reversed.svg" alt="" width="174" height="52">
+        <img src="./assets/wordmark-reversed.svg" alt="" width="174" height="40">
       </a>
       <nav aria-label="Main navigation">
-        <a class="nav-story" href="#how">How it works</a>
-        <a href="#setup">Setup</a>
+        <a data-section-link href="#how">How it works</a>
+        <a data-section-link href="#evidence">Evidence</a>
+        <a data-section-link href="#setup">Setup</a>
         <a class="nav-demo" href="#try">Try the demo <span class="arrow" aria-hidden="true"></span></a>
       </nav>
     </div>
@@ -75,16 +76,19 @@
           <h2 id="flow-title">Start with the thing you’re waiting on.</h2>
           <p>A shop’s promise, a bill you need to check, or an application that’s gone quiet. One sentence is enough to save an errand and choose when to look again.</p>
         </div>
-        <ol class="flow-list">
+        <ol class="flow-list" role="list" data-reveal>
           <li>
+            <span class="flow-number" aria-hidden="true">01</span>
             <h3>Save the errand</h3>
             <p>Keep the request in your own words. Review what Relay understood and pick your next check.</p>
           </li>
           <li>
+            <span class="flow-number" aria-hidden="true">02</span>
             <h3>Choose what Relay can do</h3>
             <p>Give permission for a specific check or action when you need one. Keep control of spending decisions.</p>
           </li>
           <li>
+            <span class="flow-number" aria-hidden="true">03</span>
             <h3>See what happened</h3>
             <p>Open the source behind the outcome. If the proof is still missing, the errand stays open with a next step.</p>
           </li>
@@ -92,29 +96,33 @@
       </div>
     </section>
 
-    <section class="evidence section" aria-labelledby="evidence-title">
+    <section class="evidence section" id="evidence" aria-labelledby="evidence-title">
       <div class="shell evidence-grid">
         <div class="evidence-copy">
           <h2 id="evidence-title">A changed bill gets a fresh decision.</h2>
           <p>This practice invoice went from ₹850 to ₹1,180. Relay shows the old amount, the new one and the limit before you decide. A one-time approval follows that exact invoice through to settlement.</p>
           <a class="button button-paper" href="#try" data-open-case="bill">Try the bill decision <span class="arrow" aria-hidden="true"></span></a>
         </div>
-        <aside class="decision" aria-label="Sample bill under review">
-          <div class="decision-index"><span aria-hidden="true"></span> Needs your review</div>
-          <div class="decision-sheet">
-            <p class="decision-label">Revised electricity bill</p>
-            <p class="decision-amount">₹1,180</p>
-            <dl>
-              <div><dt>Previous amount</dt><dd>₹850</dd></div>
-              <div><dt>Standing limit</dt><dd>₹900</dd></div>
-              <div><dt>Next step</dt><dd>Your decision</dd></div>
-            </dl>
-          </div>
-        </aside>
+        <div class="decision-stage">
+          <aside class="decision" aria-label="Sample bill under review" data-reveal>
+            <div class="decision-front">
+              <div class="decision-index"><span aria-hidden="true"></span> Needs your review</div>
+              <div class="decision-sheet">
+                <p class="decision-label">Revised electricity bill</p>
+                <p class="decision-amount">₹1,180</p>
+                <dl>
+                  <div><dt>Previous amount</dt><dd>₹850</dd></div>
+                  <div><dt>Standing limit</dt><dd>₹900</dd></div>
+                  <div><dt>Next step</dt><dd>Your decision</dd></div>
+                </dl>
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </section>
 
-    <section class="section proof" aria-labelledby="proof-title">
+    <section class="section proof" id="proof" aria-labelledby="proof-title">
       <div class="shell proof-grid">
         <div>
           <h2 id="proof-title">Follow the evidence.</h2>
@@ -160,15 +168,41 @@ npm start</code></pre>
   </main>
 
   <footer class="site-footer">
-    <div class="shell footer-inner">
-      <div>
-        <a class="brand" href="#top" aria-label="Relay Desk home"><img src="./assets/wordmark-reversed.svg" alt="" width="166" height="48" loading="lazy"></a>
-        <p>Built for Homingo Hack Days · Agents A3</p>
+    <div class="footer-callout">
+      <div class="shell footer-callout-inner">
+        <h2>See a follow‑up through.</h2>
+        <a class="button button-melon" href="./practice/">Open the practice desk <span class="arrow" aria-hidden="true"></span></a>
       </div>
-      <nav aria-label="Footer navigation">
-        <a href="./practice/">Practice desk</a>
-        <a href="https://github.com/Junaid2-7777/relay-desk">GitHub</a>
-      </nav>
+    </div>
+    <div class="shell">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="Relay Desk home"><img src="./assets/wordmark-reversed.svg" alt="" width="188" height="44" loading="lazy"></a>
+          <p>A personal assistant for everyday errands.</p>
+        </div>
+        <nav aria-label="Footer navigation">
+          <div>
+            <h3>Explore</h3>
+            <ul>
+              <li><a href="#how">How it works</a></li>
+              <li><a href="#try">Try the demo</a></li>
+              <li><a href="#evidence">The bill decision</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Resources</h3>
+            <ul>
+              <li><a href="#proof">Sources and evidence</a></li>
+              <li><a href="#setup">Run it locally</a></li>
+              <li><a href="https://github.com/Junaid2-7777/relay-desk">GitHub <span class="arrow arrow-external" aria-hidden="true"></span></a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-end">
+        <p>Built for Homingo Hack Days · Agents A3</p>
+        <a href="#top">Back to top <span class="arrow arrow-up" aria-hidden="true"></span></a>
+      </div>
     </div>
   </footer>
 </body>

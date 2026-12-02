@@ -21,20 +21,30 @@ function fact(panel, term) {
   return panel.locator('dt').filter({ hasText: new RegExp(`^${term}$`) }).locator('..').locator('dd').textContent();
 }
 
-async function visit(width, url, beforeOpen = async () => {}) {
+async function visit(width, url, { beforeOpen, reducedMotion = 'reduce' } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: 850 },
     locale: 'en-IN',
-    reducedMotion: 'reduce',
+    reducedMotion,
     permissions: ['clipboard-read', 'clipboard-write']
   });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await beforeOpen(page);
+  await beforeOpen?.(page);
   assert.equal((await page.goto(url)).status(), 200);
   return { page, errors };
+}
+
+async function followSection(page, link, hash) {
+  await link.press('Enter');
+  await page.waitForURL(url => url.hash === hash);
+  await page.waitForFunction(sectionHash => {
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    const target = document.querySelector(sectionHash).getBoundingClientRect();
+    return Math.abs(header.top) <= 2 && target.top >= header.bottom - 2 && target.top < innerHeight / 2;
+  }, hash);
 }
 
 try {
@@ -120,19 +130,63 @@ try {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('link', { name: 'Back to product site' }).click();
   assert.equal(page.url(), new URL('./', url).href);
+  assert.equal(await page.locator('html[data-motion]').count(), 0);
+  const footer = page.getByRole('navigation', { name: 'Footer navigation', exact: true });
+  for (const hash of ['#how', '#try', '#evidence', '#setup']) {
+    assert.equal(await footer.locator(`a[href="${hash}"]`).count(), 1);
+  }
+  await followSection(page, footer.locator('a[href="#setup"]'), '#setup');
+  await page.waitForFunction(() => {
+    for (let node = document.querySelector('#setup-title'); node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (Number(style.opacity) === 0 || style.visibility !== 'visible') return false;
+    }
+    return true;
+  });
+  const backToTop = page.locator('.site-footer').getByRole('link', { name: 'Back to top', exact: true });
+  await backToTop.press('Enter');
+  await page.waitForURL(address => address.hash === '#top');
+  await page.waitForFunction(() => window.scrollY <= 2);
   assert.deepEqual(errors, []);
 
   let blocked = true;
-  const desktop = await visit(1280, url, page => page.route('**/practice/demo.json', route => {
-    if (!blocked) return route.continue();
-    blocked = false;
-    return route.fulfill({ status: 503, body: '' });
-  }));
+  const desktop = await visit(1280, url, {
+    beforeOpen: page => page.route('**/practice/demo.json', route => {
+      if (!blocked) return route.continue();
+      blocked = false;
+      return route.fulfill({ status: 503, body: '' });
+    })
+  });
   const retry = desktop.page.getByRole('button', { name: 'Try again', exact: true });
   await visible(retry);
   await advance(desktop.page.getByRole('tabpanel'), 'Try again', 'Waiting for credit');
   assert.deepEqual(desktop.errors, []);
-  console.log('Verified the three demo scenarios, keyboard navigation, setup copy, the practice round trip, phone-width evidence and retry after a failed load.');
+
+  const showcase = await visit(1440, url, { reducedMotion: 'no-preference' });
+  const showcasePage = showcase.page;
+  await showcasePage.locator('html[data-motion]').waitFor({ state: 'attached' });
+  const header = showcasePage.locator('.site-header');
+  assert.equal(await header.getAttribute('data-scrolled'), null);
+  assert.equal(await header.locator('[data-section-link][aria-current="location"]').count(), 0);
+  for (const hash of ['#how', '#evidence', '#setup']) {
+    await followSection(showcasePage, header.locator(`[data-section-link][href="${hash}"]`), hash);
+    await header.locator(`[data-section-link][href="${hash}"][aria-current="location"]`).waitFor({ state: 'attached' });
+    assert.equal(await header.locator('[data-section-link][aria-current="location"]').count(), 1);
+  }
+  await showcasePage.locator('.site-header[data-scrolled]').waitFor({ state: 'attached' });
+  await showcasePage.locator('#evidence [data-reveal][data-revealed], #evidence[data-reveal][data-revealed]')
+    .first().waitFor({ state: 'attached' });
+  await showcasePage.evaluate(() => {
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    const flow = document.querySelector('#how').getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + flow.top - header.height + 8, behavior: 'instant' });
+  });
+  await header.locator('[data-section-link][href="#how"][aria-current="location"]').waitFor({ state: 'attached' });
+  await showcasePage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await showcasePage.locator('.site-header[data-scrolled], [data-section-link][aria-current="location"]')
+    .first().waitFor({ state: 'detached' });
+  assert.deepEqual(showcase.errors, []);
+  console.log('Verified all three demos, setup copy, the practice round trip, retry, sticky section navigation, footer links and reduced motion.');
 } finally {
   await browser?.close();
   if (server) {
