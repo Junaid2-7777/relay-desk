@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
 
 const output = fileURLToPath(new URL('../.relay/verification/', import.meta.url));
@@ -17,10 +18,10 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function openDesk(t, { name, width, householdMode = false }) {
+async function openDesk(t, { name, width, householdMode = false, warm = true }) {
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-browser-'));
   const clock = { now: monday };
-  const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm: true });
+  const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm });
   t.after(async () => {
     if (server.listening) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await rm(dataDir, { recursive: true, force: true });
@@ -43,7 +44,7 @@ async function openDesk(t, { name, width, householdMode = false }) {
   page.on('pageerror', error => errors.push(error.message));
   t.after(() => assert.deepEqual(errors, []));
   await page.goto(origin);
-  return { page, origin, clock };
+  return { page, origin, clock, dataDir };
 }
 
 // Reach a control using the same tab order as a keyboard user.
@@ -117,4 +118,74 @@ test('review the revised bill at 320 pixels and retain focus and evidence after 
   const { attempts, payments } = await readLocal(page, origin, '/api/fixture/bill');
   assert.deepEqual(attempts, []);
   assert.deepEqual(payments, []);
+});
+
+test('save the public deadline with an application and verify only its matching district receipt', async t => {
+  const { page, origin, dataDir } = await openDesk(t, {
+    name: 'scholarship-followup-320', width: 320, householdMode: true, warm: false
+  });
+  const subject = 'nmmss-browser-204';
+  await page.getByRole('link', { name: 'Source checks' }).click();
+  await page.getByRole('button', { name: 'Compare notices' }).click();
+  await page.getByText('District verification moved from 30 Nov 2026 to 15 Dec 2026.').waitFor();
+  const source = page.getByRole('link', { name: 'Open Ministry notice from 31 Oct 2026' });
+  const edition = page.getByRole('listitem').filter({ has: source });
+  const passage = await edition.locator('blockquote').textContent();
+  const url = await source.getAttribute('href');
+  assert.equal(passage, 'District Nodal Officer (L2) Verification December 15, 2026');
+  assert.equal(url, 'https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1');
+  await page.getByLabel('Synthetic application reference').fill(subject);
+  await page.getByLabel('Your next check', { exact: true }).fill('2026-12-11');
+  await page.getByRole('button', { name: 'Save scholarship follow-up' }).click();
+  const card = page.getByRole('article', { name: 'Check whether the district verified my scholarship application' });
+  await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+  const cardId = await card.getAttribute('id');
+
+  await page.reload();
+  await card.getByText(/11 Dec.*2026/).waitFor();
+  await card.getByText(subject, { exact: true }).waitFor();
+  assert.equal(await card.getAttribute('id'), cardId);
+  await card.locator('summary').filter({ hasText: 'Ministry notice on your follow-up' }).click();
+  await card.getByText(/Published 31 Oct 2026 · Archived replay/).waitFor();
+  assert.equal(await card.locator('blockquote').innerText(), passage);
+  assert.equal(await card.getByRole('link', { name: 'Open Ministry notice' }).getAttribute('href'), url);
+
+  const operator = openReceiptFixture({ dataDir, clock: () => new Date(monday) });
+  const districtRecord = { issuer: 'district-practice', type: 'district-verification', status: 'verified',
+    occurredAt: new Date(monday).toISOString() };
+  async function check() {
+    await Promise.all([
+      page.waitForResponse(response => response.url() === origin + '/api/checkpoint' && response.ok()),
+      page.getByRole('button', { name: 'Check your errands' }).click()
+    ]);
+    await page.getByText('Errands checked.', { exact: true }).waitFor();
+  }
+  try {
+    operator.putReceipt({ ...districtRecord, subject: 'nmmss-other-999', id: 'district-other' });
+    await check();
+    assert.deepEqual(operator.inspect().reads, []);
+    await card.locator('summary').filter({ hasText: 'Permissions' }).click();
+    await card.getByText(`Read receipt records for ${subject} from district-practice.`).waitFor();
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/household-access') && response.ok()),
+      card.getByRole('button', { name: 'Allow issuer receipt' }).click()
+    ]);
+    await check();
+    await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+    const scope = { issuer: districtRecord.issuer, subject, checkedAt: districtRecord.occurredAt };
+    assert.deepEqual(operator.inspect().reads, [scope]);
+    operator.putReceipt({ ...districtRecord, subject, id: 'district-browser-match' });
+    await check();
+    await card.getByText('District verification complete', { exact: true }).waitFor();
+    await card.getByText('district-browser-match', { exact: true }).waitFor();
+    assert.equal(await card.getAttribute('id'), cardId);
+    const { errands } = await readLocal(page, origin, '/api/inspect');
+    const saved = errands.find(record => `errand-${record.id}` === cardId);
+    assert.equal(saved.receiptProof.id, 'district-browser-match');
+    assert.equal(saved.publicNotice.quote, passage);
+    assert.equal(saved.publicNotice.url, url);
+    assert.deepEqual(operator.inspect().reads, [scope, scope]);
+  } finally {
+    operator.close();
+  }
 });
