@@ -343,19 +343,20 @@ test('an exported n8n workflow is checked offline without exposing its contents 
   }
 
   await t.test('the managed gateway comparison accepts only its separate route, model alias and bound credentials', async () => {
+    const gatewayFile = join(directory, `${secret}-gateway.json`);
     const gateway = structuredClone(cloud);
     gateway.nodes[0].parameters.path = 'relay-desk-gateway-planner-v1';
     gateway.nodes[1].parameters.modelId.value = 'gpt-5.4-mini';
-    const args = ['--workflow', filename, '--gateway-alias'];
-    await writeFile(filename, JSON.stringify(gateway));
+    const args = ['--workflow', gatewayFile, '--gateway-alias'];
+    await writeFile(gatewayFile, JSON.stringify(gateway));
     const accepted = await run(args);
     assert.equal(accepted.status, 0, accepted.stderr);
     assert.match(accepted.stdout, /managed gateway planner using the gpt-5\.4-mini alias/);
-    assert.equal((await run(['--workflow', filename])).status, 1);
+    assert.equal((await run(['--workflow', gatewayFile])).status, 1);
     const aliasOnPinnedRoute = structuredClone(cloud);
     aliasOnPinnedRoute.nodes[1].parameters.modelId.value = 'gpt-5.4-mini';
-    await writeFile(filename, JSON.stringify(aliasOnPinnedRoute));
-    assert.match((await run(['--workflow', filename])).stderr, /OpenAI version or parameters differ/);
+    await writeFile(gatewayFile, JSON.stringify(aliasOnPinnedRoute));
+    assert.match((await run(['--workflow', gatewayFile])).stderr, /OpenAI version or parameters differ/);
     const mutations = [
       change => { change.nodes[0].parameters.path = template.nodes[0].parameters.path; },
       change => { change.nodes[0].parameters.path = secret; },
@@ -370,7 +371,7 @@ test('an exported n8n workflow is checked offline without exposing its contents 
     for (const mutate of mutations) {
       const changed = structuredClone(gateway);
       mutate(changed);
-      await writeFile(filename, JSON.stringify(changed));
+      await writeFile(gatewayFile, JSON.stringify(changed));
       assert.equal((await run(args)).status, 1);
     }
   });
