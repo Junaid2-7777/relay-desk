@@ -14,6 +14,7 @@ import { activeGrant, makeGrant, sameInvoice, scopes, seedHousehold } from './ho
 import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
 import { districtProof, districtSource } from './notice-evidence.mjs';
+import { readPrivateExport } from './private-export.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
 import { practiceRefundSubject } from './refund-fixture.mjs';
@@ -324,6 +325,10 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
 
   return {
     brief,
+    privateExport() {
+      if (practice) throw new DeskError('Open the private desk to export your errands.', 404);
+      return readPrivateExport(database, clock, checkDeskContext);
+    },
     deskContext,
     checkDeskContext,
     readWithContext,

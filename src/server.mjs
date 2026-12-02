@@ -124,6 +124,13 @@ export function createDeskServer({
         return send(response, 200, await readFile(new URL(file, import.meta.url)), type);
       }
       if (method === 'GET' && pathname === '/api/desk') return send(response, 200, desk.readWithContext(desk.brief));
+      if (!fixtureMode && method === 'GET' && pathname === '/api/private/export') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before downloading your errands.', 409);
+        const snapshot = desk.privateExport();
+        const filename = `relay-desk-private-${snapshot.exportedAt.slice(0, 10)}.json`;
+        response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+        return send(response, 200, snapshot);
+      }
       if (method === 'GET' && pathname === '/api/inspect') return send(response, 200, desk.readWithContext(desk.inspect));
       if (household && pathname === '/api/practice/sources' && method === 'GET') {
         sourceSession(request);
