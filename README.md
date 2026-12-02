@@ -31,7 +31,7 @@ Try a new synthetic invoice through the same intake. Grant invoice read and paym
 
 Run `npm run check:n8n` to check the optional planner setup offline. When you are ready to try model-backed intake, import the workflow into n8n and attach your OpenAI credential there. [Connect the practice planner](docs/n8n.md)
 
-The published planner replayed all twelve public synthetic cases. It matched nine initial interpretations and reached all twelve expected outcomes after review. [Live rehearsal and misses](docs/evaluation.md#rehearse-with-the-published-planner)
+The published planner matched 9 of 12 and 10 of 12 initial interpretations in two public synthetic rehearsals. The second run had one visible fallback. Both reached all twelve expected outcomes after review. [Live rehearsals and misses](docs/evaluation.md#rehearse-with-the-published-planner)
 
 ### From a public deadline to your own follow-up
 

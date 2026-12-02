@@ -43,6 +43,8 @@ On 2 December 2026 the published n8n Cloud workflow using the `gpt-5.4-mini` gat
 
 The three misses involved the check day and reference for the visit where booking was declined, a routine library request with no proof plan, and a changed case whose proposed proof required `removed` where the issuer's expected status was `closed`. Keep the review step and show the issuer's exact proof terms before requesting access.
 
+A second run from clean revision `62e6af4` matched **10 of 12** initial interpretations. One invalid live visit proposal triggered the fixed-rule fallback. The changed library case still proposed `removed`. All 12 expected outcomes were reached after review. The rehearsal command exited nonzero because it requires a usable live proposal in every case. A later isolated retry of the visit returned a valid proposal. The original fallback stays in the count.
+
 ## Scripted morning baseline
 
 Run `npm run compare:morning` to compare manual follow-up and the fixed-rule desk at the first checkpoint in R1. Each pair uses fresh copies of the same household at the same clock and cutoff. The report checks that the starting fixture records, applied grants and independently verified outcomes agree. The cold scripts allow calendar availability and decline credit access. The warm scripts start with previously agreed permissions and leave the revised bill for review.
