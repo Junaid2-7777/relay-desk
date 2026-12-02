@@ -54,6 +54,8 @@ After a check, open **Your follow-up updates** below the original note. For exam
 
 Use **Mark resolved** after seeing the outcome yourself. Include a dated account if it helps. The card shows **Resolved by you** and retains the report when you reopen the errand. Choose **Download private errands** for a plain-text JSON copy of every private errand, including entries hidden by a filter. [Download format](private-export.md) · [Private desk browser tests](verification.md#replay-the-browser-checks)
 
+To recover a private desk, open **Restore from a backup** below the list and preview the JSON file. After approval, missing errands are added with their original IDs, dates, drafts and report history. Run `node --test test/private-restore-store.test.mjs` to replay duplicate handling, stale previews and interrupted replies. [Restore walkthrough](private-export.md#restore-a-private-backup)
+
 A browser tab remembers which desk it opened. If you switch to a different data directory or planner, or reset the practice household on the same port, the old tab asks you to reload. If you have an unsaved private review, restart the original private desk at that address and select **Save errand** again to keep the draft there.
 
 In the practice desk, **Edit receipt check** lets the person correct an open errand’s issuer, reference, record type or required status. A change of issuer or reference withdraws access to the old record and clears its last check. A change to the proof required from the same record preserves its scoped permission. The original note and check date stay on the card.

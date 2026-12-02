@@ -1,4 +1,4 @@
-# Download your private errands
+# Download and restore your private errands
 
 After saving an errand in the private desk, choose **Download private errands** below the list. This saves `relay-desk-private-YYYY-MM-DD.json` to your computer. The date in the filename is the UTC export date. The file contains the words you saved, including any personal information in your notes and drafts.
 
@@ -21,3 +21,17 @@ A `resolved` status records your report about the outcome. The download reads on
 ## Local download request
 
 The private desk serves `GET /api/private/export` with the current `X-Relay-Desk` value from `GET /api/desk`. The response is a UTF-8 JSON attachment with `Cache-Control: no-store`. A missing or stale desk context returns HTTP 409. The practice servers return HTTP 404 for this route. The export reads the local database and makes zero external requests. [Export acceptance checks](../test/private-export.test.mjs)
+
+## Restore a private backup
+
+1. Start the private desk. Open **Restore from a backup** below the errands list, including on an empty desk.
+2. Choose the JSON file and select **Preview backup**. The preview counts errands to add, identical copies already saved, and differing copies where the desk will use its own saved version. Selecting a file or previewing it leaves the saved list untouched.
+3. Select **Restore** to add the previewed errands. The original notes, current goals and check dates, latest drafts, updates and resolution reports are available in the usual desk views.
+
+The restore accepts version 1 files up to 32 MiB with a maximum of 10,000 errands and 25,000 update and resolution entries combined. Keep the file somewhere private. It contains the saved text in plain form.
+
+## Local restore requests
+
+Send the UTF-8 JSON file as the body of `POST /api/private/restore/preview`, with `Content-Type: application/json` and the current `X-Relay-Desk` value. Use the same file and context with `POST /api/private/restore` and send the preview token in `X-Relay-Restore`. Apply adds the missing records in one local transaction. A conflict with a newer saved version requires a fresh preview. If the response is lost, retrying the identical approved request returns the original count without adding duplicates.
+
+Both routes are available on the private desk. Practice returns HTTP 404. The restore format carries private text and user reports. It grants zero permissions and creates zero provider effects. [Restore tests](../test/private-restore-http.test.mjs) · [Store tests](../test/private-restore-store.test.mjs)

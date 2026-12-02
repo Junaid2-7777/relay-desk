@@ -2,7 +2,7 @@
 
 ## Current stage
 
-**2 December 2026.** The private desk now supports returning to due errands, searching, recording a resolution, reopening and exporting. In practice, a newly entered refund can reach its matching credit, and an Olostep public deadline can be pinned to a scholarship follow-up that waits for the district's own receipt. The practice household can preview free appointment times, review one bill exception and check the designated Cyberwave twin. Independent planner and participant results are still open. [Progress since the audit](docs/project-audit.md#progress-since-the-audited-revision) · [Scholarship walkthrough](docs/demo.md#compare-the-public-deadline) · [New refund walkthrough](docs/demo.md#track-a-refund-you-entered)
+**2 December 2026.** The private desk supports returning to due errands, searching, recording a resolution, reopening and recovering a desk from its backup. In practice, a newly entered refund can reach its matching credit, and an Olostep public deadline can be pinned to a scholarship follow-up that waits for the district's own receipt. The practice household can preview free appointment times, review one bill exception and check the designated Cyberwave twin. Independent planner and participant results are still open. [Progress since the audit](docs/project-audit.md#progress-since-the-audited-revision) · [Scholarship walkthrough](docs/demo.md#compare-the-public-deadline) · [New refund walkthrough](docs/demo.md#track-a-refund-you-entered)
 
 ## Build order
 
@@ -33,8 +33,8 @@ Use the comparison to decide which intake problems to fix. Five of the seven aut
 
 | Priority | Next change | Acceptance check |
 | --- | --- | --- |
-| 1 · Observe a return visit | In the participant sessions, have people save two similar synthetic errands, then reopen the desk on a chosen check day. Ask what they expected to happen while the desk was closed. | Record who finds the correct errand, explains when it appears due and recognizes that a saved personal report came from them. Record where help was needed and retest the first recurring problem. |
-| 2 · Make a private desk recoverable | Add a restore preview for the versioned export, with explicit handling of duplicates and invalid files. | A new local desk restores the original notes, current dates, drafts, updates and resolution decisions. Failed validation leaves the existing desk intact. Restoring the same file twice creates zero duplicate errands and zero provider effects. [Current export format](docs/private-export.md) |
+| 1 · Observe a return visit | In the participant sessions, have people save two similar synthetic errands, then reopen the desk on a chosen check day. Ask what they expected to happen while the desk was closed. | Record who finds the correct errand, explains when it appears due and recognizes that a saved personal report came from them. Record where help was needed and retest the first recurring problem. [Return-visit worksheet](docs/participant-session.md#return-to-a-busy-desk) |
+| Done · Make a private desk recoverable | Preview and restore a versioned export with explicit handling of duplicates and invalid files. | A new local desk restores the original notes, current dates, drafts, updates and resolution decisions. Failed validation leaves the existing desk intact. Restoring the same file twice creates zero duplicate errands and zero provider effects. [Restore walkthrough](docs/private-export.md#restore-a-private-backup) |
 | 3 · Pilot a consented source | Choose one repeated errand based on participant evidence. Start with a permitted read that can validate the outcome and handle a revoked grant or unavailable source. | Demonstrate a successful read and a later outage on the same errand. A wrong-subject receipt leaves it open. Revocation prevents the next read and existing history remains readable. [Pilot decision](#pilot-decision) |
 
 ## Pilot decision

@@ -30,15 +30,19 @@ npm run check:browser
 - **Private first use, 1280 CSS pixels.** A keyboard user types the refund note, reviews Friday, and saves. After a reload at Friday's fixture clock the same note is due, with the refund open. The local inspector shows zero grants and provider effects.
 - **Returning private desk, 320 CSS pixels.** Search saved notes, clear a filter with focus on the search box, and bring the desk to the foreground at Friday midnight IST. The due label and count update while the open edit retains its text and keyboard focus.
 - **Private resolution and export, 640 CSS pixels.** Resolve a due errand, download both records while viewing only resolved errands, and reopen the same errand. The downloaded history identifies the person as the source. The due date is retained and the inspector shows zero grants and provider effects.
+- **Private backup and restore, 320 CSS pixels.** Download an actual private desk backup, reject an invalid file, preview one errand before it is saved, then restore it by keyboard. Previewing the same backup again reports that the errand is already saved. The original report and check date survive reload.
+- **Edits during private restore.** Delay the restore's desk refresh while saving one edit and typing another. The newer saved version and the other edit's text and keyboard focus survive the delayed response.
 - **Warm bill, 320 CSS pixels.** The keyboard reaches the morning check and the decision to leave the bill unpaid. The screen shows ₹850, ₹1,180 and the ₹900 standing limit, with no horizontal page overflow. After deferral the bill heading receives focus. The saved record identifies the deferred invoice revision and the biller has zero payment attempts or payments.
 - **Scholarship follow-up, 320 CSS pixels.** Compare the two archived Ministry editions, save a synthetic application reference with an 11 December check, then reload. The card retains the 31 October notice's exact passage and link. Before consent, a household check reads zero district records. After consent, a receipt for another reference leaves the application open. The matching district receipt verifies the same saved errand.
 
-The browser writes five Playwright traces to `.relay/verification/`. Open a trace locally to inspect the actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
+The browser writes Playwright traces to `.relay/verification/`. The two backup checks each open a source and destination desk and write a trace for both. Open a trace locally to inspect the actions, DOM and screenshots. CI keeps the traces, test log and comparison and scholarship reports for fourteen days in the artifact attached to each matrix job. [Browser checks](../scripts/browser-smoke.mjs)
 
 ```console
 node node_modules/playwright-core/cli.js show-trace .relay/verification/private-first-use.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/private-due-list.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/private-resolution-and-export.zip
+node node_modules/playwright-core/cli.js show-trace .relay/verification/private-backup-restore-320.zip
+node node_modules/playwright-core/cli.js show-trace .relay/verification/private-concurrent-restore.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/warm-bill-320.zip
 node node_modules/playwright-core/cli.js show-trace .relay/verification/scholarship-followup-320.zip
 ```
