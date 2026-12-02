@@ -1,27 +1,38 @@
 # Homingo Hack Days · Edition 01
 
-Relay Desk is a proposed solo entry for **Agents A3 · A personal staff for everyone**. Homingo asks for an assistant trusted to handle everyday administration, including appointments, bills and refunds, with care for spending and private information. Its Agents track emphasizes realistic completion, planning and tool use, bounded authority, confirmations and recovery. [Official A3 statement](https://hackathon.homingo.co.in/hackathons/edition-01/problem-statements#a3) · [Official edition data](https://api.homingo.co.in/api/hackathons/edition-01) · [Agents track](https://hackathon.homingo.co.in/tracks#agents)
+Relay Desk is a solo entry prepared for **Agents A3 · A personal staff for everyone**. Homingo asks for an assistant people can trust with everyday administration, including appointments, bills and refunds. The Agents track emphasizes realistic completion, planning and tool use, limits, confirmations and fallbacks. The organizer's guide to the statements also emphasizes live operation, measured results, work on the hard part of the problem and a credible path to growth. [Official A3 statement](https://hackathon.homingo.co.in/hackathons/edition-01/problem-statements#a3) · [Official edition data](https://api.homingo.co.in/api/hackathons/edition-01) · [Agents track](https://hackathon.homingo.co.in/tracks#agents)
 
 ## What a judge should be able to verify
 
-| Published judging criterion | Question for the proposed entry | Evidence to put in front of a judge |
-| --- | --- | --- |
-| Problem fit & impact | What becomes easier for someone with one loose end? | See whether a person can save one open errand and find their next step without connecting an account. In the returning-user session, count the checks the desk can take over and the decisions the person still has to make. Record observed user feedback separately. |
-| Technical depth | Can the desk use a grant across fresh constraints and follow a genuinely new outcome? | Compare free/busy intervals and provider offers, book one eligible visit, then accept an unfamiliar fourth job with a specified authority and proof rule. Show the planner input and independently readable effects. |
-| Reliability & evaluation | Does it stay within authority when facts change? | Change a bill after approval or show a refund credit for another order. Inspect provider records, attempted writes and paired baseline results, including failed trials. |
-| Product & experience | Can a first-time user tell what help they will actually get? | Let a reader describe a refund or paste a redacted sample, decline account access and find the next check unaided. On the later bill screen, ask them to explain what paying once does to the standing limit. |
-| Demo & communication | Can the audience distinguish what the agent did, what the user approved and what a provider confirmed? | Alter a material input in front of the judge. Show the booking and calendar receipts, pending refund evidence and exact invoice decision. Keep simulation and planner mode visible. |
+| Published criterion | Evidence a judge can check today |
+| --- | --- |
+| Problem fit & impact | Enter one refund note and get a useful next check without connecting an account. In the matched warm rehearsal, manual follow-up took seven lookups and the desk took one check click. Each arm surfaced the same bill decision at the cutoff. [First use](evaluation.md#first-use-acceptance) · [Scripted baseline](evaluation.md#scripted-morning-baseline) |
+| Technical depth | Book the eligible free slot and read it back from both the provider and the calendar. Attach a live Ministry deadline to a saved follow-up that can advance only on a matching district receipt. [Booking walkthrough](demo.md#book-through-a-different-practice-provider) · [Olostep walkthrough](demo.md#compare-the-public-deadline) |
+| Reliability & evaluation | Try a wrong-return credit or a bill change after approval. Inspect the outcome and attempted writes. The authored notice benchmark passed 12/12 with zero unsupported dates. Published n8n rehearsals matched 9/12 and 10/12 initial interpretations, with 12/12 outcomes in each after scripted review. [Fault walkthroughs](demo.md#let-the-judge-break-the-plan) · [Notice benchmark](../README.md#public-notice-benchmark) · [Live runs and misses](evaluation.md#rehearse-with-the-published-planner) |
+| Product & experience | Try keyboard-only intake, a bill decision at 320 CSS pixels or restoring a private errand into an empty desk. [Browser traces](verification.md#replay-the-browser-checks) · [Restore walkthrough](private-export.md#restore-a-private-backup) |
+| Demo & communication | Play the 73-second demonstration and seek to the posted refund receipt. The sponsor recording follows a live public deadline through to a matching district receipt in practice. [Main demo](demo.md#recorded-walkthrough) · [Olostep demo](demo.md#compare-the-public-deadline) |
 
-These are the edition’s five published criteria. The evidence in the table is a target for a future working submission. The design audit records why the scholarship-only proposal was revised. [Edition judging rubric](https://hackathon.homingo.co.in/hackathons/edition-01#judging) · [Audit of the previous revision](decision.md) · [Planned walkthrough](demo.md)
+The first audience is people in India managing their own household errands. Refunds and benefits deadlines give them a reason to return, even on a local desk with no connected accounts. Build from there by adding issuer reads to the recurring errands people already bring. Participant sessions will test return use and which source people would grant. Pricing and use by organizations are open research questions. [Product brief](problem.md) · [Returning-desk exercise](participant-session.md#return-to-a-busy-desk)
+
+The browser, scripted baseline and model trials above use practice records. The public notices come from the Ministry through Olostep. The authenticated Cyberwave check reads a dedicated practice twin. [Edition judging rubric](https://hackathon.homingo.co.in/hackathons/edition-01#judging) · [Sources and limits](sources.md)
+
+## Priority checklist
+
+1. **Put the working flow and measured results first.** Give judges one place to launch the desk, see a refusal or recovery, and trace a completed task to its source. Keep authored trials and independent findings labeled.
+2. **Make Olostep's contribution visible in one clip.** Show the previous deadline, the revised publisher quote and what the person can do with it. Pair the clip with a short public post using Olostep's official tag.
+3. **Demonstrate Cyberwave's effect on visit preparation.** Show the authenticated read, observed event or absence of a recent event, and what the person can do before the visit. Show the appointment confirmations separately.
+4. **Complete the eligibility checks.** Confirm the Cyberwave referral signup, keep the Keploy star verified and send the entry during the published window.
+5. **Add independent evidence as it becomes available.** Run the frozen cases from the evaluator and observe the return visit with people outside the build. Record the denominators and misses. [Evidence roadmap](../roadmap.md#build-order)
 
 ## Before submission
 
-The submission window is **4–6 December 2026**, closing at **23:59 IST on 6 December**. Homingo requires a public repository with setup instructions and a short working-video link. [Official timeline](https://hackathon.homingo.co.in/hackathons/edition-01#timeline) · [Submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
+The participant dashboard lists a solo Agents entry and a submission window from **4 December 2026 at 00:00 IST** to **6 December at 23:59 IST**. Homingo requires a public repository with setup instructions and a short working-video link. [Participant dashboard](https://hackathon.homingo.co.in/me) · [Official timeline](https://hackathon.homingo.co.in/hackathons/edition-01#timeline) · [Submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 
 - [x] Publish the build in a public repository and verify the README setup from a fresh clone. [Repository](https://github.com/Junaid2-7777/relay-desk) · [Build and tools](../README.md)
 - [x] Record a short working demo using synthetic errands, accounts and provider receipts. [Captioned recording and transcript](demo.md#recorded-walkthrough)
 - [x] Verify signed-out access to the repository and the complete recording. [Recording and transcript](demo.md#recorded-walkthrough)
 - [x] Report scripted rehearsal results with failures and denominators. [2 December audit](project-audit.md#checks-reproduced) · [24 November results](evaluation.md#rehearsal-results-from-24-november-2026)
+- [x] Disclose the libraries, public APIs, model and AI coding assistant in the README. The competition build began on 21 November 2026. Keep any public demo or evaluation on open or synthetic data. [Tools and models](../README.md#tools-and-models) · [Official rules](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 - [x] Play the exact judge link in a fresh signed-out desktop browser and seek to the final refund receipt. [Judge video](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
 - [ ] Repeat playback and seeking on another device before confirming the entry.
 - [ ] Submit the repository and video from the participant dashboard and reopen the saved entry. A deployed link and pitch deck are optional. [Edition rules and submission requirements](https://hackathon.homingo.co.in/hackathons/edition-01#rules) · [Participant dashboard](https://hackathon.homingo.co.in/me)
@@ -30,7 +41,27 @@ The independent planner comparison and participant observations are project evid
 
 ## Sponsor entries
 
+The overall winner receives ₹5,000. The top three receive SurgeLabs recommendation certificates, and everyone who submits receives a participation certificate. [Edition prizes](https://hackathon.homingo.co.in/hackathons/edition-01#prizes)
+
+### Olostep
+
+Olostep selects winners from LinkedIn or X posts that tag the company and show a useful project built with it. First place receives $100 and one million credits valid for one month. Second and third place receive $50 and $25. [Olostep prize rules](https://hackathon.homingo.co.in/prizes#olostep)
+
 - [x] Record the working comparison with **Live via Olostep**, both source passages, a saved next check and the synthetic district's matching receipt. Play the sponsor link in a fresh signed-out browser and seek to the district receipt. [Olostep sponsor video](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-olostep.mp4)
-- [ ] Publish a LinkedIn or X post tagging Olostep. The sponsor selects winners from those posts. [Live results and reproduction](olostep.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#olostep)
+- [x] Prepare both captions and verify the actual Olostep account links. [Post drafts](olostep-post.md)
+- [ ] Publish one version with the active company tag. [Olostep on LinkedIn](https://www.linkedin.com/company/olostep/) · [@olostep on X](https://x.com/olostep)
+
+### Cyberwave
+
+Sign up with your email through the Hack Days link, use Cyberwave in the project, and submit in the participant dashboard. The signup offers 50 credits worth €50 and the best-use winner receives 100 credits worth €100. [Cyberwave prize and signup link](https://hackathon.homingo.co.in/prizes#cyberwave)
+
 - [x] Verify an authenticated Cyberwave read on the hosted practice twin. The provider returned empty history and the desk displayed an unknown connection state. [Hosted observation](cyberwave.md#hosted-observation)
-- [ ] Record a matching live connection event if the provider persists one. The labeled replay demonstrates the disconnect path. Include the Cyberwave integration when submitting through the participant dashboard. [Cyberwave setup](cyberwave.md) · [Sponsor terms](https://hackathon.homingo.co.in/prizes#cyberwave)
+- [ ] Confirm the signup used the Hack Days referral and include the integration in the dashboard entry. [Cyberwave prize and signup link](https://hackathon.homingo.co.in/prizes#cyberwave)
+- [ ] Capture a matching live connection event if the provider persists one. The labeled replay demonstrates the disconnect path. [Cyberwave setup](cyberwave.md)
+
+### Keploy
+
+Registered entrants qualify for the top-three gold, silver and bronze badges by starring the official repository and completing the ordinary entry. [Keploy badge rules](https://hackathon.homingo.co.in/prizes#keploy)
+
+- [x] Confirm Homingo's signed-in dashboard shows the Keploy star as verified. [Participant dashboard](https://hackathon.homingo.co.in/me) · [Official repository](https://github.com/keploy/keploy)
+- [ ] Submit the public project from the participant dashboard during the entry window. [Participant dashboard](https://hackathon.homingo.co.in/me)

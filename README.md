@@ -13,7 +13,7 @@
 
 That’s enough to start. Relay keeps the note and the day you want to check. When you return, due and overdue errands come first. Search your saved notes, record what you learned, or prepare a draft message. A second promise from the shop leaves the refund open. Once you see the outcome yourself, select **Mark resolved**. You can reopen it and keep both decisions in its history. Notes and drafts stay on this computer.
 
-**Current stage · Local desk and synthetic household.** [Working demo](docs/demo.md#recorded-walkthrough) · [2 December project audit](docs/project-audit.md) · [Next milestones](roadmap.md#build-order) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
+**Current stage · Local desk and synthetic household.** [Working demo](docs/demo.md#recorded-walkthrough) · [Judging evidence](docs/hackathon.md#what-a-judge-should-be-able-to-verify) · [2 December project audit](docs/project-audit.md) · [Five-slide pitch](docs/relay-desk-pitch.pptx)
 
 Run the local desk with Node.js 24 or newer. The app uses Node’s built-in HTTP and SQLite modules.
 
@@ -39,7 +39,13 @@ Run `npm run reset -- --cold`, open **Source checks** and choose **Compare notic
 
 Use `npm run demo:sources -- --reset` to load credentials from the ignored `.env`. The ordinary reset includes labeled offline replays. **Check equipment connection** reads the designated practice twin. The visit still needs provider and calendar confirmation. [Olostep live evidence](docs/olostep.md) · [Cyberwave setup](docs/cyberwave.md)
 
-**Tools and models used.** Node.js and SQLite run the desk. Olostep Scrapes retrieves the Ministry sources. Cyberwave REST reads the rehearsal twin. The connected n8n workflow uses OpenAI's `gpt-5.4-mini` alias via n8n Gateway credits. Codex assisted development. [Workflow configuration](docs/n8n.md) · [Sources and limits](docs/sources.md)
+### Public notice benchmark
+
+Run `npm run benchmark:notices` to check how the desk handles missing, conflicting and misattributed deadline evidence. All 12 authored cases passed on Node 24 and 26 with zero unsupported dates and zero live provider calls. Each case checks a single allowlisted publisher URL and a request for text. [Benchmark cases](fixtures/scholarship/olostep-benchmark.json) · [Runner](scripts/benchmark-notices.mjs)
+
+### Tools and models
+
+Node.js and SQLite run the desk. Playwright and Chromium run the browser checks. Olostep Scrapes retrieves public Ministry notices, and Cyberwave REST reads the dedicated practice twin. The n8n practice planner uses OpenAI's `gpt-5.4-mini` alias through the n8n Gateway. Household account records, payments, bookings and individual application receipts are synthetic. Codex assisted with research, writing, design and implementation. [Workflow configuration](docs/n8n.md) · [Sources and limits](docs/sources.md)
 
 Run `npm run evaluate` for automated checks, or `npm run compare:planners` to replay twelve synthetic scenarios against fixed rules and authored planner responses. The comparison reports each interpretation and provider outcome. [Build and verification commands](docs/build.md#run-the-local-build)
 
@@ -69,7 +75,7 @@ The evaluation asks someone outside the team to supply an unfamiliar errand afte
 
 ## Project materials
 
-Prepared for **Homingo Hack Days, Agents A3 · A personal staff for everyone**. The practice build uses synthetic records and amounts. Live model evaluation and participant testing are pending. Codex assisted with research, writing, design and implementation. [Official brief](https://hackathon.homingo.co.in/hackathons/edition-01/problem-statements#a3)
+Prepared for **Homingo Hack Days, Agents A3 · A personal staff for everyone**. The live authored rehearsals are published. The independent planner comparison and participant study are pending. [Official brief](https://hackathon.homingo.co.in/hackathons/edition-01/problem-statements#a3) · [Live rehearsal results](docs/evaluation.md#rehearse-with-the-published-planner) · [Roadmap](roadmap.md#build-order)
 
 - [A3 design audit](docs/decision.md) · [Research and provider sources](docs/sources.md) · [Everyday experience](docs/experience.md)
 - [Build order](roadmap.md) · [First build review](docs/build.md) · [Contributor guide](agents.md)
