@@ -17,7 +17,13 @@ const executionSettings = {
   saveDataErrorExecution: 'none', saveDataSuccessExecution: 'none',
   saveManualExecutions: false, saveExecutionProgress: false
 };
-const inertSettings = { availableInMCP: false, callerPolicy: 'none', errorWorkflow: 'DEFAULT', timezone: 'DEFAULT' };
+const inertSettings = {
+  availableInMCP: false, callerPolicy: 'none', errorWorkflow: 'DEFAULT', timezone: 'DEFAULT',
+  binaryMode: 'separate', timeSavedMode: 'fixed'
+};
+const managedModelCredential = { id: null, name: 'Gateway credits', __aiGatewayManaged: true };
+const gatewayModel = 'gpt-5.4-mini';
+const gatewaySnapshot = 'gpt-5.4-mini-2026-03-17';
 const workflowFields = [
   'nodes', 'connections', 'settings', 'pinData', 'staticData',
   'name', 'description', 'id', 'active', 'isArchived', 'createdAt', 'updatedAt', 'tags', 'meta', 'nodeGroups', 'sourceWorkflowId',
@@ -46,11 +52,20 @@ function credentialReferences(credentials, key) {
   if (!onlyFields(credentials, key ? [key] : [])) return false;
   if (!key || !Object.hasOwn(credentials, key)) return true;
   const reference = credentials[key];
+  if (key === 'openAiApi' && isDeepStrictEqual(reference, managedModelCredential)) return true;
   return onlyFields(reference, ['id', 'name']) && (reference.id === null || nonempty(reference.id)) && nonempty(reference.name);
 }
 
 function modelParameters(parameters) {
-  const result = structuredClone(parameters);
+  // The n8n editor can omit default parameters when it saves a node.
+  const result = { resource: 'text', operation: 'response', ...structuredClone(parameters) };
+  if (isDeepStrictEqual(result.builtInTools, {})) delete result.builtInTools;
+  if (Array.isArray(result.responses?.values)) {
+    result.responses.values = result.responses.values.map(message => {
+      if (!isObject(message)) throw new TypeError();
+      return { type: 'text', role: 'user', ...message };
+    });
+  }
   if (isObject(result.modelId)) {
     delete result.modelId.cachedResultName;
     delete result.modelId.cachedResultUrl;
@@ -62,7 +77,7 @@ function modelParameters(parameters) {
   return result;
 }
 
-function examineWorkflow(input) {
+function examineWorkflow(input, gatewayAlias = false) {
   const workflow = Array.isArray(input) && input.length === 1 ? input[0] : input;
   const problems = [];
   if (!onlyFields(workflow, workflowFields) || workflow.isArchived === true) problems.push('Workflow export structure differs.');
@@ -81,6 +96,12 @@ function examineWorkflow(input) {
     problems.push('The workflow must contain exactly one node for each of the four planner steps.');
     return { problems };
   }
+  if (gatewayAlias) {
+    if (!nonempty(nodes[0].credentials?.httpHeaderAuth?.id)) problems.push('Webhook Header Auth credential reference is missing.');
+    if (!isDeepStrictEqual(nodes[1].credentials?.openAiApi, managedModelCredential)) {
+      problems.push('The gateway alias requires the managed OpenAI credential reference.');
+    }
+  }
   const connections = Object.fromEntries(nodes.slice(0, -1).map((node, index) => [node.name, {
     main: [[{ node: nodes[index + 1].name, type: 'main', index: 0 }]]
   }]));
@@ -96,6 +117,7 @@ function examineWorkflow(input) {
       let parameters = node.parameters;
       if (index === 1) parameters = modelParameters(parameters);
       if (index === 2) parameters = withoutDefaults(parameters, { language: 'javaScript', mode: 'runOnceForAllItems' });
+      if (index === 3) parameters = { respondWith: 'firstIncomingItem', ...parameters };
       return { typeVersion: node.typeVersion, parameters };
     } catch {
       problems.push(`${label} parameters are invalid.`);
@@ -141,32 +163,44 @@ async function readExport(path) {
   }
 }
 
-async function checkExport(path, baseline) {
+async function checkExport(path, baseline, gatewayAlias) {
   const exported = await readExport(path);
   if (exported === null) {
     console.error('Could not read a local JSON workflow export of at most 1 MiB.');
     return 1;
   }
-  const { problems, comparable } = examineWorkflow(exported);
+  const { problems, comparable } = examineWorkflow(exported, gatewayAlias);
+  const expected = structuredClone(baseline);
+  if (gatewayAlias) {
+    if (expected[1].parameters.modelId?.value !== gatewaySnapshot) {
+      console.error('The shipped model snapshot has no approved gateway alias.');
+      return 1;
+    }
+    expected[0].parameters.path = 'relay-desk-gateway-planner-v1';
+    expected[1].parameters.modelId.value = gatewayModel;
+  }
   comparable?.forEach((node, index) => {
-    if (node && !isDeepStrictEqual(node, baseline[index])) problems.push(`${stages[index][1]} version or parameters differ.`);
+    if (node && !isDeepStrictEqual(node, expected[index])) problems.push(`${stages[index][1]} version or parameters differ.`);
   });
   for (const problem of problems) console.error(problem);
   if (problems.length) return 1;
-  console.log('The local workflow export matches the shipped planner contract.');
+  console.log(gatewayAlias
+    ? `The local workflow export matches the managed gateway planner using the ${gatewayModel} alias.`
+    : 'The local workflow export matches the shipped planner contract.');
   return 0;
 }
 
 async function main(args) {
   const live = args.length === 1 && args[0] === '--live';
-  const workflow = args.length === 2 && args[0] === '--workflow' && nonempty(args[1]) && !args[1].startsWith('--');
+  const gatewayAlias = args.length === 3 && args[2] === '--gateway-alias';
+  const workflow = (args.length === 2 || gatewayAlias) && args[0] === '--workflow' && nonempty(args[1]) && !args[1].startsWith('--');
   if (args.length && !live && !workflow) {
-    console.error('Usage: npm run check:n8n [-- --live | --workflow <local-export.json>]');
+    console.error('Usage: npm run check:n8n [-- --live | --workflow <local-export.json> [--gateway-alias]]');
     return 2;
   }
   const baseline = await loadTemplate().catch(() => null);
   if (workflow) {
-    if (baseline) return checkExport(args[1], baseline);
+    if (baseline) return checkExport(args[1], baseline, gatewayAlias);
     console.error('The shipped n8n template is missing or its planner contract is invalid.');
     return 1;
   }

@@ -11,6 +11,12 @@ The browser sends the planner mode shown when the desk opened with each review. 
 3. In **Propose an errand**, select the n8n OpenAI credential that holds your API key. The import pins `gpt-5.4-mini-2026-03-17`. If your project uses another model, choose a Responses API model with JSON Schema support and record its snapshot and settings before comparison. Leave tools disconnected and response storage disabled. [n8n OpenAI credentials](https://docs.n8n.io/integrations/builtin/credentials/openai/) · [Pinned model](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 4. Publish or activate the workflow and copy its **Production URL**. The template disables saving production and manual execution data in n8n. Check the imported workflow settings before running the practice cases. [n8n Webhook URLs](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/#webhook-urls) · [n8n workflow settings](https://docs.n8n.io/workflows/settings/)
 
+## Verified n8n Cloud setup
+
+On 2 December 2026, **Relay Desk practice planner (gateway alias)** in the personal n8n Cloud project returned a valid proposal for the synthetic connection check. A request without the bearer token received HTTP 403. The published workflow uses a dedicated webhook route, `relay-desk-gateway-planner-v1`, a workflow-scoped Header Auth credential, and the provider's **Gateway credits** credential with the `gpt-5.4-mini` model selected from its list. Its four nodes use the shipped prompt, forwarded fields, JSON schema, formatter and reply. The saved editor export confirms a 30-second timeout with execution-data saving, MCP invocation and calls from other workflows disabled.
+
+The separate **Relay Desk practice planner** draft retains the dated `gpt-5.4-mini-2026-03-17` snapshot. During its live check, n8n rejected that model selection with Gateway credits. The dated workflow is unpublished. Use an OpenAI credential with access to the snapshot to run the frozen comparison. The gateway alias may resolve to different snapshots over time. Its successful synthetic smoke test establishes connectivity and proposal shape only. The [held-out evaluation](held-out.md) requires a recorded, comparable model configuration.
+
 ## Check the connection
 
 Run `npm run check:n8n` to inspect the shipped template and validate local webhook settings offline. It reports which variables are set without showing their values. A usable template exits `0` when the webhook settings are valid or the URL or token is still missing. An unusable template or invalid settings with both required variables supplied exit `1`.
@@ -22,6 +28,12 @@ npm run --silent check:n8n -- --workflow .relay/n8n-workflow.json
 ```
 
 This checks one local export up to 1 MiB against the template in this checkout. It checks the four-node path, Header Auth, execution timeout and retention settings, the model snapshot, the forwarded fields, prompt, schema, formatter, and JSON reply. It accepts renamed or repositioned nodes and credential ID/name references. Changing the model or any other executable part of the template is reported as drift. A match exits `0`. An unreadable export or a mismatch exits `1` with a description of the affected section. The command makes no requests, does not run workflow code, and keeps file paths and contents out of its diagnostics.
+
+For the separately published practice planner, use its saved editor export and select the managed gateway alias explicitly. This checks the dedicated route, configured webhook credential and managed `gpt-5.4-mini` selection alongside the shared prompt, schema and execution settings.
+
+```console
+npm run --silent check:n8n -- --workflow .relay/n8n-gateway-planner.json --gateway-alias
+```
 
 The export can show the workflow definition and its declared settings. Use the published webhook probe to check reachability and credentials, and review instance logging and credential configuration in n8n. The `--workflow` and `--live` flags are separate commands.
 

@@ -321,7 +321,20 @@ test('an exported n8n workflow is checked offline without exposing its contents 
   format.schema = JSON.stringify(JSON.parse(format.schema));
   Object.assign(formatter.parameters, { language: 'javaScript', mode: 'runOnceForAllItems' });
 
-  for (const file of [downloaded, [{ ...downloaded, staticData: null, versionMetadata: { name: secret } }]]) {
+  const cloud = structuredClone(template);
+  const managedCredit = { id: null, name: 'Gateway credits', __aiGatewayManaged: true };
+  cloud.nodes[0].credentials = { httpHeaderAuth: { id: secret, name: secret } };
+  cloud.nodes[1].credentials = { openAiApi: managedCredit };
+  const cloudModel = cloud.nodes[1].parameters;
+  delete cloudModel.resource;
+  delete cloudModel.operation;
+  delete cloudModel.responses.values[0].type;
+  delete cloudModel.responses.values[0].role;
+  cloudModel.builtInTools = {};
+  delete cloud.nodes[3].parameters.respondWith;
+  Object.assign(cloud.settings, { binaryMode: 'separate', timeSavedMode: 'fixed', callerPolicy: 'none' });
+
+  for (const file of [downloaded, [{ ...downloaded, staticData: null, versionMetadata: { name: secret } }], cloud]) {
     await writeFile(filename, JSON.stringify(file));
     const output = await run(['--workflow', filename]);
     assert.equal(output.status, 0, output.stderr);
@@ -329,12 +342,48 @@ test('an exported n8n workflow is checked offline without exposing its contents 
     assert.doesNotMatch(output.stdout, /RELAY_N8N_/);
   }
 
+  await t.test('the managed gateway comparison accepts only its separate route, model alias and bound credentials', async () => {
+    const gateway = structuredClone(cloud);
+    gateway.nodes[0].parameters.path = 'relay-desk-gateway-planner-v1';
+    gateway.nodes[1].parameters.modelId.value = 'gpt-5.4-mini';
+    const args = ['--workflow', filename, '--gateway-alias'];
+    await writeFile(filename, JSON.stringify(gateway));
+    const accepted = await run(args);
+    assert.equal(accepted.status, 0, accepted.stderr);
+    assert.match(accepted.stdout, /managed gateway planner using the gpt-5\.4-mini alias/);
+    assert.equal((await run(['--workflow', filename])).status, 1);
+    const aliasOnPinnedRoute = structuredClone(cloud);
+    aliasOnPinnedRoute.nodes[1].parameters.modelId.value = 'gpt-5.4-mini';
+    await writeFile(filename, JSON.stringify(aliasOnPinnedRoute));
+    assert.match((await run(['--workflow', filename])).stderr, /OpenAI version or parameters differ/);
+    const mutations = [
+      change => { change.nodes[0].parameters.path = template.nodes[0].parameters.path; },
+      change => { change.nodes[0].parameters.path = secret; },
+      change => { change.nodes[1].parameters.modelId.value = template.nodes[1].parameters.modelId.value; },
+      change => { change.nodes[1].parameters.modelId.value = 'gpt-5'; },
+      change => { delete change.nodes[0].credentials; },
+      change => { change.nodes[1].credentials = { openAiApi: { id: secret, name: secret } }; },
+      change => { change.nodes[1].parameters.options.instructions = secret; },
+      change => { change.nodes[1].parameters.builtInTools.webSearch = {}; },
+      change => { change.settings.saveManualExecutions = true; }
+    ];
+    for (const mutate of mutations) {
+      const changed = structuredClone(gateway);
+      mutate(changed);
+      await writeFile(filename, JSON.stringify(changed));
+      assert.equal((await run(args)).status, 1);
+    }
+  });
+
   const drift = [
     ['retention', /retention/, workflow => { workflow.settings.saveManualExecutions = true; }],
     ['missing retention override', /retention/, workflow => { delete workflow.settings.saveDataErrorExecution; }],
     ['execution timeout', /execution or retention/, workflow => { workflow.settings.executionTimeout = 60; }],
     ['error workflow', /execution or retention/, workflow => { workflow.settings.errorWorkflow = secret; }],
     ['MCP exposure', /execution or retention/, workflow => { workflow.settings.availableInMCP = true; }],
+    ['other workflow callers', /execution or retention/, workflow => { workflow.settings.callerPolicy = 'workflowsFromSameOwner'; }],
+    ['binary mode', /execution or retention/, workflow => { workflow.settings.binaryMode = 'default'; }],
+    ['time saved mode', /execution or retention/, workflow => { workflow.settings.timeSavedMode = 'dynamic'; }],
     ['extra node', /exactly one node/, workflow => { workflow.nodes.push({ name: secret, type: 'n8n-nodes-base.httpRequest' }); }],
     ['extra edge', /single planner path/, workflow => {
       workflow.connections[workflow.nodes[0].name].main[0].push({ node: workflow.nodes[2].name, type: 'main', index: 0 });
@@ -347,6 +396,19 @@ test('an exported n8n workflow is checked offline without exposing its contents 
     ['credential payload', /OpenAI execution settings/, workflow => {
       workflow.nodes[1].credentials = { openAiApi: { id: secret, name: secret, data: secret } };
     }],
+    ['gateway marker on webhook', /Webhook execution settings/, workflow => {
+      workflow.nodes[0].credentials = { httpHeaderAuth: managedCredit };
+    }],
+    ['gateway marker on another credential', /OpenAI execution settings/, workflow => {
+      workflow.nodes[1].credentials = { openAiApi: { ...managedCredit, id: secret } };
+    }],
+    ['extra gateway credential data', /OpenAI execution settings/, workflow => {
+      workflow.nodes[1].credentials = { openAiApi: { ...managedCredit, data: secret } };
+    }],
+    ['model resource', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.resource = 'file'; }],
+    ['model operation', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.operation = 'classify'; }],
+    ['message type', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.responses.values[0].type = 'file'; }],
+    ['message role', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.responses.values[0].role = 'system'; }],
     ['model', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.modelId.value = secret; }],
     ['model-retention flag', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.options.store = true; }],
     ['built-in tool', /OpenAI version or parameters/, workflow => { workflow.nodes[1].parameters.builtInTools = { webSearch: {} }; }],
@@ -364,6 +426,7 @@ test('an exported n8n workflow is checked offline without exposing its contents 
       workflow.nodes[2].parameters.jsCode = `fetch('${webhookUrl}'); process.exit(86); // ${secret}`;
     }],
     ['reply behavior', /JSON response version or parameters/, workflow => { workflow.nodes[3].typeVersion = 1; }],
+    ['reply body', /JSON response version or parameters/, workflow => { workflow.nodes[3].parameters.respondWith = 'text'; }],
     ['pinned notes', /pinned data or workflow state/, workflow => { workflow.pinData[workflow.nodes[0].name] = [{ json: { note: secret } }]; }]
   ];
   for (const [index, [name, message, mutate]] of drift.entries()) {
@@ -387,4 +450,6 @@ test('an exported n8n workflow is checked offline without exposing its contents 
   assert.equal((await run(['--workflow'])).status, 2);
   assert.equal((await run(['--workflow', filename, '--live'])).status, 2);
   assert.equal((await run(['--live', '--workflow', filename])).status, 2);
+  assert.equal((await run(['--gateway-alias'])).status, 2);
+  assert.equal((await run(['--live', '--gateway-alias'])).status, 2);
 });
