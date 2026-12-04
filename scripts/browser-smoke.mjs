@@ -1263,9 +1263,20 @@ test('source setup and stale scholarship evidence can recover without losing a d
     }
   };
   const { page, origin } = await openDesk(t, { name: 'ministry-stale-followup', width: 900, householdMode: true, warm: false, notices });
-  await page.route('**/api/practice/sources', route => route.abort(), { times: 1 });
+  // The first document may still be initializing when reload begins. Keep the source offline until recovery.
+  const sourceUrl = origin + '/api/practice/sources';
+  await page.route(sourceUrl, route => route.abort());
   await page.reload();
-  const setup = page.getByRole('button', { name: 'Load source checks again' });
+  const setup = page.getByRole('button', { name: 'Load source checks again', disabled: false });
+  const loadError = page.getByText('The desk could not be reached. Check that Relay Desk is running and try again.', { exact: true });
+  await loadError.waitFor();
+  await Promise.all([
+    page.waitForEvent('requestfailed', request => request.url() === sourceUrl),
+    setup.press('Enter')
+  ]);
+  await loadError.waitFor();
+  await setup.waitFor();
+  await page.unroute(sourceUrl);
   await setup.press('Enter');
   const compare = page.getByRole('button', { name: 'Compare notices' });
   await page.waitForFunction(() => document.activeElement.id === 'compare-notices');
