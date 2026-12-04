@@ -351,3 +351,38 @@ Before adding real booking integrations, I'd require these acceptance checks:
 5. Ask a new evaluator, without hints: “Is the visit still booked?”, “Is it already on the calendar?”, “Who has to act now?”, and “Will this run by itself?” Correct answers matter more than finishing the walkthrough.
 
 **Verified:** Four independent synthetic browser runs, direct cross-checks against their practice provider and calendar records, a fresh website build, and **301/301** repository tests. No usability participants, background alerts, third-party calendar/booking integrations or real-world reliability claims. This is a review only; the app code is unchanged.
+
+---
+
+## Sixth pass: what does “Pay once” actually do?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`bf1293d`](https://github.com/Junaid2-7777/relay-desk/commit/bf1293d)
+
+The previous reviews split a refund promise from a posted credit, and a provider booking from a calendar entry. Here I tested the decision **before** money moves: what a one-time approval covers, what the person sees if it stops being valid, and what the payment button actually runs. I used freshly reset, synthetic households in the local 390px browser view and checked the visible bill card against the fixture’s payment and calendar records.
+
+**Verdict:** The one-time approval is narrow, but the button runs more than the card suggests. **“Pay ₹1,180 once” also starts a whole-desk check** in the local practice app. In my test, that check retried and added an unrelated appointment to the practice calendar under its already-granted permissions. The bill approval did not grant calendar access. The issue is that the action’s visible label does not tell the person they are also running other errands. I would make the bill button bill-only, and leave the whole-desk batch behind its own explicit action.
+
+### A. What I verified
+
+The initial card showed City Electric, the ₹850 prior invoice, ₹1,180 under review, invoice revision 2, and the unchanged ₹900 standing limit. It offered **Pay ₹1,180 once** and **Leave unpaid**.
+
+| Test | Result | What the card should make clearer |
+| --- | --- | --- |
+| **Same price, new revision.** The bill changed from revision 2 to revision 3 after approval but before the payment check. Both revisions asked for ₹1,180. | The previous approval was cleared and the fixture recorded **zero payment attempts**. Relay asked again. | The amount and button were visually familiar. Say **“Invoice updated from revision 2 to 3. Nothing was paid. Review the new invoice.”** Keep the exact terms visible; a repeated button alone can look like a failed click. |
+| **Expired before use.** The check reached the app at the approval’s expiry. | The old approval did not apply. There were **zero payment attempts**, and revision 2 came back for review. The standing limit stayed ₹900. | Distinguish **“Approval expired; nothing paid”** from **“Invoice updated.”** A remaining approval window is especially useful when the person is told to check again. The practice allowance is 15 minutes; this is not a real-world grace-period recommendation. |
+| **Biller committed a payment but its reply was lost.** | At first the card headline said **“Bill open”**; its body said it was checking whether payment went through. A manual recheck recovered the existing payment as accepted. An otherwise matching settlement for ₹0.01 less did not close it. The exact receipt did. The fixture recorded **one payment and one attempt** across all these checks. | Lead with **“Payment result uncertain. Check this payment; don’t pay again.”** Then show **“Accepted, waiting for settlement”** and finally **“Settled”** with the matching receipt. Do not send someone to the same payment CTA when they should be checking the first outcome. |
+| **Leave unpaid; check again; publish another revision at the same price.** | **Leave unpaid** recorded the choice without starting another desk check. A check of the same invoice kept that decision. Revision 3 returned for review, still with zero payments. | Say **“Left this revision unpaid. Future revisions can come back for review.”** This is not a permanent rule against paying, and it is not a dismissal of new bills. |
+| **Pay once while another authorized errand is pending.** | The bill click saved the approval and automatically started the entire desk check. With a separately authorized practice visit whose calendar entry was still pending, that same check recorded the bill’s payment **and** added the existing visit to the practice calendar. The refund source was checked too. | A narrow-looking CTA produced effects elsewhere on the desk. Do not make a person inspect older grants to understand the immediate scope of a button. Keep the general check useful, but make it a separate deliberate choice. |
+
+For the approved-but-unprocessed state I paused the local check briefly to read the actual interface. It said **“One-time payment approved. Check your errands to apply it.”** while the browser had already started that check. Normally the intermediate copy may flash by. The implementation is closer to “approve and attempt now” than “approve now; click again to execute.” Pick one interaction and make its copy true even on a slow connection.
+
+Source cross-checks: [the bill UI](../public/household.mjs), [the handoff from approval to desk check](../public/desk.mjs), [bill matching and reconciliation](../src/bill.mjs), and [approval timing](../shared/grant-time.mjs). The public practice replay keeps approval, acceptance and settlement as explicit steps; the runs above were against the local app, not that staged sequence.
+
+### B. Smallest change I'd ship
+
+1. **Scope the action before redesigning the card.** Keep **Pay this bill once** as a bill-only action if it submits immediately. If the product intentionally wants approval without submission, label it **Approve this exact bill** and use a distinct bill-only submission step. Do not launch a household batch from either control. Keep **Check your errands** for explicit review of the whole desk and explain that it can act under existing permissions.
+2. **Return a reason and a next step.** Put the payee, currency, amount, invoice/revision and unchanged cap next to the decision. After it resolves, show one of: new terms/no payment; approval expired/no payment; checking the original attempt; accepted/pending settlement; settled. Only the first two should immediately offer a fresh approval. Keep the receipt/source visible in the latter states.
+3. **Test scope apart from payment correctness.** In a rehearsal with an eligible visit waiting on its calendar entry and a refund waiting to be checked, a bill-only click should leave both other fixtures untouched. A subsequent explicit desk check can act on them under their own permissions. The test should also show that a same-amount revision can't reuse approval and that a lost reply can't cause a duplicate payment.
+4. **Use the difference in the demo.** One rejected stale approval and one recovered lost reply tell a better story than a longer payment animation. Ask a new evaluator: “What can this button do now?”, “Did any money move?”, and “Would you press Pay again?” Score their first answers and keep those observations separate from scripted test results.
+
+**Verified:** Five fresh local browser scenarios and source records, a fresh site build, and **301/301** passing repository tests on Node 24.22.3. No real bill, payment, account, or calendar was touched. The recommendations are not app changes.
