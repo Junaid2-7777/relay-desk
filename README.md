@@ -65,6 +65,8 @@ Run `npm run compare:morning` to compare scripted manual follow-up with fixed ru
 
 Run `npm run compare:held-out -- .relay/evaluator.json` after freezing the build and collecting the evaluator's synthetic cases. The command pairs three n8n trials per case with a fixed-rule run. [Held-out comparison guide](docs/held-out.md)
 
+On a separate set of twelve AI-authored errands, fixed rules passed 6/12 cases and the live planner passed 25/36 attempts. It missed all nine receipt interpretations. After scripted setup, every provider checkpoint matched. The planner remains optional. [Case results, fallbacks and reproducible inputs](docs/ai-comparison.md)
+
 ## When you want Relay to take more off your hands
 
 Suppose you’ve asked Relay to watch a return, book a free broadband visit on Tuesday afternoon and pay your electricity bill up to ₹900. Here is the proposed morning brief for one synthetic household.

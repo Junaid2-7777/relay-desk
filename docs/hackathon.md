@@ -36,7 +36,7 @@ The solo Agents entry is open from **4 December 2026 at 00:00 IST** to **6 Decem
 - [ ] Repeat the entry check on a second physical device if one becomes available. The rehearsals cover a Windows PC, a separate Linux cloud VM and a 320-pixel browser viewport. The production replay runs through both credits. [Public practice replay](https://relay-desk-site.vercel.app/practice/) · [Cold refund challenge](demo.md#a-fresh-refund-under-changing-permissions)
 - [x] Submit the entry and reopen the dashboard. Homingo confirmed **Relay Desk** on **4 December at 14:32 IST**. After editing, the reloaded entry showed the public GitHub repository, the unlisted YouTube demo, the pinned raw PDF, and the direct practice URL. [Participant dashboard](https://hackathon.homingo.co.in/me) · [Entry rules](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 
-The independent planner comparison and participant observations are project evidence goals. At submission, include the results available, label any prerecorded planner trace at playback and identify any pending trials or sessions. [Evidence roadmap](../roadmap.md#build-order)
+Dot supplied a separate frozen set of twelve AI-authored cases. The live planner passed 25/36 attempts, below the 33/36 threshold. All 80 post-setup checkpoints matched. Independent human evaluation and participant observations remain open. [Case results and limits](ai-comparison.md) · [Evidence roadmap](../roadmap.md#build-order)
 
 ## Sponsor entries
 
