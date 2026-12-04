@@ -2,6 +2,8 @@
 
 GitHub Actions runs the same checks on Ubuntu 24.04 and Windows Server 2025 with Node.js 24.0.0 and 26.8.1. Each job starts from its own checkout and needs no provider credentials. The browser uses temporary local records and fixed clocks. It uses fixed rules for the ordinary desk and a simulated planner for the wrong-target check. The n8n check inspects the workflow offline. [Verification workflow](../.github/workflows/verify.yml)
 
+On 4 December a clean Windows checkout of `9161deb` passed all 311 engine tests and all 28 Chromium scenarios. For a fresh ₹463.19 return the normal UI made zero ledger reads before consent, one after an unrelated credit, zero while access was withdrawn and one after it was restored. That last check verified the posted receipt. The native outbox recorded zero attempts. The public practice replay and its eleven-chapter walkthrough also passed their production browser checks. [Tested revision](https://github.com/Junaid2-7777/relay-desk/commit/9161deb0f846844c3584dc533b06eacfdb9909f9) · [Run the refund challenge](demo.md#a-fresh-refund-under-changing-permissions)
+
 ## Run the offline checks
 
 Run these commands from the checkout root. Each exits with a nonzero status when its acceptance check fails.
