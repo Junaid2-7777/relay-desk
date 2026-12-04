@@ -1,6 +1,6 @@
 # Olostep sponsor post drafts
 
-Choose one version. On LinkedIn, select the company from the mention picker. On X, tag `@olostep`. [Official LinkedIn page](https://www.linkedin.com/company/olostep/) · [Olostep on X](https://x.com/olostep) · [Sponsor rules](https://hackathon.homingo.co.in/prizes#olostep)
+The X version was published on 4 December with the 33-second demonstration attached. The account mention and embedded video were checked on the permalink. [Published post](https://x.com/Jay123lol1/status/2128782407453282723) · [Sponsor rules](https://hackathon.homingo.co.in/prizes#olostep)
 
 ## LinkedIn draft
 
@@ -17,10 +17,12 @@ https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845
 https://github.com/Junaid2-7777/relay-desk
 ```
 
-## X draft
+## Published X post
 
 ```text
-@olostep helped Relay Desk read a scholarship deadline change. The clip opens with the live district read, then replays both offices' deadlines and follows a synthetic case to its matching receipt. Built for Homingo Hack Days.
+I used @olostep Scrapes to compare two Ministry scholarship notices. Both said 30 Nov. Only one meant the district.
 
-https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4
+Relay Desk quotes both passages. The new notice gives institutes until 30 Nov and districts until 15 Dec.
+
+#HomingoHackDays https://github.com/Junaid2-7777/relay-desk/blob/main/docs/olostep.md
 ```
