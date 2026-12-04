@@ -467,3 +467,38 @@ For a first real-data product, I would **not** connect student accounts just to 
 - **Use a side-by-side acceptance case.** Give a reviewer two fictional applications with the same date and only one matching receipt, then fail a notice refresh. Ask which case is verified, which date came from a source, and what needs checking next. If the reviewer can’t answer from the cards, another provider integration won’t fix the explanation.
 
 **Verified:** Two new synthetic application records in a fresh local browser flow; five focused browser checks; 12/12 authored notice benchmark cases with zero unsupported dates and no external requests; and all 21 archived-notice and 27 authority replay checkpoints passed. Those replays are scripted evidence, not a real applicant study. No authenticated portal lookup, production notice extraction run, application submission, or app code change.
+
+---
+
+## Ninth pass: a draft, an outbox entry, and a sent message aren’t the same
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`2cd6584`](https://github.com/Junaid2-7777/relay-desk/commit/2cd6584)
+
+This pass looked at the point where a note turns into words someone might send. I exercised private drafting across two tabs and three versions of the seeded refund flow in a 390px local browser. I compared what the card said with what was actually saved in the practice outbox. All notes, destinations and transaction records were fictional. Nothing was sent to a real recipient.
+
+**Verdict:** The desk does a better job of protecting the exact wording than it does of explaining where the wording lives. I’d keep the private save and the exact-message recovery, but make **“saved here,” “queued in the simulator,” and “actually sent”** impossible to confuse. The first two exist today; the third was not part of these flows.
+
+### A. What I saw on the same-looking draft buttons
+
+| Situation | What the app did | What I’d change |
+| --- | --- | --- |
+| **Two tabs edited one private draft** | The later save did not silently overwrite the newer saved text. The first tab showed both versions. **Keep my edits** left those words unsaved, and reopening the other tab still showed its original saved version until I explicitly saved mine. The final save survived reload. The private draft panel only offered **Save draft**; there was no outbox action. | Keep both versions available. Label the two choices with their consequence, e.g. **Load saved version** and **Keep editing mine**, so choosing a version isn’t mistaken for saving it. Add **Copy text** if mobile users find selection awkward, and make clear that copying neither saves nor sends. |
+| **I edited a practice draft and reloaded without queuing it** | The editor showed a fictional recipient, subject and **Local follow-up draft**. After reload, my exact unsubmitted changes were gone and the source template appeared again; the outbox had zero entries. | **“Local” is not the same as “saved.”** Say **“Unsaved practice draft. Reloading discards edits.”** Or reuse a deliberately scoped draft-save feature in practice. Don’t blur this with the private workspace where a saved draft actually persists. |
+| **A matching credit appeared after I opened the draft but before I queued it** | The preflight check verified the refund. The UI said **“Credit verified. You can keep this draft.”** The practice outbox had zero entries and zero write attempts. My words were still present in the current editor. | This is one of the best examples of Relay doing useful work: it catches an unnecessary follow-up just before it happens. Replace the ambiguous “keep” with **“Not queued: the matching credit arrived. Copy this text if you want to keep it.”** Do not imply a durable save from this instruction. |
+| **The simulator committed the queue entry but the reply and immediate readback were unavailable** | The card offered **Review pending follow-up**, not a duplicate queue action. Reloading restored the exact original as read-only, including line breaks and trailing whitespace. **Check practice outbox** reconciled the same one fixture entry, with one write attempt total. The refund stayed open. | Put **“Queue result unknown. Quoting or editing these words won’t check the original.”** next to **Check practice outbox**. On recovery, say **“Recorded in the practice outbox. No real message sent.”** Don’t treat queue confirmation as evidence the shop has received or replied to anything. |
+
+The [walkthrough](../website/walkthrough/chapters.html) describes private saving and the seeded practice queue in separate chapters; the live editor is where the same words are easiest to misread. Keep that documentation, then carry the distinction directly into the editor and the card status.
+
+### B. Make recovery answer the question the person is asking
+
+“Did it go through?” can mean *did Relay save my words*, *did it put them in an outbox*, or *did the addressee receive them*. These aren't stages that Relay should fill in from a hopeful assumption. I would use short, explicit statuses:
+
+- **Private copy:** “Unsaved edits” or “Saved on this computer. Not sent.”
+- **Practice queue:** “Waiting to confirm the original queue entry,” “Nothing queued because the refund arrived,” or “Queued in the simulator. No real message sent.”
+- **Future sending:** Only if a real integration is added, separate **submitted**, **provider accepted**, and any separately established delivery signal. If the provider gives ambiguous results, check the exact original message before presenting another send action. Do not conflate an accepted submission with a delivery receipt or a response.
+
+There is also a useful evaluation case here that is better than a polished message-writing demo. Give someone an errand whose refund resolves while they’re editing. Then ask **“Did Relay send anything?”** and **“Where would you find the draft after reload?”** Use a different case for the lost queue reply and ask them to recover it without queuing again. A participant who repeats the action or assumes “queued” means “delivered” exposes a problem automated correctness tests won’t catch.
+
+**What I’d ship first:** clearer persistence and simulated-queue labels, a copy action for private drafts, then one short recovery example in the walkthrough or demo. I would not build real email sending to solve a wording and ownership problem. The current local drafting and exact-message recovery are useful without it.
+
+**Verified:** Four fresh local browser scenarios; checked draft content after reload and the simulator’s outbox row/attempt counts; **301/301** repository tests passed. No real delivery, user study, or application change.
