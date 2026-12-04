@@ -495,7 +495,7 @@ test('find a reference saved in a private follow-up update after reload', { time
   const { page } = await openDesk(t, { name: 'private-update-search', width: 320 });
   const card = await savePrivateErrand(page, { note: 'Track the lamp deposit.', goal: 'Lamp deposit' });
   await savePrivateErrand(page, { note: 'Track the kettle deposit.', goal: 'Kettle deposit' });
-  await card.getByText('Your follow-up updates', { exact: true }).click();
+  await card.getByText('Record what happened', { exact: true }).click();
   await card.getByLabel('New update').fill('The shop gave me RF-87201.');
   await card.getByRole('button', { name: 'Save update' }).click();
   await card.getByText('Update saved on this computer.').waitFor();
