@@ -679,3 +679,31 @@ At `c6afaf1`, I used the existing local save, setup, scoped-permission and per-r
 - **Only implement what makes the proof easier to see.** The existing refund operator publishes synthetic posted credits; the dry run already proved the app can evaluate them. Rehearse one-paisa-short versus exact first. The second exact-credit case needs a fresh store for a fair comparison, because an already verified errand is not the same as an open one checking two candidates. Don't build a public ledger, a second matcher, or a score computed from clicked scenario buttons. This pass used a temporary test harness; no product controls or public page behavior changed.
 
 If there is time for one more evaluation, ask a second person to select a new amount, a new return and one field to change, then record their prediction before they press check. Publish mismatches as well as passes. Separate the result from planner accuracy, real refunds and time saved. That gives the judge a reproducible reason to trust the demo instead of another polished playback.
+
+### Pass 4: Measure what the person still has to do
+
+The refund demo shows Relay refuses the wrong evidence. The next judge question is harder: **“What if I hand it an errand you didn't build a whole workflow for?”** I tried four new synthetic errands against the same receipt capability. They all reached the right outcome after setup. The important result is how much of the setup was still manual. That's the number I would try to beat.
+
+#### Before review versus after review
+
+At `e6d7416`, I registered a different synthetic issuer in each fresh local practice store and used the ordinary fixed-rule preview, save, evidence setup, permission and per-receipt check routes. The clock was Monday, November 23 in Kolkata. I set the expected check day, issuer, reference and status before running each case. I separately supplied the synthetic provider's canonical receipt type in setup. No model or external provider was called.
+
+| New errand | What the initial suggestion got right | What I had to supply |
+| --- | --- | --- |
+| Bike co-op repair release | Friday, issuer, labeled `bike-730`, and “completed” | Exact provider type `repair-release` |
+| Print studio portfolio pickup | Friday instead of the shop's quoted Thursday, issuer, `print-821`, and “confirmed” | Exact type `portfolio-pickup` |
+| Housing desk locker return | Issuer | Friday, `locker-956`, required “closed” status, and type `locker-return` |
+| Workshop badge return | Correctly left Thursday-or-Friday unresolved, found issuer, `badge-874`, and “issued” | Exact type `badge-return`; no date was chosen in this test |
+
+**13/16 note-derived fields matched, and 0/4 exact provider types were ready.** The four type differences are not four language mistakes: the fixed-rule default was generic `receipt`, and the canonical provider codes were not in the notes. Separate a field the user already gave Relay from a choice the provider's contract must supply. Three of the four notes matched on all four note-derived fields; the housing note needed three additional inputs. These are field differences from an authored API probe, not measured clicks, elapsed time, or performance on independently supplied tasks.
+
+For every case I confirmed the proof terms, checked once with no grant, allowed the read, checked an acknowledgement, then published and checked the exact receipt. **4/4 held on acknowledgement, 4/4 verified exact proof, and 0 provider reads before consent.** There were eight reads after consent, all to the agreed issuer and reference. The desk could transfer the evidence rule across these cases; it did not autonomously infer all the proof terms. This test did not verify how easy those steps are in the UI, or prove that Relay can connect to any arbitrary issuer.
+
+#### What would make this demo stand out
+
+1. **Put “what I understood” and “what I still need” on one screen.** Show the date, issuer, reference and desired outcome as separate fields, not just a rewritten goal. Mark each as suggested, missing, or needing a choice. Offer **Save as a local reminder** without an evidence connection. Grade ambiguity by whether Relay declines to invent the answer, not whether it fills a field.
+2. **Map the issuer's receipt vocabulary once, not per domain.** For a configured issuer, expose a tiny catalog of supported evidence types with readable labels. The model can suggest from that catalog; Relay should validate against it and leave the choice unresolved when none fits. Unknown issuer? Keep the task usable as a reminder; don't imply it can actually read that source. This beats writing a special parser for “locker,” “wheel,” and every next demo noun.
+3. **Rehearse one live transfer and keep the refund as the opener.** After the wrong-credit proof, let a judge supply a new note with a synthetic configured issuer. Show what Relay fills, let them correct one item, then issue an acknowledgement and an exact receipt through the existing [practice operator](demo.md#try-an-issuer-of-your-own). If setup takes longer than the result takes to explain, use the transfer as the follow-up during Q&A rather than adding a second long video sequence.
+4. **Use a score that rewards helping rather than guessing.** Report first-pass correct, missing, wrong and appropriately unresolved fields separately. Count new inputs and corrections in front of the judge; separate ordinary confirmations and consent from corrections. Only then report exact-receipt outcomes. A future comparison can use paired fixed-rule and model-backed attempts on frozen notes with identical catalogs. For a real held-out claim, someone else must write the notes and expected answers after the freeze.
+
+**My pick:** don't ship another integration to prove breadth. Make the existing generic receipt flow need less human glue, then show one awkward note and the correction it required. The refund demonstrates judgment; the transfer demonstrates reuse. Only the review changed in this pass.
