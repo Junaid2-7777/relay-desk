@@ -386,3 +386,45 @@ Source cross-checks: [the bill UI](../public/household.mjs), [the handoff from a
 4. **Use the difference in the demo.** One rejected stale approval and one recovered lost reply tell a better story than a longer payment animation. Ask a new evaluator: “What can this button do now?”, “Did any money move?”, and “Would you press Pay again?” Score their first answers and keep those observations separate from scripted test results.
 
 **Verified:** Five fresh local browser scenarios and source records, a fresh site build, and **301/301** passing repository tests on Node 24.22.3. No real bill, payment, account, or calendar was touched. The recommendations are not app changes.
+
+---
+
+## Seventh pass: does “private” give someone control over their data?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`9c04f67`](https://github.com/Junaid2-7777/relay-desk/commit/9c04f67)
+
+This pass looked at the life of a note after someone types it: what stays after they resolve or stop an errand, what a backup actually includes, and what happens if they restore an older copy. I used the local app at 390 CSS pixels with two fictional records. I checked the downloaded file itself and opened a synthetic practice desk pointed at the same disposable directory. This is a product privacy review of those flows, not a security audit or a guarantee about device, network, or cloud backups.
+
+**Verdict:** Local storage and the deliberate restore preview are good foundations. What’s missing is a way to say **“I want Relay to forget this text,”** not just **“I don’t want to track it anymore.”** The difference matters most for the kind of follow-up someone might paste from an email, a bill, or a conversation with a provider.
+
+### A. What stays, what travels, and what is missing
+
+I saved a fictional note, a follow-up update, a local message draft and a resolution report. I reopened the record and stopped tracking it. Then I switched to the due-only view, which showed one unrelated card, and downloaded the backup.
+
+| Action | Observed result | Product implication |
+| --- | --- | --- |
+| **Resolve, reopen, then stop tracking** | The stopped card disappeared from the due-only view. It was still a saved record, including both resolution decisions and the report text. | The history is useful and should survive a pause. But a person looking to remove an accidentally pasted detail has not done so by hiding the card or stopping tracking. Put “Keeps your note and history” next to **Stop tracking**. |
+| **Download with one card showing** | The JSON contained **two errands**, including the hidden stopped card. I could read the exact original note, update, latest saved draft and resolution report in plain text without using Relay. | This is intentionally a complete backup, and the current hint does say “every saved errand.” The walkthrough also explicitly mentions hidden cards. The remaining risk is at the button: “Download all 2 private errands” would match what happens better than leaving the user to reconcile the filter and the fine print. |
+| **Preview an older backup after editing one record** | The preview showed **0 to add, 1 already saved, and 1 use this desk’s version**. It did not offer a restore that would replace the edited record. | A strong default: importing an old file shouldn’t silently undo newer work. A plain sentence explaining which count means “not imported” would make this useful without reading the format docs. |
+| **Open the practice desk using the same disposable data directory** | The practice desk showed its three synthetic errands, not the private records. It lacked the private export and restore controls. Returning to the private desk still showed both records. | The separation is real for this tested setup, not merely a visual filter. Keep it as a release check whenever adding new practice features. |
+| **Look for a way to remove a saved record** | No delete or forget action was visible in the tested private workspace, and I found no supported per-errand deletion flow in the shipped UI or documentation. The persistent note and history were still exportable after stopping. | Make deliberate deletion possible before inviting people to paste sensitive details. Don’t advise wiping an entire data directory to fix one note. |
+
+The browser made **zero observed external HTTP requests** from the tested private and ordinary practice workflows with no optional integrations enabled. This was an observation of those browser interactions, not an inspection of every process on the computer. I didn’t connect an account, use the optional n8n mode, or measure provider data retention.
+
+### B. Say what “local” means at each boundary
+
+The [private backup guide](private-export.md) is better than most: it names the fields, explicitly says the exported notes are readable, and explains the restore behavior. The [README](../README.md) points to the local database. The user interface should put the important consequences where someone chooses the action:
+
+- **At the note field:** “Saved in the desk on this computer. Keep only what you need for the follow-up.” The app preserves the original words beyond the editable goal. Changing the goal isn’t the same as editing out something you pasted in the original note.
+- **At export:** “All saved errands, including hidden and stopped items. This file is readable without Relay.” Don’t describe JSON as private once someone has downloaded it to a synced folder, attached it to email, or included it in another backup. The app cannot control those copies. If a user only wants to share one status, give them a separate summary that excludes the raw note and draft by default.
+- **At restore:** “Adds missing errands; keeps this desk’s existing versions.” Preview before any write, preserve the current behavior, and avoid suggesting that a backup is a sync mechanism. A backup can contain something the person no longer wants on this computer.
+- **At the mode switch:** Use distinct labels for **Private desk**, **Practice with local sample rules**, and **Practice with a connected planner**. The [n8n documentation](n8n.md) says clicking **Review errand** in that practice mode sends the note, the desk day, and fixture issuer identifiers and labels to n8n; the example forwards those fields to OpenAI. That happens at review, not after the person accepts the proposed plan. The existing note hint mentions n8n; I’d add a persistent “Use fictional text only” label before the first review and explain the documented downstream model. This is a documentation finding, not a fresh live traffic test.
+
+### C. Separate pausing, deletion, and sharing before a real-data pilot
+
+1. **Keep stop reversible.** It should stop follow-up work without removing history. Give a separate, clearly labeled **Delete this errand and its saved text** action with confirmation, then verify the record no longer appears in search, normal views or a new export. Treat undo and retention as an explicit decision; do not promise permanent erasure or removal from old backups.
+2. **Support correction without losing useful context.** First let someone replace an accidentally pasted original note or remove a specific saved draft. Test whether the sensitive text persists anywhere the user can still read, export, or restore it. Tell them what the correction changes and what copies remain outside Relay.
+3. **Keep full backup separate from sharing.** Full-fidelity backup is a strength. Add a shareable per-errand summary only if users need it. The default summary should have the title, state and next check, with history and evidence opt-in and visibly previewed.
+4. **Run a comprehension check, not just an export test.** Give someone one stopped fictional errand and one open one. Ask which text a filtered export includes, how they would remove an accidental paste, and which mode can send a note outside the computer. Record their answers before opening the help page. A hidden setting or a technically correct README does not demonstrate that a person knows what will happen.
+
+**Verification:** Real local browser controls, inspection of one synthetic JSON export and its older-copy restore preview, private/practice separation check, and **301/301** passing repository tests. No personal data, provider credentials, actual communications, or real accounts were used. The app was not changed.
