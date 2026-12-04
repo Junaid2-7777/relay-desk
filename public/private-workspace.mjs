@@ -25,6 +25,9 @@ export function bindPrivateWorkspace(errands, request) {
   function render() {
     const { visible, attention } = privatePortfolio(records, { today, view: view.value, query: search.value, updateMatches });
     const ids = new Set(visible.map(record => `errand-${record.id}`));
+    const stopped = records.filter(record => record.status === 'stopped').length;
+    get('download-errands').textContent = `Download all ${records.length} private ${records.length === 1 ? 'errand' : 'errands'}`;
+    get('download-hint').textContent = `Includes ${records.length - visible.length} hidden by this view and ${stopped} stopped. Anyone with the file can read the notes, updates, saved drafts and resolution reports.`;
     for (const card of errands.querySelectorAll('article')) {
       card.hidden = !ids.has(card.id);
       const snippet = updateMatches.get(card.id.slice('errand-'.length));

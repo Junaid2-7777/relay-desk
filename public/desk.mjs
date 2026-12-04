@@ -5,6 +5,7 @@ import { action, addText, fact, money, renderHousehold, renderPracticeSetup, sta
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
 import { bindPrivateClock } from './private-clock.mjs';
 import { bindPrivateRestore } from './private-restore.mjs';
+import { renderPrivateDeletion } from './private-delete.mjs';
 import { bindPrivateWorkspace } from './private-workspace.mjs';
 
 const element = id => document.getElementById(id);
@@ -141,8 +142,15 @@ downloadErrands.addEventListener('click', async () => {
   const status = element('download-status');
   downloadErrands.setAttribute('aria-disabled', 'true');
   status.textContent = 'Preparing your file…';
+  const count = records.length;
+  const stopped = records.filter(record => record.status === 'stopped').length;
   try {
     const snapshot = await request('/api/private/export');
+    if (snapshot.errands.length !== count || snapshot.errands.filter(record => record.status === 'stopped').length !== stopped) {
+      await reloadAfterRestore();
+      status.textContent = 'The saved list changed. Review the new count and choose Download again.';
+      return;
+    }
     const file = new Blob([JSON.stringify(snapshot, null, 2), '\n'], { type: 'application/json' });
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
@@ -833,6 +841,25 @@ function renderErrand(record, accessState) {
     const controls = [part('edit'), draftButton, trackingButton];
     renderPrivateUpdates(part('evidence'), record, controls, replaceCard);
     renderPrivateResolution(part('evidence'), record, controls, replaceCard);
+    if (!trackingButton.hidden) {
+      const hint = addText(trackingButton.parentElement, 'span', 'Stopping keeps this note and its history.');
+      hint.id = `tracking-hint-${id}`;
+      hint.className = 'hint';
+      trackingButton.setAttribute('aria-describedby', hint.id);
+    }
+    renderPrivateDeletion(part('evidence'), id, request, () => {
+      localDrafts.delete(id);
+      localUpdates.delete(id);
+      resolutionDrafts.delete(id);
+      openEdits.delete(id);
+      records = records.filter(record => record.id !== id);
+      showErrands();
+      if (records.length) privateWorkspace.focusResults('Errand deleted from this desk.');
+      else {
+        statusMessage.textContent = 'Errand deleted from this desk.';
+        noteInput.focus();
+      }
+    });
   }
   if (record.queuedFollowup) draftButton.textContent = 'Review queued follow-up';
   else if (record.pendingFollowup) draftButton.textContent = 'Review pending follow-up';

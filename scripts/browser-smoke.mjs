@@ -128,10 +128,41 @@ test('keep a repair open on a promise and carry its completion condition through
 
 async function downloadPrivateBackup(page) {
   const started = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download private errands' }).click();
+  await page.getByRole('button', { name: /^Download all \d+ private errands?$/ }).click();
   const download = await started;
   return { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
 }
+
+test('stop, back up, and explicitly delete one private errand', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-delete', width: 390 });
+  const discard = await savePrivateErrand(page, { note: 'Synthetic paused refund', goal: 'The paused refund' });
+  await savePrivateErrand(page, { note: 'Synthetic active repair', goal: 'The active repair' });
+  await discard.getByRole('button', { name: 'Stop tracking' }).click();
+  await discard.getByRole('button', { name: 'Resume tracking' }).waitFor();
+  await page.getByLabel('Show', { exact: true }).selectOption('open');
+  await page.getByText(/Includes 1 hidden by this view and 1 stopped/).waitFor();
+  const backup = JSON.parse((await downloadPrivateBackup(page)).buffer);
+  assert.deepEqual(backup.errands.map(row => row.status), ['stopped', 'open']);
+  await page.getByLabel('Show', { exact: true }).selectOption('all');
+  const openReview = async () => {
+    await discard.getByText('Delete this errand', { exact: true }).click();
+    await discard.getByRole('button', { name: 'Review deletion' }).click();
+  };
+  await openReview();
+  await discard.getByRole('button', { name: 'Keep errand' }).click();
+  await discard.getByRole('button', { name: 'Resume tracking' }).waitFor();
+  await openReview();
+  await discard.getByRole('button', { name: 'Delete from this desk' }).click();
+  await discard.waitFor({ state: 'detached' });
+  await page.reload();
+  await page.getByRole('article', { name: 'The active repair' }).waitFor();
+  assert.deepEqual(JSON.parse((await downloadPrivateBackup(page)).buffer).errands.map(row => row.goal), ['The active repair']);
+  const practice = await openDesk(t, { name: 'practice-excludes-delete', width: 390, householdMode: true });
+  assert.equal(await practice.page.getByText('Delete this errand', { exact: true }).count(), 0);
+  assert.equal((await practice.page.request.get(practice.origin + '/api/errands/demo-refund/delete-preview')).status(), 404);
+  const stale = await page.request.delete(origin + '/api/errands/' + backup.errands[0].id, { data: { token: 'stale' } });
+  assert.equal(stale.status(), 409);
+});
 
 test('the desk wordmark opens the product landing page by keyboard', { timeout: 60_000 }, async t => {
   const { page } = await openDesk(t, { name: 'product-home-wordmark', width: 320 });
@@ -479,7 +510,7 @@ test('resolve an errand, download the full private desk and reopen the errand', 
   await first.getByText('Resolved by you', { exact: true }).waitFor();
   await second.waitFor({ state: 'hidden' });
   const started = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download private errands' }).click();
+  await page.getByRole('button', { name: 'Download all 2 private errands' }).click();
   const download = await started;
   assert.equal(download.suggestedFilename(), 'relay-desk-private-2026-11-23.json');
   const snapshot = JSON.parse(await readFile(await download.path(), 'utf8'));
@@ -598,7 +629,7 @@ test('a delayed restore read keeps newer saved changes and keyboard focus on ano
 
 test('review the revised bill at 320 pixels and retain focus and evidence after deferring', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'warm-bill-320', width: 320, householdMode: true });
-  assert.equal(await page.getByRole('button', { name: 'Download private errands' }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Download .*private errands?/ }).count(), 0);
   assert.equal(await page.getByText('Restore from a backup', { exact: true }).isVisible(), false);
   await tabTo(page, page.getByRole('button', { name: 'Check your errands' }));
   await page.keyboard.press('Enter');

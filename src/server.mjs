@@ -38,6 +38,7 @@ const assets = new Map([
   ['/company-lookup.mjs', ['../public/company-lookup.mjs', 'text/javascript']],
   ['/private-clock.mjs', ['../public/private-clock.mjs', 'text/javascript']],
   ['/private-restore.mjs', ['../public/private-restore.mjs', 'text/javascript']],
+  ['/private-delete.mjs', ['../public/private-delete.mjs', 'text/javascript']],
   ['/wordmark.svg', ['../docs/brand/wordmark.svg', 'image/svg+xml']],
   ['/mark.svg', ['../docs/brand/mark.svg', 'image/svg+xml']]
 ]);
@@ -294,7 +295,12 @@ export function createDeskServer({
         checkPlannerMode(body.plannerMode, false);
         return send(response, 201, desk.save(body));
       }
-      const errand = /^\/api\/errands\/([\w-]+)(?:\/(draft|local-draft|updates|resolution))?$/.exec(pathname);
+      const errand = /^\/api\/errands\/([\w-]+)(?:\/(draft|local-draft|updates|resolution|delete-preview))?$/.exec(pathname);
+      if (!fixtureMode && errand && ((method === 'GET' && errand[2] === 'delete-preview') || (method === 'DELETE' && !errand[2]))) {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before deleting an errand.', 409);
+        const result = method === 'GET' ? desk.previewDeletion(errand[1]) : desk.deleteErrand(errand[1], (await checkedBody(request)).token);
+        return send(response, 200, result);
+      }
       if (errand && method === 'PUT' && !errand[2]) return send(response, 200, desk.edit(errand[1], await checkedBody(request)));
       if (errand && method === 'POST' && errand[2] === 'draft') return send(response, 200, desk.readWithContext(() => desk.draft(errand[1])));
       if (!fixtureMode && errand?.[2] === 'resolution' && method === 'POST') {

@@ -11,7 +11,7 @@ export class PrivateRestoreConflict extends Error {
 }
 
 // Both operations are invoked under the desk's context-checked transaction.
-export function openPrivateRestore(database) {
+export function openPrivateRestore(database, lastDeletedToken) {
   database.exec(`
     CREATE TABLE IF NOT EXISTS private_restore_receipts (
       token TEXT PRIMARY KEY,
@@ -78,14 +78,20 @@ export function openPrivateRestore(database) {
     }
   }
 
+  function hashFile(context, snapshot) {
+    // An intentional restore after deletion needs a fresh confirmation, even for the same file.
+    const deleted = snapshot.errands.map(errand => lastDeletedToken(errand.id)).filter(Boolean);
+    return fingerprint(deleted.length ? [context, snapshot, deleted] : [context, snapshot]);
+  }
+
   return {
     preview(snapshot, context) {
-      const { add, alreadySaved, keepLocal, previewToken } = classify(snapshot, fingerprint([context, snapshot]));
+      const { add, alreadySaved, keepLocal, previewToken } = classify(snapshot, hashFile(context, snapshot));
       return { add: add.length, alreadySaved, keepLocal, previewToken };
     },
     apply(snapshot, previewToken, context) {
       if (typeof previewToken !== 'string' || !/^[a-f0-9]{64}$/u.test(previewToken)) throw changed();
-      const fileHash = fingerprint([context, snapshot]);
+      const fileHash = hashFile(context, snapshot);
       const previous = readReceipt.get(previewToken, fileHash);
       if (previous) return { ...previous };
       const { add, alreadySaved, keepLocal, previewToken: currentToken } = classify(snapshot, fileHash);

@@ -1,6 +1,6 @@
 # Download and restore your private errands
 
-After saving an errand in the private desk, choose **Download private errands** below the list. This saves `relay-desk-private-YYYY-MM-DD.json` to your computer. The date in the filename is the UTC export date. The file contains the words you saved, including any personal information in your notes and drafts.
+The download button below the private desk names the total number of errands it will include. The hint counts hidden and stopped items. Choosing it saves `relay-desk-private-YYYY-MM-DD.json` to your computer. The date in the filename is the UTC export date. Anyone with the file can read the words you saved, including personal information in your notes and drafts.
 
 ## Read the file
 
@@ -22,6 +22,14 @@ A `resolved` status records your report about the outcome. The download reads on
 ## Local download request
 
 The private desk serves `GET /api/private/export` with the current `X-Relay-Desk` value from `GET /api/desk`. The response is a UTF-8 JSON attachment with `Cache-Control: no-store`. A missing or stale desk context returns HTTP 409. The practice servers return HTTP 404 for this route. The export reads the local database and makes zero external requests. [Export acceptance checks](../test/private-export.test.mjs)
+
+## Stop or delete an errand
+
+**Stop tracking** keeps the private record and its history. Choose **Resume tracking** to bring it back.
+
+For removal, open **Delete this errand**, choose **Review deletion**, and check the title and counts. **Keep errand** cancels. **Delete from this desk** removes the note, its updates, draft and reports from the saved list and future backups. A change in another tab requires a fresh review. Relay retains the errand ID and a confirmation hash so a delayed save request cannot recreate the text.
+
+Copies already downloaded still contain the original text. You can delete those files yourself or deliberately bring the errand back by previewing and restoring an older backup.
 
 ## Restore a private backup
 

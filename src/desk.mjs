@@ -17,6 +17,7 @@ import { createIntakePlanner } from './intake-planner.mjs';
 import { districtProof, districtSource } from './notice-evidence.mjs';
 import { decodePrivateText, decodePrivateUpdate, readPrivateExport } from './private-export.mjs';
 import { openPrivateRestore, PrivateRestoreConflict } from './private-restore.mjs';
+import { openPrivateDeletion } from './private-deletion.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
 import { practiceRefundSubject } from './refund-fixture.mjs';
@@ -155,7 +156,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     WHERE (id IN ('demo-refund', 'demo-visit', 'demo-bill') OR COALESCE(json_extract(record, '$.practiceCase'), 0) = 1)
       = ${practice ? 1 : 0}
   `);
-  const privateRestore = practice ? undefined : openPrivateRestore(database);
+  const privateDeletion = practice ? undefined : openPrivateDeletion(database);
+  const privateRestore = practice ? undefined : openPrivateRestore(database, privateDeletion.lastToken);
   const requestContext = new AsyncLocalStorage();
   const deskContext = ({ id, resetVersion } = readIdentity.get()) => {
     return createHash('sha256').update(JSON.stringify([id, practice ? resetVersion : 0, directory, role, intakePlanner?.mode ?? 'fixed-rule'])).digest('hex');
@@ -411,6 +413,23 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     applyPrivateRestore(snapshot, previewToken) {
       return withPrivateRestore(context => privateRestore.apply(snapshot, previewToken, context));
     },
+    previewDeletion(id) {
+      if (practice) throw new DeskError('Deletion is available in the private desk.', 404);
+      return readWithContext(() => {
+        const preview = privateDeletion.preview(id, deskContext());
+        if (!preview) throw new DeskError('This private errand could not be found.', 404);
+        return preview;
+      });
+    },
+    deleteErrand(id, token) {
+      if (practice) throw new DeskError('Deletion is available in the private desk.', 404);
+      return transaction(() => {
+        if (typeof token !== 'string' || !/^[a-f0-9]{64}$/u.test(token) || !privateDeletion.apply(id, token, deskContext())) {
+          throw new DeskError('The saved errand changed. Review its deletion again.', 409, 'delete-conflict');
+        }
+        return { id, deleted: true };
+      });
+    },
     deskContext,
     checkDeskContext,
     readWithContext,
@@ -439,6 +458,9 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       return transaction(() => {
         const previous = requestId ? getSave.get(requestId) : undefined;
         const existing = readErrand(previous);
+        if (!existing && requestId && privateDeletion?.lastToken(requestId)) {
+          throw new DeskError('This errand was deleted. Start a new note to save it again.', 409);
+        }
         if (previous?.intent) {
           if (previous.intent !== intent) throw conflict();
           return projectErrand(existing);

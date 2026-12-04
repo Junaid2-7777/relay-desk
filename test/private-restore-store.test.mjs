@@ -120,6 +120,40 @@ test('the legacy SQLite schema migrates without changing private text containing
   assert.deepEqual(target.privateExport(), snapshot);
 });
 
+test('private deletion binds its confirmation to all saved text and permits a deliberate later restore', async t => {
+  const host = await workspace(t);
+  const desk = host.desk('source');
+  const target = host.desk('target');
+  const intent = { requestId: randomUUID(), note: 'Synthetic repair note' };
+  const record = desk.save(intent);
+  const keep = desk.save({ note: 'Synthetic second errand' });
+  const draftPlan = desk.previewDeletion(record.id);
+  desk.saveLocalDraft(record.id, { draftRevision: 0, text: 'Synthetic saved draft' });
+  assert.throws(() => desk.deleteErrand(record.id, draftPlan.token), { code: 'delete-conflict' });
+  const updatePlan = desk.previewDeletion(record.id);
+  desk.addUpdate(record.id, { requestId: randomUUID(), text: 'Synthetic update' });
+  assert.throws(() => desk.deleteErrand(record.id, updatePlan.token), { code: 'delete-conflict' });
+  const backup = exportSnapshot(desk);
+  const plan = desk.previewDeletion(record.id);
+  assert.deepEqual([plan.hasDraft, plan.updates], [true, 1]);
+  assert.throws(() => desk.deleteErrand(keep.id, plan.token), { code: 'delete-conflict' });
+  assert.deepEqual(desk.deleteErrand(record.id, plan.token), { id: record.id, deleted: true });
+  assert.deepEqual(desk.deleteErrand(record.id, plan.token), { id: record.id, deleted: true });
+  assert.throws(() => desk.save(intent), { status: 409 });
+  assert.deepEqual(desk.privateExport().errands.map(row => row.id), [keep.id]);
+  assert.throws(() => desk.draft(record.id), { status: 404 });
+  assert.throws(() => desk.updates(record.id), { status: 404 });
+  assert.equal(desk.applyPrivateRestore(backup, desk.previewPrivateRestore(backup).previewToken).added, 1);
+  assert.throws(() => desk.deleteErrand(record.id, plan.token), { code: 'delete-conflict' });
+
+  const imported = target.previewPrivateRestore(backup).previewToken;
+  target.applyPrivateRestore(backup, imported);
+  target.deleteErrand(record.id, target.previewDeletion(record.id).token);
+  assert.throws(() => target.applyPrivateRestore(backup, imported), conflict);
+  assert.equal(target.applyPrivateRestore(backup, target.previewPrivateRestore(backup).previewToken).added, 1);
+  assert.equal(target.draft(record.id).text, 'Synthetic saved draft');
+});
+
 test('a relevant edit in another connection invalidates the preview and a new preview keeps the local copy', async t => {
   const host = await workspace(t);
   const source = host.desk('source');
