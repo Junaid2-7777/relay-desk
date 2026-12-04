@@ -309,6 +309,10 @@ export function createDeskServer({
       if (errand && method === 'PUT' && errand[2] === 'local-draft') {
         return send(response, 200, desk.saveLocalDraft(errand[1], await checkedBody(request)));
       }
+      if (!fixtureMode && errand?.[2] === 'local-draft' && method === 'DELETE') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before removing its draft.', 409);
+        return send(response, 200, desk.removeLocalDraft(errand[1], await checkedBody(request)));
+      }
       if (!fixtureMode && errand?.[2] === 'updates') {
         if (method === 'GET') return send(response, 200, desk.readWithContext(() => desk.updates(errand[1])));
         if (method === 'POST') return send(response, 201, desk.addUpdate(errand[1], await checkedBody(request)));

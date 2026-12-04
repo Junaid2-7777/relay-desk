@@ -484,7 +484,7 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
   details.open = state.open;
 }
 
-function renderPrivateDraftSave(panel, draft, state, read, write, cardControls) {
+function renderPrivateDraftSave(panel, draft, state, read, write, remove, cardControls) {
   const terms = state.editable;
   const hint = addText(panel, 'p', 'Choose Save draft to keep these words on this computer. You can copy the text at any time.');
   hint.id = `${draft.id}-hint`;
@@ -499,6 +499,7 @@ function renderPrivateDraftSave(panel, draft, state, read, write, cardControls) 
   function useVersion(saved, text = saved.text) {
     state.savedText = saved.text;
     terms.draftRevision = saved.draftRevision;
+    terms.saved = saved.saved;
     terms.text = draft.value = text;
     state.draftConflict = null;
     state.message = '';
@@ -517,7 +518,7 @@ function renderPrivateDraftSave(panel, draft, state, read, write, cardControls) 
     latest.rows = 4;
     latest.readOnly = true;
     latest.value = saved.text;
-    addText(details, 'label', 'Draft saved in another tab').htmlFor = latest.id;
+    addText(details, 'label', saved.saved === false ? 'The saved draft was removed' : 'Draft saved in another tab').htmlFor = latest.id;
     details.append(latest);
     const actions = document.createElement('div');
     actions.className = 'actions';
@@ -526,28 +527,39 @@ function renderPrivateDraftSave(panel, draft, state, read, write, cardControls) 
       update();
       draft.focus();
     });
-    choose('Use saved draft', () => saved.text);
+    choose(saved.saved === false ? 'Use empty editor' : 'Use saved draft', () => saved.text);
     choose('Keep my edits', () => draft.value);
     details.append(actions);
     comparison.replaceChildren(details);
     return latest;
   }
 
-  const save = action(panel, 'Save draft', async () => {
+  const save = action(panel, 'Save draft', () => changeDraft(false));
+  const removal = document.createElement('details');
+  removal.className = 'source';
+  addText(removal, 'summary', 'Remove saved draft');
+  addText(removal, 'p', 'Clear this editor and remove the saved draft from future exports. Earlier backups keep their copies.');
+  const confirm = action(removal, 'Confirm draft removal', () => changeDraft(true));
+  panel.append(removal);
+  async function changeDraft(removing) {
     const locked = cardControls.filter(control => !control.disabled);
     locked.forEach(control => { control.disabled = true; });
-    save.disabled = true;
+    save.disabled = confirm.disabled = true;
     draft.readOnly = true;
-    message.textContent = 'Saving draft…';
+    message.textContent = removing ? 'Removing saved draft…' : 'Saving draft…';
     let conflictFocus;
     try {
-      useVersion(await write({ text: draft.value, draftRevision: terms.draftRevision }));
+      if (removing) {
+        useVersion(await remove({ draftRevision: terms.draftRevision }));
+        removal.open = false;
+        state.message = 'Saved draft removed from this desk.';
+      } else useVersion(await write({ text: draft.value, draftRevision: terms.draftRevision }));
     } catch (error) {
       state.message = error.message;
       if (error.code === 'local-draft-conflict') {
         try {
           state.draftConflict = await read();
-          state.message = 'Another tab saved a newer draft. Compare it with your edits.';
+          state.message = 'The saved draft changed. Compare it with your edits.';
           conflictFocus = showConflict();
         } catch {
           state.message = 'Another tab saved a newer draft. Try Save draft again to compare it.';
@@ -557,15 +569,18 @@ function renderPrivateDraftSave(panel, draft, state, read, write, cardControls) 
       locked.forEach(control => { control.disabled = false; });
       draft.readOnly = false;
       update();
+      confirm.disabled = false;
       restoreFocus(conflictFocus ?? (save.disabled ? draft : save));
     }
-  });
+  }
 
   function update() {
     const dirty = draft.value !== state.savedText;
-    save.disabled = Boolean(state.draftConflict) || !draft.value.trim() || (!dirty && terms.draftRevision > 0);
+    const persisted = terms.draftRevision > 0 && terms.saved !== false;
+    removal.hidden = !persisted || Boolean(state.draftConflict);
+    save.disabled = Boolean(state.draftConflict) || !draft.value.trim() || (!dirty && persisted);
     message.textContent = state.message || (dirty ? 'Unsaved draft changes.' :
-      terms.draftRevision > 0 ? 'Draft saved on this computer.' : 'Draft ready to edit or copy.');
+      persisted ? 'Draft saved on this computer.' : 'Draft ready to edit or copy.');
   }
   draft.addEventListener('input', () => {
     if (!state.draftConflict) state.message = '';
@@ -898,8 +913,9 @@ function renderErrand(record, accessState) {
     part('extra').replaceChildren(panel);
 
     if (Number.isSafeInteger(terms.draftRevision) && !pending && !queued) {
-      renderPrivateDraftSave(panel, draft, state, readDraft, body =>
-        request(`/api/errands/${id}/local-draft`, { method: 'PUT', body }), [draftButton, part('edit'), trackingButton]);
+      const draftPath = `/api/errands/${id}/local-draft`;
+      renderPrivateDraftSave(panel, draft, state, readDraft, body => request(draftPath, { method: 'PUT', body }),
+        body => request(draftPath, { method: 'DELETE', body }), [draftButton, part('edit'), trackingButton]);
       return draft;
     }
 
@@ -972,6 +988,7 @@ function renderErrand(record, accessState) {
     const editedGoal = form.querySelector('[data-edit-goal]');
     const editedDate = form.querySelector('[data-edit-date]');
     const editedCondition = form.querySelector('[data-edit-condition]');
+    const correctedNote = form.querySelector('[data-correct-note]');
     editedGoal.id = `edit-goal-${id}`;
     editedDate.id = `edit-date-${id}`;
     form.querySelector('[data-goal-label]').htmlFor = editedGoal.id;
@@ -981,6 +998,10 @@ function renderErrand(record, accessState) {
       editedCondition.id = `edit-condition-${id}`;
       form.querySelector('[data-condition-label]').htmlFor = editedCondition.id;
       editedCondition.value = record.doneWhen ?? '';
+      form.querySelector('[data-note-correction]').hidden = false;
+      correctedNote.id = `correct-note-${id}`;
+      form.querySelector('[data-correction-label]').htmlFor = correctedNote.id;
+      correctedNote.value = record.note;
     }
     editedGoal.value = goal;
     editedDate.value = checkDate ?? '';
@@ -1017,6 +1038,7 @@ function renderErrand(record, accessState) {
       fact(current, 'Saved goal', saved.goal);
       fact(current, 'Saved check date', saved.checkDate ? dateLabel(saved.checkDate) : 'No check date');
       if (privateDesk) fact(current, 'Saved completion condition', saved.doneWhen ?? 'None');
+      if (privateDesk && saved.note !== record.note) fact(current, 'Saved note', saved.note);
       details.append(current);
       const choices = document.createElement('div');
       choices.className = 'actions';
@@ -1041,13 +1063,19 @@ function renderErrand(record, accessState) {
       event.preventDefault();
       if (fields.disabled || conflict) return;
       part('error').textContent = '';
+      if (privateDesk && !correctedNote.value.trim()) {
+        correctedNote.closest('details').open = true;
+        validate([[correctedNote, 'Enter the corrected note.']], part('error'));
+        return;
+      }
       if (!validate([[editedGoal, 'Enter a goal.'], [editedDate, 'Choose a valid check date.']], part('error'))) return;
       fields.disabled = true;
       try {
         const result = await request(`/api/errands/${id}`, {
           method: 'PUT',
           body: { goal: editedGoal.value, checkDate: editedDate.value, revision: base.revision,
-            ...(privateDesk && { doneWhen: editedCondition.value }) }
+            ...(privateDesk && editedCondition.value !== (record.doneWhen ?? '') && { doneWhen: editedCondition.value }),
+            ...(privateDesk && correctedNote.value !== record.note && { note: correctedNote.value }) }
         });
         closeEdit(result);
       } catch (error) {

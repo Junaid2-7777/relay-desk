@@ -233,6 +233,12 @@
             <label data-condition-label>Done when <span class="optional">Optional</span></label>
             <input data-edit-condition maxlength="500">
           </div>
+          <details data-note-correction class="source" hidden>
+            <summary>Correct the saved note</summary>
+            <label data-correction-label>Saved note</label>
+            <textarea data-correct-note rows="4" maxlength="4000" required></textarea>
+            <p class="hint">Check the goal, updates and draft for other copies of these words. Earlier backups keep the text they contain.</p>
+          </details>
           <div class="actions">
             <button type="submit" class="primary">Save changes</button>
             <button type="button" data-cancel>Cancel edit</button>

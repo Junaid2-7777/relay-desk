@@ -137,12 +137,28 @@ test('stop, back up, and explicitly delete one private errand', { timeout: 60_00
   const { page, origin } = await openDesk(t, { name: 'private-delete', width: 390 });
   const discard = await savePrivateErrand(page, { note: 'Synthetic paused refund', goal: 'The paused refund' });
   await savePrivateErrand(page, { note: 'Synthetic active repair', goal: 'The active repair' });
+  await discard.getByRole('button', { name: 'Edit errand' }).click();
+  await discard.getByText('Correct the saved note', { exact: true }).click();
+  await discard.getByLabel('Saved note', { exact: true }).fill('A synthetic return is pending.');
+  await discard.getByRole('button', { name: 'Save changes' }).click();
+  await discard.getByRole('button', { name: 'Draft a follow-up' }).click();
+  await discard.getByLabel('Local follow-up draft').fill('Synthetic accidentally pasted draft.');
+  await discard.getByRole('button', { name: 'Save draft' }).click();
+  await discard.getByText('Remove saved draft', { exact: true }).click();
+  await discard.getByRole('button', { name: 'Confirm draft removal' }).click();
+  await discard.getByText('Saved draft removed from this desk.', { exact: true }).waitFor();
+  await page.reload();
+  await discard.getByRole('button', { name: 'Draft a follow-up' }).click();
+  assert.equal(await discard.getByLabel('Local follow-up draft').inputValue(), '');
   await discard.getByRole('button', { name: 'Stop tracking' }).click();
   await discard.getByRole('button', { name: 'Resume tracking' }).waitFor();
   await page.getByLabel('Show', { exact: true }).selectOption('open');
   await page.getByText(/Includes 1 hidden by this view and 1 stopped/).waitFor();
   const backup = JSON.parse((await downloadPrivateBackup(page)).buffer);
   assert.deepEqual(backup.errands.map(row => row.status), ['stopped', 'open']);
+  assert.equal(backup.errands[0].draft, null);
+  assert.equal(backup.errands[0].note, 'A synthetic return is pending.');
+  assert.doesNotMatch(JSON.stringify(backup), /Synthetic paused refund|accidentally pasted draft/);
   await page.getByLabel('Show', { exact: true }).selectOption('all');
   const openReview = async () => {
     await discard.getByText('Delete this errand', { exact: true }).click();

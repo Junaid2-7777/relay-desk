@@ -120,6 +120,22 @@ test('the legacy SQLite schema migrates without changing private text containing
   assert.deepEqual(target.privateExport(), snapshot);
 });
 
+test('a removed private draft cannot reappear from an old save or delete a later replacement', async t => {
+  const host = await workspace(t);
+  const source = host.desk('source');
+  const errand = source.save({ note: 'Wait for a repair.' });
+  const stale = source.saveLocalDraft(errand.id, { text: 'First draft', draftRevision: 0 });
+  const cleared = source.removeLocalDraft(errand.id, stale);
+  assert.deepEqual(source.removeLocalDraft(errand.id, stale), cleared);
+  assert.equal(cleared.text, '');
+  assert.deepEqual(source.draft(errand.id), cleared);
+  assert.equal(source.privateExport().errands[0].draft, null);
+  assert.throws(() => source.saveLocalDraft(errand.id, stale), { code: 'local-draft-conflict' });
+  const replacement = source.saveLocalDraft(errand.id, { text: 'Replacement words', draftRevision: cleared.draftRevision });
+  assert.throws(() => source.removeLocalDraft(errand.id, stale), { code: 'local-draft-conflict' });
+  assert.deepEqual(source.draft(errand.id), replacement);
+});
+
 test('private deletion binds its confirmation to all saved text and permits a deliberate later restore', async t => {
   const host = await workspace(t);
   const desk = host.desk('source');

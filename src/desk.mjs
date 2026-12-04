@@ -111,6 +111,10 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       draftRevision INTEGER NOT NULL CHECK (draftRevision > 0),
       text TEXT NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS removed_private_drafts (
+      errandId TEXT PRIMARY KEY REFERENCES errands (id) ON DELETE CASCADE,
+      draftRevision INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS errand_updates (
       id TEXT PRIMARY KEY,
       errandId TEXT NOT NULL REFERENCES errands (id) ON DELETE CASCADE,
@@ -206,6 +210,9 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     INSERT INTO errand_updates (id, errandId, text, recordedAt, nextCheckDate) VALUES (?, ?, ?, ?, ?)
   `);
   const findLocalDraft = database.prepare('SELECT CAST(text AS BLOB) AS text, draftRevision FROM local_drafts WHERE errandId = ?');
+  const removedDraft = database.prepare('SELECT draftRevision FROM removed_private_drafts WHERE errandId = ?');
+  const removeDraft = database.prepare('DELETE FROM local_drafts WHERE errandId = ?');
+  const rememberDraftRemoval = database.prepare('INSERT OR REPLACE INTO removed_private_drafts VALUES (?, ?)');
   const readLocalDraft = id => {
     const saved = findLocalDraft.get(id);
     return saved && decodePrivateText(saved);
@@ -516,11 +523,15 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         return record;
       });
     },
-    edit(id, { goal, checkDate, doneWhen, revision }) {
+    edit(id, { note, goal, checkDate, doneWhen, revision }) {
       return changeCase(id, errand => {
         if (!Number.isInteger(revision)) throw new DeskError('An errand revision is required.');
         const next = { ...errand, goal: requiredText(goal, 'a goal', 4000), checkDate: optionalDate(checkDate) };
         requireRevision(errand, revision, practice ? undefined : 'errand-edit-conflict');
+        if (note !== undefined) {
+          if (practice) throw new DeskError('Correct saved notes in the private desk.');
+          next.note = requiredText(note, 'an errand', 4000);
+        }
         if (doneWhen !== undefined) {
           const condition = completionCondition(doneWhen);
           if (condition === undefined) delete next.doneWhen;
@@ -597,6 +608,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       const errand = find(id);
       const saved = !practice && readLocalDraft(id);
       if (saved) return saved;
+      const removed = !practice && removedDraft.get(id);
+      if (removed) return { text: '', draftRevision: removed.draftRevision, saved: false };
       const pending = pendingFollowup(errand);
       if (pending) {
         const { recipient, subject, text } = pending;
@@ -619,7 +632,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       return transaction(() => {
         find(id);
         const previous = readLocalDraft(id);
-        const revision = previous?.draftRevision ?? 0;
+        const revision = previous?.draftRevision ?? removedDraft.get(id)?.draftRevision ?? 0;
         if (previous?.text === text && (draftRevision === revision || draftRevision === revision - 1)) return previous;
         if (draftRevision !== revision) {
           throw new DeskError('The saved draft changed. Reopen it before saving a new copy.', 409, 'local-draft-conflict');
@@ -627,6 +640,22 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         const saved = { text, draftRevision: revision + 1 };
         writeLocalDraft.run(id, saved.draftRevision, saved.text);
         return saved;
+      });
+    },
+    removeLocalDraft(id, { draftRevision }) {
+      if (practice) throw new DeskError('Remove saved drafts in the private desk.', 404);
+      if (!Number.isSafeInteger(draftRevision) || draftRevision < 1) throw new DeskError('Choose a saved draft to remove.');
+      return transaction(() => {
+        find(id);
+        const previous = readLocalDraft(id);
+        const nextRevision = draftRevision + 1;
+        if (previous?.draftRevision === draftRevision) {
+          removeDraft.run(id);
+          rememberDraftRemoval.run(id, nextRevision);
+        } else if (previous || removedDraft.get(id)?.draftRevision !== nextRevision) {
+          throw new DeskError('The saved draft changed. Review it again.', 409, 'local-draft-conflict');
+        }
+        return { text: '', draftRevision: nextRevision, saved: false };
       });
     },
     queueFollowup(id, { revision, recipient, subject, text, reconcileOnly = false }) {

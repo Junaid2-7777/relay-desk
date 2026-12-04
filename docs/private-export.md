@@ -27,6 +27,8 @@ The private desk serves `GET /api/private/export` with the current `X-Relay-Desk
 
 **Stop tracking** keeps the private record and its history. Choose **Resume tracking** to bring it back.
 
+To correct an accidental paste, choose **Edit errand** and open **Correct the saved note**. You can also edit the goal and completion condition. Check other fields or history for copied words. To remove only a saved message, open **Draft a follow-up**, then **Remove saved draft** and **Confirm draft removal**. Future downloads carry the corrected note and omit the removed message.
+
 For removal, open **Delete this errand**, choose **Review deletion**, and check the title and counts. **Keep errand** cancels. **Delete from this desk** removes the note, its updates, draft and reports from the saved list and future backups. A change in another tab requires a fresh review. Relay retains the errand ID and a confirmation hash so a delayed save request cannot recreate the text.
 
 Copies already downloaded still contain the original text. You can delete those files yourself or deliberately bring the errand back by previewing and restoring an older backup.
