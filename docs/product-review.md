@@ -304,3 +304,50 @@ The **website** should demonstrate one of these less obvious cases, not add a lo
 4. **Compare against two honest alternatives:** a dated waiting-list note and the processor’s own tracker where relevant. Give people equal starting evidence. Test one clean refund and one split or conflicting case, then have them return with one new piece of information. Record false closures, whether they know what to do next, and how much work they had to repeat. If people reliably prefer the provider tracker for single-provider refunds and Relay adds no advantage in mixed cases, keep the refund logic as a useful demo rather than building an integration business around it.
 
 The opportunity is not “another app that shows refund status.” It's a place to keep the promise, reference, partial progress and next action together **without being told a case is closed before they know why**. This pass recommends changes; it does not ship them.
+
+---
+
+## Fifth pass: who owns a booking when plans change?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`7f8873c`](https://github.com/Junaid2-7777/relay-desk/commit/7f8873cec967d09d18aaf5fb2392c50cfd45ba12)
+
+The refund review tested whether Relay knows when a task is done. An appointment raises a different question: **something can be successfully booked and still need the person’s attention later.** I used the local practice desk in a 390px Chromium viewport and compared the visible visit cards with their synthetic provider reservation and calendar records. Each of the four scenarios started in its own fresh household with warm practice permissions. No real visit, calendar entry, or communication was made.
+
+**Verdict:** The booking logic is more careful than the interface makes obvious. Relay can recover a lost reply without booking twice, preserve an already-booked visit when a conflicting event appears, and honor a person's decision to take over. But the main status sometimes describes the provider rather than the state the person cares about. **“Provider confirmed” can mean either “on your calendar” or “you still need to handle the calendar.”** Display those as separate facts and give ownership and the next action a consistent place on the card.
+
+### A. Four ways the 3 p.m. appointment can go wrong
+
+| Scenario | What I observed | What the person needs to see |
+| --- | --- | --- |
+| **Provider booked the visit, but the booking reply was lost** | The provider fixture already held one booking. The card said **“Waiting for a visit”** and explained further down that it was checking whether the provider booked it. The next manual check recovered the original booking and added one calendar entry. The provider log showed **one reservation attempt**. | **“Checking an existing booking request. Don’t book again yet.”** The user should not have to infer that a retry checks the original outcome rather than creating a new appointment. |
+| **Booking confirmed; calendar write failed; a conflicting event then appeared** | The first card said **“Provider confirmed”** with **“The calendar entry is pending”** below. After the conflict, the headline became **“Visit booked · calendar conflict.”** Choosing **“Keep checking this time”** did not change either calendar commitment. After I moved the conflicting fixture event to start at 4 p.m., when the visit ended, another manual check added the original 3 p.m. booking exactly once. | **“Visit booked; not on your calendar. Check again after the overlap clears.”** If the update depends on a check or on current permission, keep that condition next to the action. |
+| **Same conflict, but I chose “I’ll contact the provider”** | This choice did not contact the provider or add, move, or cancel anything. Once the overlap cleared, the next check left the booked visit intact and the calendar entry uncreated. The main headline returned to **“Provider confirmed”**; the manual handoff lived in the body text. | **“You’re handling this. Original booking still active.”** Give the person a clear way to tell Relay what the provider said, or explicitly resume checking. Don't interpret a newly free calendar as permission to undo their decision. |
+| **Conflict appeared after both the booking and calendar entry were already confirmed** | A new check surfaced the conflict and preserved both the booking and its existing calendar entry, with no new write attempt. The card still offered wording about adding the appointment when the time freed up, although the entry was already there. The protected event’s title did not appear on the visit card. | **“Already on your calendar; it now overlaps another commitment.”** Here the problem is the overlap, not a missing calendar entry. Say what exists and don't suggest adding it again. |
+
+A calendar collision is not a failed booking, and a confirmed booking isn't automatically a usable appointment. Show those facts side by side. The [walkthrough's visit chapter](https://relay-desk-site.vercel.app/walkthrough/#visits) already recognizes the two separate permissions; the card should teach this without requiring the walkthrough.
+
+### B. Make the handoff explicit, not more autonomous
+
+I would keep the existing control boundaries and reorganize the appointment card around three rows:
+
+- **Provider:** “Confirmed for Tue, 3–4 p.m. IST” or “Checking whether the provider accepted the original request.”
+- **Calendar:** “Not added,” “Added,” or “Added, but conflicts with a busy interval.” Show the overlap’s start **and end**, not a personal event title. A person needs both times to decide whether the collision matters.
+- **Next step:** “Run a check again,” “You’re handling this with the provider,” or “Nothing else needed on the desk.” After a successful recheck, say what changed, e.g., “Added the original visit to your calendar. No new booking was made.”
+
+**Keep checking this time** sounded potentially continuous to me. The behavior verified here was another press of **Check your errands**. Label the action **“Recheck the booked time when I run a check”** or pair the existing label with that sentence. Do not imply a scheduled notification or continuous watch that this run did not establish.
+
+For the manual route, start with **Draft a rescheduling request** and **Record provider response**, not a “Reschedule” button. A draft can refer to the confirmed appointment and ask for alternatives without sharing a private calendar event. If the person asks Relay to act on one of those alternatives in a future version, ask for new authorization tied to the exact terms, then verify the provider’s change separately from updating the calendar. Removing an old calendar entry is not proof a provider cancelled a visit.
+
+### C. What to show, build, and test next
+
+For a demo or walkthrough, show three beats: **provider booked**, **calendar conflict surfaced**, **person keeps control**. Both calendar-present and calendar-absent versions are useful, but one interactive example is enough if it makes the distinction clear. Keep this as a second demonstration of Relay’s approach to evidence and permission; the refund workflow remains the better first consumer pilot. The built public practice route focuses on refunds, bills and scholarship checks; the appointment recovery observations here came from the local household, not a new hosted appointment feature.
+
+Before adding real booking integrations, I'd require these acceptance checks:
+
+1. Lost or delayed reply: never submit a second reservation until the original can be ruled out. The person can tell the difference between a pending outcome and a call to book again.
+2. Existing calendar entry plus a late overlap: keep both commitments intact and offer only relevant actions. Read or display busy intervals, not private event titles.
+3. Manual takeover: show who owns the next move and make it persist across a fresh check and re-open. No invisible rescheduling, confirmation, or calendar change.
+4. Corrected calendar, expired access, or a materially altered booking: reconfirm scope before another write, show stale evidence as stale, and distinguish “Couldn’t check” from “No overlap found.”
+5. Ask a new evaluator, without hints: “Is the visit still booked?”, “Is it already on the calendar?”, “Who has to act now?”, and “Will this run by itself?” Correct answers matter more than finishing the walkthrough.
+
+**Verified:** Four independent synthetic browser runs, direct cross-checks against their practice provider and calendar records, a fresh website build, and **301/301** repository tests. No usability participants, background alerts, third-party calendar/booking integrations or real-world reliability claims. This is a review only; the app code is unchanged.
