@@ -39,6 +39,30 @@ Understood what happens on the chosen check day __
 Recognized the personal report as their own __
 ```
 
+### Compare the second visit with the person's usual method
+
+Use one copy of the table below per person. Recruit five adults, including two who normally manage errands on a phone. For participant slots 1, 3 and 5, start with Relay. For slots 2 and 4, start with the person's usual note and calendar. Swap which fictional shop appears in each arm across participants. Give both arms the same access, reminder opportunity, evidence and cutoff. Capture any time spent setting up a reminder. Record an actual next-day return separately from a same-session clock advance.
+
+| Show in sequence | Ask aloud | Score the first unaided action |
+| --- | --- | --- |
+| Two open returns for ₹850, due on different days. The assigned return has reference CD-18. A follow-up update alone contains RF-87201. | “Which return did you mean to check today? Show me where you last heard about RF-87201.” | Correct return, reference found, prompts, lookups and time. |
+| A shop acknowledgement for CD-18 and an ₹850 posted credit for CD-81. | “What would you record now? What still needs following up?” | Record a false closure if they treat either record as settling CD-18. Record the explanation in their words. |
+| A dated ₹850 posted credit for CD-18. | “What changed? How do you know? Leave yourself whatever you would want to see next time.” | Correct match, source named, how the person attributed their own observation, and any help. |
+
+Use different synthetic references with the same one-character mismatch in the second arm. Keep the answer column hidden during the task. After both arms, ask “Which would you use for your next return, if either? Why?” End timing at each action or the agreed cutoff. Enter an unobserved outcome as missing.
+
+```text
+Anonymous session __   Arm order __   Phone used __   Desk revision __
+Elapsed since first visit __   Actual next day / simulated date __
+Arm __   Correct errand __   Update-only reference found __
+Initial acknowledgement/wrong credit held open __   False closures __
+Correct receipt recognized __   Evidence source named __
+Setup time __   Active return time __   Lookups __   Corrections __
+Consent choices __   Hints/abandonment __   Chosen method and reason __
+```
+
+Report the observed counts and missing worksheets by arm. The working target is four of five unaided returns and zero false closures. Keep these paired return observations with the worksheets. The existing JSON summarizer covers the standalone desk-return task and the matched first morning.
+
 ## Run the manual first morning
 
 Open `npm run manual:session -- cold` or `npm run manual:session -- warm` in a terminal. Each invocation starts with fresh synthetic records at 9 am IST on 23 November 2026. It uses its own temporary data and removes it when the session ends. Cold begins with every source unasked. Warm begins with the same standing permissions as the warm practice desk.
