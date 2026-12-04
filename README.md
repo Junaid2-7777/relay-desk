@@ -5,13 +5,23 @@
   </picture>
 </h1>
 
-**A personal staff for everyone.** A shop promises you a refund. Two credits arrive for the same amount. Which one settles your return? Relay Desk keeps the promise, your next check and the evidence together. You choose which sources it can read and which actions it can take.
+**Relay Desk is a personal assistant for the household errands you’d otherwise have to chase.** Tell it “check my refund,” “book a repair around my calendar” or “handle this bill up to ₹900.” Your private desk keeps the note and next check on your computer. In the practice household, you decide what Relay can read, book or pay, and it shows you the receipt or confirmation behind each completed job.
 
-| Try Relay Desk | What you can check |
-| --- | --- |
-| [Play the sample refund](https://relay-desk-site.vercel.app/practice/) | In two clicks, see why one credit leaves the return open and the other verifies it. This is a preset browser replay. |
-| [Watch the working app · 73 seconds](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4) | Watch a note survive a restart. At **0:52** the wrong credit leaves the refund open. At **1:04** the card shows **Refund verified**. At **1:07** you can read the posted-credit ID. |
-| [Run your own fictional return locally](docs/demo.md#track-a-refund-you-entered) | With Node 24 or newer, choose a reference and amount, change the ledger and withdraw permission. Check the provider’s read log. |
+**[Play the two-click refund demo](https://relay-desk-site.vercel.app/practice/)** · [Type your own fictional errand](https://relay-desk-site.vercel.app/sample/) · [Watch the working app (73 seconds)](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
+
+## One morning with Relay Desk
+
+In a scripted morning with simulated accounts and permissions already in place, the household made **seven manual lookups**. With Relay, they clicked **Check your errands** once and got the same three outcomes. [Reproduce the comparison](docs/evaluation.md#scripted-morning-baseline)
+
+- **Refund still open.** The shop promised ₹1,249. Relay kept the return open while it waited for the matching credit. In the two-click demo, even a posted credit for exactly ₹1,249 leaves it open when the money belongs to another return.
+- **Broadband visit confirmed for 3 pm.** The 11 am slot clashed with the household’s calendar. Relay booked the free afternoon slot and verified both the provider’s confirmation and the calendar entry.
+- **Electricity bill needs your decision.** The bill rose from ₹850 to ₹1,180. Relay left it unpaid and asked whether to approve that amount once. The household’s ₹900 limit still applies to the next bill.
+
+### Check the evidence
+
+Two scholarship notices from India’s Ministry of Education both said **30 November**. Relay used Olostep to retrieve both notices and quoted the lines that assigned that deadline to the district in one notice and the institute in the next. The revised district deadline was **15 December**. [Live source records](docs/olostep.md#live-observations) · [12-case notice benchmark](docs/olostep.md#authored-benchmark)
+
+The optional AI planner recovered two visit requests the fixed rules missed. It passed **25 of 36 attempts** across 12 AI-authored errands. After the test supplied the agreed instructions and permissions, all **80 provider checks** matched the expected outcomes across the fixed-rule and live runs. [Planner benchmark and misses](docs/ai-comparison.md#case-results) · [Test cases (JSON)](fixtures/ai-comparison/manifest.json) · [Results (JSON)](fixtures/ai-comparison/results.json)
 
 ## Start with one errand
 
