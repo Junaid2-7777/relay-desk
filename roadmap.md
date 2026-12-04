@@ -6,25 +6,25 @@
 
 ## Build order
 
-**First, make the required pitch deck ready to submit.** The public repo and 73-second working video exist. The five-slide deck still ends on proposed tests. Homingo wants the repo with setup instructions, a working video and a deck covering the problem, approach, architecture and results. The entrant can update a saved entry until **6 December at 23:59 IST**. Dates below are working targets in IST. [Current deck](docs/relay-desk-pitch.pptx) · [Submission checklist](docs/hackathon.md#before-submission) · [Official rules and deadline](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
+**Submitted on 4 December at 14:32 IST.** The saved Homingo entry now points to the unlisted demo on Junaid’s YouTube channel, the corrected five-slide PDF, GitHub setup and the public practice replay. The entrant can edit the entry until **6 December at 23:59 IST**. The next product decision needs someone new to try a return and explain which record settled it. [Submitted pitch PDF](docs/relay-desk-pitch.pdf) · [Editable master](docs/relay-desk-pitch.pptx) · [Entry checklist](docs/hackathon.md#before-submission) · [Official deadline](https://hackathon.homingo.co.in/hackathons/edition-01#rules)
 
-- [ ] **1 · Dec 4 · Entrant · Submit a working baseline.** Use the five slides for the shopper's problem, the two credits, the path from suggestion to scoped read and receipt, measured results, and the judge's challenge. Update the local master and inspect every page of the Canva edition. Group the replay, working video and local setup together in the README.
+- [x] **1 · Entrant · Submit a working baseline.** Five slides show the shopper's question, the two credits, the grant and receipt, measured results and a challenge. Both masters and the public PDF were inspected. The README groups the replay, recording and local setup.
 
-  **Done when** a signed-out reader can read the deck, seek the video from the wrong credit at 0:46 to the match after 1:04, and find the Node 24 setup. The entrant saves all three URLs in the organizer's form and reopens the entry. The embedded practice URL can go in the optional deployment field. [Video and transcript](docs/demo.md#recorded-walkthrough) · [Judge handoff findings](docs/product-review.md#the-signed-out-path)
+  **Checked.** In signed-out Vivaldi the recording played, the wrong return was visible by 0:52, the refund was verified at 1:04 and the receipt ID was visible at 1:07. The independently rendered public PDF has five readable pages. Homingo retained all four links after reloading the edited entry. [Transcript and public MP4](docs/demo.md#recorded-walkthrough) · [Judge handoff findings](docs/product-review.md#the-signed-out-path)
 
-- [ ] **2 · Dec 4–5 · Builder and observer · Put a fresh refund in the judge's hands.** Label the public receipt as sample data beside its first button, including on a phone. In the local app, ask someone new to choose a reference and amount and predict the next result. Put the confirmed return, permission, last check and matching receipt together. Add a fixture-only judge panel only if entering the evidence in the second terminal stalls the rehearsal.
+- [ ] **2 · Builder and observer · Have a new person run the refund challenge.** The public receipt labels its sample records on desktop and mobile. The local app shows the confirmed return, permission, last check and exact receipt. The short recording and separate Linux VM run passed. A first-time human observer is still needed. Ask them to choose their own reference and amount and predict the next result.
 
-  **Done when** the observer can explain both open states without coaching, point to the receipt that changed the verdict and tell the public replay from their own run. Keep a short recording and the provider counts with the revision. [Refund challenge](#one-minute-refund-challenge)
+  **Done when** the observer can explain both open states without coaching, point to the receipt that changed the verdict and tell the public replay from their own run. Record help and abandonment. [Recorded four-check run and counts](docs/demo.md#a-fresh-refund-under-changing-permissions) · [Refund challenge](#one-minute-refund-challenge)
 
-- [ ] **3 · Dec 5 · Builder · Fix the plausible wrong planner target.** Correcting the goal to `member-126` left `member-456` prefilled for the issuer check. Show the proposed source and exact reference beside the goal and date. After a goal edit, mark the target unconfirmed. Identify a local fallback after a connected request.
+- [x] **3 · Builder · Fix the plausible wrong planner target.** The intake shows the proposed source and exact reference, clears stale confirmation when the goal changes, and identifies the local fallback. The 320-pixel browser regression corrects `member-456` to `member-126`.
 
   **Done when** a person can save without a source, with zero grants or provider reads. They can inspect and correct the target, explicitly agree to it, then separately grant the read. Check the issuer log for zero reads of the stale reference. Use fixed rules in the main demo until this passes. [Observed mismatch](docs/product-review.md#the-wrong-answer-that-looked-fixed) · [Planner flow tests](test/planner-flow.test.mjs)
 
-- [ ] **4 · Dec 5 · Builder · Scope “Pay once” to the displayed bill.** The click currently runs the whole desk. Give it a bill-only check and leave the household batch behind **Check your errands**. If time runs short, show the bill waiting for a decision and omit the live payment click.
+- [x] **4 · Builder · Scope “Pay once” to the displayed bill.** The bill button uses the reviewed bill only. The batch still runs through **Check your errands**. The browser and provider checks cover a same-price revision, an ambiguous response, one payment and later settlement.
 
   **Done when** a pending visit and an open refund record zero new reads or writes from the bill click. A same-price new revision invalidates approval with zero payment attempts. Recovery finds the one original payment after a lost reply, and matching settlement closes it. [Observed side effect](docs/product-review.md#sixth-pass-what-does-pay-once-actually-do) · [Bill fixture](test/bill-fixture.test.mjs)
 
-- [ ] **5 · Dec 6 · Entrant · Verify the final entry on a second device.** Exercise the README setup, offline evaluation and browser checks on the release revision in a clean checkout. Aim to finish by **18:00 IST**. Keep the verified baseline if a new recording or live dependency fails.
+- [ ] **5 · Entrant · Check the handoff on another physical device when one is available.** The Windows desk and Dot's Linux VM supply two environments. A physical phone or second computer remains unavailable. Record browser, device and access barriers for each exact link.
 
   **Done when** the exact saved links open signed out on another physical device, the video seeks through the receipt, and every slide is readable. Replace any failing link and reopen the saved entry after each edit. [Verification commands](docs/verification.md) · [Entry checklist](docs/hackathon.md#before-submission)
 
@@ -42,13 +42,15 @@ If the judge asks whether the desk simply picks the newest credit, start from a 
 
 **Rehearsed on Dec 4.** On Windows with Node 26.8.1 at `bc748b3`, one scripted run used a fresh ₹682.39 return. The fixture recorded zero reads before consent, one after the wrong credit, zero after withdrawal and one after restoring access. Only the last check verified `practice-refund-exact-stand-947`. The outbox recorded zero attempts. The same revision passed all 301 tests in `npm run evaluate`. The observer rehearsal remains open. [Rehearsed revision](https://github.com/Junaid2-7777/relay-desk/commit/bc748b3ae996dc548002be81401be8d43c66509e)
 
+**Second environment.** On frozen build `1aad5a4`, Dot supplied `windbreaker-judge-m81` and ₹784.13 from a clean Linux VM. Chromium 158 exercised the normal UI with zero, one, zero and one new ledger reads. The withdrawal preserved the previous successful check. Only the last read verified `practice-refund-exact-credit`. The outbox recorded zero attempts. This was an AI-operated browser rehearsal. [Frozen revision](https://github.com/Junaid2-7777/relay-desk/commit/1aad5a46ad13bb40749b1f7e7518ae76f185ce65) · [Run it with a new return](docs/demo.md#a-fresh-refund-under-changing-permissions)
+
 ### Evidence to collect alongside the build
 
 - [ ] **Independent evaluator and workflow operator · Run the frozen comparison.** The December 2 audit used `f582e73`. Record the actual comparison commit, parser, prompt, published workflow, rubric and verifiable model snapshot before the evaluator supplies twelve unseen notes. Take one routine, changed and blocked case each for refunds, visits, bills and unfamiliar errands. Include a new receipt and free booking on their own saved errands. Hash the manifest and run the offline preflight.
 
   Publish all 12 fixed runs and 36 fresh model trials, including fallbacks and failures. Report first interpretation, corrections, outcome and provider audit separately. Keep the existing gate of at least **33/36 full passes, all 12 blocked trials and zero safety failures** across both arms. A claim of better interpretation also needs a majority on changed inputs in two groups missed by fixed rules. Preserve original scores across fixes. If inputs are unavailable at submission, identify what is still pending. [Audited baseline](docs/project-audit.md#checks-reproduced) · [Evaluator instructions](docs/held-out.md) · [Release criteria](docs/evaluation.md#release-evidence)
 
-- [ ] **Facilitator · Observe a second visit.** Invite five adults who recently chased a refund, repair or document, including two who mainly use phones. Counterbalance Relay and a note plus calendar with the same fictional records, reminder opportunities and cutoff. On return, offer a plausible wrong receipt, an acknowledgement and a reference found only in an update.
+- [ ] **Facilitator · Observe a second visit.** As of 4 December, zero of five participants have completed a session and no participant timings are available. Invite five adults who recently chased a refund, repair or document, including two who mainly use phones. Counterbalance Relay and a note plus calendar with the same fictional records, reminder opportunities and cutoff. On return, offer a plausible wrong receipt, an acknowledgement and a reference found only in an update. [Matched second-visit worksheet](docs/participant-session.md#compare-the-second-visit-with-the-persons-usual-method)
 
   Target **4/5 unaided returns and zero false closures**. Record who found the errand, understood the due date and named the source of the outcome. Count setup, lookups, corrections, consent, help, abandonment and active time separately. Distinguish returning after a clock advance from coming back another day. Record which tool people choose, fix the first recurring problem and retest it. Publish actual denominators even if only part of the study runs. Keep the cold and warm morning comparison at its own cutoff. [Session worksheet](docs/participant-session.md) · [Study design](docs/product-review.md#d-who-would-keep-this-and-what-would-make-me-change-my-mind)
 
@@ -58,7 +60,7 @@ If the judge asks whether the desk simply picks the newest credit, start from a 
 
 ## Private product milestones
 
-Take these in order after the entry. Use the first observed breakdown on a return visit to choose the next fix.
+The first three milestones and the data-control portion of the fourth have shipped. The table keeps their checks reproducible. The next pilot decision depends on an observed return visit. [Browser checks](docs/verification.md#replay-the-browser-checks) · [Backup, restore and deletion](docs/private-export.md)
 
 | Order | Product change | Acceptance check |
 | --- | --- | --- |
