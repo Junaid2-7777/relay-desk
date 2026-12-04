@@ -64,9 +64,10 @@ export function openPrivateRestore(database) {
 
   function restoreErrand(errand) {
     const { id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status, stoppedStatus,
-      resolutionHistory, draft, updates } = errand;
+      doneWhen, resolutionHistory, draft, updates } = errand;
     const record = {
       id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
+      ...(doneWhen !== undefined && { doneWhen }),
       ...(stoppedStatus !== undefined && { stoppedStatus }),
       evidence: [], resolutionHistory
     };

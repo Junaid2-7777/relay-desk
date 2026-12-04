@@ -41,6 +41,7 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   const errand = source.save({
     note: 'My shop promised to refund the lamp.',
     goal: 'Check the lamp refund',
+    doneWhen: 'The matching lamp credit posts.',
     checkDate: '2026-11-24'
   });
   source.addUpdate(errand.id, { requestId: randomUUID(), text: '  The shop replied.\r\n' });
@@ -53,7 +54,8 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   const stopped = source.save({ note: 'Ask the library about the old membership.' });
   source.tracking(stopped.id, { choice: 'stop', revision: 1 });
   const snapshot = exportSnapshot(source);
-  assert.equal(snapshot.version, 2);
+  assert.equal(snapshot.version, 3);
+  assert.equal(snapshot.errands[0].doneWhen, 'The matching lamp credit posts.');
   const preview = target.previewPrivateRestore(snapshot);
   assert.deepEqual(preview, { add: 2, alreadySaved: 0, keepLocal: 0, previewToken: preview.previewToken });
   assert.match(preview.previewToken, /^[a-f0-9]{64}$/u);
@@ -72,6 +74,7 @@ test('restoring a real export keeps IDs, exact drafts, updates and local reports
   const after = reopened.privateExport();
   assert.equal(after.errands.length, 2);
   assert.equal(after.errands[0].goal, 'Record the lamp credit');
+  assert.equal(after.errands[0].doneWhen, errand.doneWhen);
   const replay = reopened.previewPrivateRestore(snapshot);
   assert.deepEqual(replay, { add: 0, alreadySaved: 1, keepLocal: 1, previewToken: replay.previewToken });
   assert.deepEqual(reopened.applyPrivateRestore(snapshot, replay.previewToken), { added: 0, alreadySaved: 1, keepLocal: 1 });

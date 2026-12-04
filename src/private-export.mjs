@@ -10,10 +10,11 @@ export function decodePrivateUpdate({ id, text, recordedAt, nextCheckDate }) {
 export function privateSnapshotErrand({ record, text, draftRevision }) {
   const {
     id, revision, kind, note, goal, checkDate = null, merchantDeadline = null, owner = null, status, stoppedStatus,
-    resolutionHistory = []
+    doneWhen, resolutionHistory = []
   } = JSON.parse(record);
   return {
     id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
+    ...(doneWhen !== undefined && { doneWhen }),
     ...(stoppedStatus !== undefined && { stoppedStatus }),
     updates: [],
     draft: draftRevision === null ? null : decodePrivateText({ text, draftRevision }),
@@ -40,9 +41,9 @@ export function readPrivateExport(database, clock, checkDeskContext) {
       FROM errand_updates AS u JOIN visible_errands AS e ON e.id = u.errandId
       ORDER BY u.rowid
     `).all();
-    let version = 1;
+    let version = errands.some(errand => errand.doneWhen !== undefined) ? 3 : 1;
     for (const { errandId, ...update } of updates) {
-      if (update.nextCheckDate !== null) version = 2;
+      if (update.nextCheckDate !== null) version = Math.max(version, 2);
       byId.get(errandId).updates.push(decodePrivateUpdate(update));
     }
     database.exec('COMMIT');

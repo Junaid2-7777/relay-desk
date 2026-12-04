@@ -59,7 +59,7 @@ function validateTimestamp(value, label) {
 }
 
 function validateUpdate(value, label, seen, version) {
-  fields(value, label, ['id', 'text', 'recordedAt'], version === 2 ? ['nextCheckDate'] : []);
+  fields(value, label, ['id', 'text', 'recordedAt'], version >= 2 ? ['nextCheckDate'] : []);
   const { id, text, recordedAt, nextCheckDate } = value;
   validateId(id, `${label} ID`);
   if (id !== id.toLowerCase()) invalid(`${label} must use its original update ID.`);
@@ -101,8 +101,8 @@ function validateResolution(value, label, errandRevision, previous) {
 export function validatePrivateSnapshot(input) {
   fields(input, 'The restore file', ['format', 'version', 'exportedAt', 'errands']);
   const { format, version, exportedAt } = input;
-  if (format !== 'relay-desk-private' || (version !== 1 && version !== 2)) {
-    invalid('Choose a version 1 or 2 Relay Desk private export.');
+  if (format !== 'relay-desk-private' || ![1, 2, 3].includes(version)) {
+    invalid('Choose a version 1, 2 or 3 Relay Desk private export.');
   }
   validateTimestamp(exportedAt, 'The export time');
   if (!Array.isArray(input.errands) || input.errands.length > maxErrands) {
@@ -117,8 +117,8 @@ export function validatePrivateSnapshot(input) {
     fields(value, label, [
       'id', 'revision', 'kind', 'note', 'goal', 'checkDate', 'merchantDeadline', 'owner', 'status',
       'updates', 'draft', 'resolutionHistory'
-    ], ['stoppedStatus']);
-    const { id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status, stoppedStatus } = value;
+    ], version >= 3 ? ['stoppedStatus', 'doneWhen'] : ['stoppedStatus']);
+    const { id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status, stoppedStatus, doneWhen } = value;
     validateId(id, `${label} ID`);
     if (seenErrands.has(id)) invalid('The file contains a duplicate errand reference.');
     seenErrands.add(id);
@@ -129,6 +129,7 @@ export function validatePrivateSnapshot(input) {
     }
     validateText(note, `${label} note`, 4000);
     validateText(goal, `${label} goal`, 4000);
+    if (Object.hasOwn(value, 'doneWhen')) validateText(doneWhen, `${label} completion condition`, 500);
     if (owner !== null) validateText(owner, `${label} owner`, 4000);
     if (checkDate !== null) validateDate(checkDate, `${label} check date`);
     if (merchantDeadline !== null) validateDate(merchantDeadline, `${label} merchant deadline`);
@@ -147,6 +148,7 @@ export function validatePrivateSnapshot(input) {
     }
     return {
       id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
+      ...(doneWhen !== undefined && { doneWhen }),
       ...(stoppedStatus !== undefined && { stoppedStatus }), updates, draft, resolutionHistory
     };
   });

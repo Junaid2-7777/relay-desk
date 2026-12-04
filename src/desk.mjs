@@ -181,6 +181,11 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   };
   const visible = database.prepare('SELECT record FROM visible_errands ORDER BY savedOrder DESC');
   const list = () => visible.all().map(readErrand);
+  function completionCondition(value) {
+    if (value == null || (typeof value === 'string' && !value.trim())) return undefined;
+    if (practice) throw new DeskError('Personal completion conditions belong in the private desk.');
+    return requiredText(value, 'a completion condition', 500);
+  }
   const today = () => localDay(clock());
   function fixedProposal(note, day, sources) {
     const parsed = previewErrand(note, day);
@@ -400,15 +405,16 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       const fixed = fixedProposal(note, day, sources);
       return intakePlanner ? intakePlanner.review(note, day, sources, fixed) : fixed;
     },
-    save({ note: input, goal, checkDate, requestId, previewId }, { publicNotice, districtSubject, confirmNotice } = {}) {
+    save({ note: input, goal, checkDate, doneWhen, requestId, previewId }, { publicNotice, districtSubject, confirmNotice } = {}) {
       if (requestId !== undefined && (typeof requestId !== 'string' || !requestIdPattern.test(requestId))) {
         throw new DeskError('Use a valid save reference.');
       }
       const note = requiredText(input, 'an errand', 4000);
       const requestedGoal = goal == null ? undefined : requiredText(goal, 'a goal', 4000);
       const requestedDate = checkDate === undefined ? undefined : optionalDate(checkDate);
+      const condition = completionCondition(doneWhen);
       const intent = requestId && createHash('sha256').update(JSON.stringify({
-        note, goal: requestedGoal, checkDate: requestedDate, previewId,
+        note, goal: requestedGoal, checkDate: requestedDate, previewId, doneWhen: condition,
         ...(publicNotice && { noticeId: publicNotice.id, districtSubject })
       })).digest('hex');
       const conflict = () => new DeskError('This errand was already saved. Reload the desk to review it.', 409);
@@ -434,6 +440,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           kind: proposal.kind,
           goal: savedGoal,
           note,
+          ...(condition !== undefined && { doneWhen: condition }),
           checkDate: requestedDate === undefined ? optionalDate(proposal.checkDate) : requestedDate,
           merchantDeadline: null,
           status: 'open',
@@ -454,7 +461,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
 
         // Older rows lack a saved request, so compare the fields still in the record.
         if (existing) {
-          if (record.note !== existing.note || record.goal !== existing.goal || record.checkDate !== existing.checkDate ||
+          if (record.note !== existing.note || record.goal !== existing.goal || record.checkDate !== existing.checkDate || record.doneWhen !== existing.doneWhen ||
               record.publicNotice?.id !== existing.publicNotice?.id ||
               (reviewed && existing.practicePlan !== undefined && (existing.plannerMode !== reviewed.plannerMode ||
                 JSON.stringify(existing.practicePlan) !== JSON.stringify(reviewed.practicePlan)))) throw conflict();
@@ -470,11 +477,16 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         return record;
       });
     },
-    edit(id, { goal, checkDate, revision }) {
+    edit(id, { goal, checkDate, doneWhen, revision }) {
       return changeCase(id, errand => {
         if (!Number.isInteger(revision)) throw new DeskError('An errand revision is required.');
         const next = { ...errand, goal: requiredText(goal, 'a goal', 4000), checkDate: optionalDate(checkDate) };
         requireRevision(errand, revision, practice ? undefined : 'errand-edit-conflict');
+        if (doneWhen !== undefined) {
+          const condition = completionCondition(doneWhen);
+          if (condition === undefined) delete next.doneWhen;
+          else next.doneWhen = condition;
+        }
         if (errand.practicePlan) next.practicePlan = suggestedPlanForGoal(errand, next.goal);
         return next;
       });

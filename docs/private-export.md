@@ -4,15 +4,16 @@ After saving an errand in the private desk, choose **Download private errands** 
 
 ## Read the file
 
-The top-level `format` is `relay-desk-private` and `exportedAt` is a UTC timestamp. The `version` is `1` for the original format and `2` when the file includes a check date chosen with an update. `errands` lists your private records in their original save order, oldest first. The endpoint returns an empty list if called before the first save.
+The top-level `format` is `relay-desk-private` and `exportedAt` is a UTC timestamp. Version 1 contains the original fields. A check date chosen with an update requires version 2 or later. A saved completion condition requires version 3. `errands` lists your private records in their original save order, oldest first. The endpoint returns an empty list if called before the first save.
 
 | Fields on each errand | Meaning |
 | --- | --- |
 | `id`, `revision`, `kind` | The stable local errand ID, saved revision and kind. |
 | `note`, `goal`, `owner` | The original saved note, the current goal and the owner label if one was recorded. |
+| Optional `doneWhen` | What you said would settle the errand. It stays with the note when you resolve or reopen it. |
 | `checkDate`, `merchantDeadline` | Calendar dates in `YYYY-MM-DD` format. An unknown date is `null`. |
 | `status`, optional `stoppedStatus` | The current tracking state and, for a stopped errand, its state before tracking stopped. |
-| `updates` | Your follow-up entries in save order. Each has an `id`, exact `text` and UTC `recordedAt` timestamp. In version 2, an update can also include the `nextCheckDate` you chose when saving it. |
+| `updates` | Your follow-up entries in save order. Each has an `id`, exact `text` and UTC `recordedAt` timestamp. From version 2, an update can also include the `nextCheckDate` you chose when saving it. |
 | `draft` | Your most recently saved draft with its exact `text` and `draftRevision`. A `null` value means you have never saved a draft for this errand. Line breaks and surrounding spaces survive JSON decoding. |
 | `resolutionHistory` | Your decisions in order. Each entry has a `choice` of `resolve` or `reopen`, `source` of `user`, the resulting `revision`, a UTC `recordedAt` timestamp and a `reportedOn` calendar date. A resolution may include your account in `text`. |
 
@@ -28,7 +29,7 @@ The private desk serves `GET /api/private/export` with the current `X-Relay-Desk
 2. Choose the JSON file and select **Preview backup**. The preview counts errands to add, identical copies already saved, and differing copies where the desk will use its own saved version. Selecting a file or previewing it leaves the saved list untouched.
 3. Select **Restore** to add the previewed errands. The original notes, current goals and check dates, latest drafts, updates and resolution reports are available in the usual desk views.
 
-The restore accepts versions 1 and 2 up to 32 MiB with a maximum of 10,000 errands and 25,000 update and resolution entries combined. Keep the file somewhere private. It contains the saved text in plain form.
+The restore accepts versions 1 through 3 up to 32 MiB with a maximum of 10,000 errands and 25,000 update and resolution entries combined. Keep the file somewhere private. It contains the saved text in plain form.
 
 ## Local restore requests
 

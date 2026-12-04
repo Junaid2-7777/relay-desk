@@ -64,7 +64,7 @@ test('untouched private exports validate losslessly and canonicalize member orde
 
 test('malformed data, provider state and unsupported export versions are rejected', () => {
   for (const [change, message] of [
-    [file => { file.version = 3; }, /version 1 or 2/],
+    [file => { file.version = 4; }, /version 1, 2 or 3/],
     [file => { file.exportedAt = '2026-11-23T18:31:00.000+00:00'; }, /UTC timestamp/],
     [file => { delete file.errands[0].merchantDeadline; }, /missing a required field/],
     [file => { file.errands[0].checkDate = '2026-02-29'; }, /calendar date/],
@@ -97,6 +97,22 @@ test('version 2 updates can preserve a historical next check date', () => {
   }
   delete update.nextCheckDate;
   assert.deepEqual(validatePrivateSnapshot(file), file);
+});
+
+test('only version 3 can restore a private completion condition', () => {
+  const file = snapshot();
+  const [errand] = file.errands;
+  errand.doneWhen = 'I see the posted credit for this return.';
+  for (const version of [1, 2]) {
+    file.version = version;
+    assert.throws(() => validatePrivateSnapshot(file), /outside this export format/);
+  }
+  file.version = 3;
+  assert.deepEqual(validatePrivateSnapshot(file), file);
+  for (const invalid of ['', null, 'x'.repeat(501)]) {
+    errand.doneWhen = invalid;
+    assert.throws(() => validatePrivateSnapshot(file), /completion condition/);
+  }
 });
 
 test('duplicate references and inconsistent resolution reports cannot enter the desk', () => {
