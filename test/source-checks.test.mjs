@@ -147,12 +147,27 @@ test('a saved public notice gives the same application a next check, while only 
     assert.equal((await check()).status, 'open');
     assert.deepEqual(operator.inspect().reads, [{ issuer: districtSource.issuer, subject: body.subject, checkedAt: clock().toISOString() }]);
 
+    const second = await practice(followupPath, { body: {
+      ...body, requestId: randomUUID(), subject: 'nmmss-205', checkDate: '2026-12-14'
+    } });
+    assert.equal(second.status, 201);
+    const secondConsent = await practice(`/api/errands/${second.data.id}/household-access`, { body: {
+      operation: 'receipt', choice: 'allowed', revision: second.data.revision
+    } });
+    assert.equal(secondConsent.status, 200);
     operator.putReceipt({ ...base, issuer: districtSource.issuer, id: 'district-204' });
     const verified = await check();
     assert.equal(verified.id, body.requestId);
     assert.equal(verified.status, 'verified');
     assert.equal(verified.receiptProof.id, 'district-204');
     assert.deepEqual(verified.publicNotice, newer);
+    const stillOpen = (await practice('/api/desk')).data.errands.find(row => row.id === second.data.id);
+    assert.equal(stillOpen.publicNotice.deadline, verified.publicNotice.deadline);
+    assert.equal(stillOpen.checkDate, '2026-12-14');
+    assert.equal(stillOpen.status, 'open');
+    assert.equal(stillOpen.issue, 'receipt-pending');
+    assert.equal(stillOpen.receiptProof, null);
+    assert.equal(stillOpen.receiptCheck.checkedAt, clock().toISOString());
   } finally {
     operator.close();
     await practice.close();

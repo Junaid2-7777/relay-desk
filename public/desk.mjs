@@ -733,7 +733,9 @@ function renderErrand(record, accessState) {
   const billReview = record.bill && record.invoice && reviewing;
   const dates = billReview ? document.createElement('dl') : part('facts');
   if (billReview) dates.className = 'facts';
-  const [checkTitle] = fact(dates, checkLabel(due), checkDate ? dateLabel(checkDate) : 'Choose when to check');
+  const checkDateLabel = record.publicNotice && checkDate && record.status === 'verified'
+    ? 'Originally planned check' : checkLabel(due);
+  const [checkTitle] = fact(dates, checkDateLabel, checkDate ? dateLabel(checkDate) : 'Choose when to check');
   if (privateDesk) {
     checkTitle.dataset.privateCheckLabel = '';
     if (record.doneWhen) fact(dates, 'Done when', record.doneWhen);

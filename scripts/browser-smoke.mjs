@@ -1013,6 +1013,7 @@ test('save the public deadline with an application and verify only its matching 
   await page.getByRole('button', { name: 'Save scholarship follow-up' }).click();
   const card = page.getByRole('article', { name: 'Check whether the district verified my scholarship application' });
   await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+  await card.getByText('No successful check yet. Allow a read of this record in Permissions.', { exact: true }).waitFor();
   const cardId = await card.getAttribute('id');
 
   await page.reload();
@@ -1042,11 +1043,15 @@ test('save the public deadline with an application and verify only its matching 
     assert.equal(await receiptCheck.count(), 0);
     await card.locator('summary').filter({ hasText: 'Permissions' }).click();
     await card.getByText(`Read receipt records for ${subject} from district-practice.`).waitFor();
+    await card.getByRole('button', { name: 'Decline issuer receipt' }).click();
+    await card.getByText('You declined access. Receipt checks are paused.', { exact: true }).waitFor();
+    assert.deepEqual(operator.inspect().reads, []);
     clock.now = '2026-11-23T09:02:00+05:30';
     await Promise.all([
       page.waitForResponse(response => response.url().endsWith('/household-access') && response.ok()),
       card.getByRole('button', { name: 'Allow issuer receipt' }).click()
     ]);
+    await card.getByText('Ready to check this record.', { exact: true }).waitFor();
     const receiptRequests = [];
     const receiptPath = new URL(`/api/errands/${cardId.replace('errand-', '')}/check-receipt`, origin).href;
     page.on('request', sent => {
@@ -1067,14 +1072,24 @@ test('save the public deadline with an application and verify only its matching 
     await page.waitForFunction(id => document.activeElement.closest('article')?.id === id &&
       document.activeElement.tagName === 'H3', cardId);
     await card.getByText('Waiting for the district receipt', { exact: true }).waitFor();
+    await card.getByText('The district record was checked. No single matching verification was found.', { exact: true }).waitFor();
     assert.equal(receiptRequests.length, 2);
     assert.deepEqual(receiptRequests[0], receiptRequests[1]);
     const scope = { issuer: districtRecord.issuer, subject, checkedAt: new Date(clock.now).toISOString() };
     assert.deepEqual(operator.inspect().reads, [scope]);
+    operator.setAvailable(districtRecord.issuer, false);
+    clock.now = '2026-11-23T09:05:00+05:30';
+    await retry();
+    await card.getByText('The issuer could not be reached on the last attempt. You can retry.', { exact: true }).waitFor();
+    assert.match(await card.getByText('Last successful check', { exact: true }).locator('+ dd').textContent(), /9:02/u);
+    const offline = { ...scope, checkedAt: new Date(clock.now).toISOString(), status: 'unavailable' };
+    assert.deepEqual(operator.inspect().reads, [scope, offline, offline]);
+    operator.setAvailable(districtRecord.issuer, true);
     operator.putReceipt({ ...districtRecord, subject, id: 'district-browser-match' });
     await retry();
     await card.getByText('District verification complete', { exact: true }).waitFor();
-    assert.notEqual(receiptRequests[0].checkpointId, receiptRequests[2].checkpointId);
+    assert.notEqual(receiptRequests[0].checkpointId, receiptRequests.at(-1).checkpointId);
+    await card.getByText('Originally planned check', { exact: true }).waitFor();
     await card.getByText('district-browser-match', { exact: true }).waitFor();
     assert.equal(await card.getAttribute('id'), cardId);
     const { errands } = await readLocal(page, origin, '/api/inspect');
@@ -1082,7 +1097,7 @@ test('save the public deadline with an application and verify only its matching 
     assert.equal(saved.receiptProof.id, 'district-browser-match');
     assert.equal(saved.publicNotice.quote, passage);
     assert.equal(saved.publicNotice.url, url);
-    assert.deepEqual(operator.inspect().reads, [scope, scope]);
+    assert.deepEqual(operator.inspect().reads, [scope, offline, offline, { ...scope, checkedAt: offline.checkedAt }]);
   } finally {
     operator.close();
   }

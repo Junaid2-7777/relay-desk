@@ -82,12 +82,25 @@ const issues = {
   'invoice-unavailable': 'The biller has no current invoice for this account. Check again when one is available.',
   'bill-deferred': 'You left this invoice revision unpaid. A new revision can come back for review.',
   'payment-unknown': 'Check the original payment with the biller to find out whether it was accepted.',
-  'payment-pending': 'The biller accepted the payment. Settlement is pending.',
-  'receipt-permission': 'Allow a check of this exact record when you are ready.',
-  'receipt-pending': 'Waiting for the required receipt from the issuer.',
-  'receipt-unavailable': 'The issuer could not be reached. You can retry this receipt check.',
-  'evidence-needed': 'The practice desk has no source for this issuer. Keep the errand open and check with the issuer directly.'
+  'payment-pending': 'The biller accepted the payment. Settlement is pending.'
 };
+
+function openReceiptStatus(record, access) {
+  if (!record.receiptPlan.available) return 'No practice source is configured for this issuer. Check with the issuer directly.';
+  const permission = {
+    unasked: record.receiptCheck?.checkedAt ? 'Allow a read of this record in Permissions to check again.'
+      : 'No successful check yet. Allow a read of this record in Permissions.',
+    declined: 'You declined access. Receipt checks are paused.',
+    withdrawn: 'You withdrew access. Receipt checks are paused.',
+    expired: 'Access expired. Renew it in Permissions to check again.',
+    'not-yet-active': 'Access starts later. Receipt checks are paused.'
+  };
+  if (permission[access]) return permission[access];
+  if (record.issue === 'receipt-unavailable') return 'The issuer could not be reached on the last attempt. You can retry.';
+  if (!record.receiptCheck?.checkedAt) return 'Ready to check this record.';
+  return record.publicNotice ? 'The district record was checked. No single matching verification was found.'
+    : 'This record was checked. The required receipt is still unverified.';
+}
 
 export function statusLabel(record, deskTime) {
   if (record.status === 'stopped') return 'Tracking stopped';
@@ -321,16 +334,18 @@ export function renderHousehold(panel, list, record, run, deskTime) {
   if (record.bill) renderBill(panel, list, record, run, deskTime);
   if (record.receiptPlan) {
     const { issuer, subject, type, status } = record.receiptPlan;
+    const access = grantStateAt(record.grants?.receipt, deskTime);
     fact(list, 'Issuer', issuer);
     fact(list, 'Record reference', subject);
     fact(list, 'Required proof', record.publicNotice ? 'District verification receipt' : `${type} · ${status}`);
+    if (record.status === 'open') fact(list, 'Receipt check', openReceiptStatus(record, access));
     if (record.receiptProof) {
       fact(list, 'Matching receipt', record.receiptProof.id);
       fact(list, 'Issued', `${when(record.receiptProof.occurredAt)} IST`);
     }
     if (record.receiptCheck?.checkedAt) fact(list, 'Last successful check', `${when(record.receiptCheck.checkedAt)} IST`);
     if (record.receiptCheck?.lastEventAt) fact(list, 'Last issuer event', `${when(record.receiptCheck.lastEventAt)} IST`);
-    if (record.status === 'open' && record.receiptPlan.available && grantStateAt(record.grants?.receipt, deskTime) === 'allowed') {
+    if (record.status === 'open' && record.receiptPlan.available && access === 'allowed') {
       const label = record.publicNotice ? 'Check district receipt' : 'Check issuer receipt';
       action(panel, label, event => run('check-receipt', { revision: record.revision }, event.currentTarget));
     }
