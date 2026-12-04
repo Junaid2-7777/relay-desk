@@ -38,8 +38,13 @@
             <label for="goal">What you want to happen</label>
             <textarea id="goal" rows="3" maxlength="4000" required></textarea>
             <label for="check-date">Your check date <span class="optional">Optional</span></label>
-            <input id="check-date" type="date" aria-describedby="date-hint">
+            <input id="check-date" type="date" aria-describedby="date-hint private-date-suggestion">
             <p id="date-hint" class="hint">Choose the day you want to look at this again.</p>
+            <p id="private-date-suggestion" class="hint" hidden></p>
+            <div id="private-condition" hidden>
+              <label for="done-when">Done when <span class="optional">Optional</span></label>
+              <input id="done-when" maxlength="500" placeholder="For example, the leak stays dry after the repair.">
+            </div>
             <div id="review-target" hidden>
               <dl class="facts">
                 <dt>Suggested source</dt><dd id="review-issuer"></dd>
@@ -224,6 +229,10 @@
           <textarea data-edit-goal rows="3" maxlength="4000" required></textarea>
           <label data-date-label>Your check date <span class="optional">Optional</span></label>
           <input data-edit-date type="date">
+          <div data-condition-field hidden>
+            <label data-condition-label>Done when <span class="optional">Optional</span></label>
+            <input data-edit-condition maxlength="500">
+          </div>
           <div class="actions">
             <button type="submit" class="primary">Save changes</button>
             <button type="button" data-cancel>Cancel edit</button>

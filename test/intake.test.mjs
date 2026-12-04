@@ -70,6 +70,18 @@ test('suggests a practice reference only after a complete reference label', () =
   assert.equal(suggestPracticePlan('I do not know what my ID is.', []).subject, '');
 });
 
+test('offers clear relative or written check dates and leaves reported or competing dates unset', () => {
+  const check = note => previewErrand(note, '2026-12-04').checkDate;
+  assert.equal(check('The office says “check on 8 December.” Please check again in 3 days.'), '2026-12-07');
+  assert.equal(check('Take another look on 10 December.'), '2026-12-10');
+  assert.equal(check('Check on 10 January 2027.'), '2027-01-10');
+  for (const note of ['The manager says, check in 3 days.', 'The shop promised the credit on 10 December.',
+    'Check in 3 days or after the weekend.', 'Check on 31 February 2027.', 'Check on 10 December 26.',
+    'Check in 3 days after dispatch.', 'Check after the weekend.', 'Check on 2 December.']) {
+    assert.equal(check(note), null, note);
+  }
+});
+
 test('receipt suggestions use the household’s stated proof and leave competing outcomes for review', () => {
   const sources = [{ issuer: 'library', label: 'Practice library' }];
   const preview = note => suggestPracticePlan(note, sources);

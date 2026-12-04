@@ -14,6 +14,7 @@ const review = element('review');
 const noteInput = element('note');
 const goalInput = element('goal');
 const checkInput = element('check-date');
+const conditionInput = element('done-when');
 const errands = element('errands');
 const errorMessage = element('intake-error');
 const statusMessage = element('intake-status');
@@ -277,8 +278,8 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
 
   const details = document.createElement('details');
   details.className = 'source updates';
-  const summary = addText(details, 'summary', 'Your follow-up updates');
-  addText(details, 'p', 'Your words, saved on this computer.');
+  const summary = addText(details, 'summary', status === 'open' ? 'Record what happened' : 'Follow-up history');
+  addText(details, 'p', status === 'open' ? 'Save an update and keep the errand open.' : 'Your updates, saved on this computer.');
   const history = document.createElement('ol');
   history.hidden = true;
   details.append(history);
@@ -683,7 +684,11 @@ function renderErrand(record, accessState) {
   const dates = billReview ? document.createElement('dl') : part('facts');
   if (billReview) dates.className = 'facts';
   const [checkTitle] = fact(dates, checkLabel(due), checkDate ? dateLabel(checkDate) : 'Choose when to check');
-  if (privateDesk) checkTitle.dataset.privateCheckLabel = '';
+  if (privateDesk) {
+    checkTitle.dataset.privateCheckLabel = '';
+    if (record.doneWhen) fact(dates, 'Done when', record.doneWhen);
+    dates.after(part('evidence'));
+  }
   if (kind === 'refund' && (due || privateDesk)) {
     for (const field of fact(part('facts'), 'What to check', 'Look for the posted credit for this return.')) {
       if (privateDesk) field.dataset.privateNextStep = '';
@@ -939,10 +944,17 @@ function renderErrand(record, accessState) {
     const form = element('edit-template').content.firstElementChild.cloneNode(true);
     const editedGoal = form.querySelector('[data-edit-goal]');
     const editedDate = form.querySelector('[data-edit-date]');
+    const editedCondition = form.querySelector('[data-edit-condition]');
     editedGoal.id = `edit-goal-${id}`;
     editedDate.id = `edit-date-${id}`;
     form.querySelector('[data-goal-label]').htmlFor = editedGoal.id;
     form.querySelector('[data-date-label]').htmlFor = editedDate.id;
+    if (privateDesk) {
+      form.querySelector('[data-condition-field]').hidden = false;
+      editedCondition.id = `edit-condition-${id}`;
+      form.querySelector('[data-condition-label]').htmlFor = editedCondition.id;
+      editedCondition.value = record.doneWhen ?? '';
+    }
     editedGoal.value = goal;
     editedDate.value = checkDate ?? '';
     const fields = form.querySelector('fieldset');
@@ -977,6 +989,7 @@ function renderErrand(record, accessState) {
       current.className = 'facts';
       fact(current, 'Saved goal', saved.goal);
       fact(current, 'Saved check date', saved.checkDate ? dateLabel(saved.checkDate) : 'No check date');
+      if (privateDesk) fact(current, 'Saved completion condition', saved.doneWhen ?? 'None');
       details.append(current);
       const choices = document.createElement('div');
       choices.className = 'actions';
@@ -1006,7 +1019,8 @@ function renderErrand(record, accessState) {
       try {
         const result = await request(`/api/errands/${id}`, {
           method: 'PUT',
-          body: { goal: editedGoal.value, checkDate: editedDate.value, revision: base.revision }
+          body: { goal: editedGoal.value, checkDate: editedDate.value, revision: base.revision,
+            ...(privateDesk && { doneWhen: editedCondition.value }) }
         });
         closeEdit(result);
       } catch (error) {
@@ -1288,6 +1302,13 @@ intake.addEventListener('submit', async event => {
     element('review-note').textContent = note;
     goalInput.value = goal;
     checkInput.value = checkDate ?? '';
+    conditionInput.value = '';
+    element('private-condition').hidden = !privateDesk;
+    const dateSuggestion = element('private-date-suggestion');
+    dateSuggestion.hidden = !privateDesk;
+    if (privateDesk) dateSuggestion.textContent = checkDate
+      ? `Your note suggests ${dateLabel(checkDate)}. You can change or clear the date.`
+      : 'Choose a check date or save without one.';
     const target = element('review-target');
     target.hidden = !householdMode || !(practicePlan?.issuer || practicePlan?.subject);
     if (!target.hidden) {
@@ -1322,7 +1343,8 @@ review.addEventListener('submit', async event => {
   try {
     const record = await request('/api/errands', {
       method: 'POST',
-      body: { note: reviewedNote, goal: goalInput.value, checkDate: checkInput.value, requestId: saveRequestId, previewId: reviewId, plannerMode: pagePlannerMode }
+      body: { note: reviewedNote, goal: goalInput.value, checkDate: checkInput.value, requestId: saveRequestId,
+        previewId: reviewId, plannerMode: pagePlannerMode, ...(privateDesk && { doneWhen: conditionInput.value }) }
     });
     records = [record, ...records.filter(item => item.id !== record.id)];
     showErrands();

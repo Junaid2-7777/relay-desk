@@ -1,8 +1,12 @@
 const weekdays = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-const dateReference = /\b(?:(this|next|last)\s+)?(today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday|\d{4}-\d{2}-\d{2})\b/giu;
+const monthNames = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const dateReference = new RegExp(
+  String.raw`\b(?:(this|next|last)\s+)?(today|tomorrow|${weekdays.join('|')}|\d{4}-\d{2}-\d{2}|in\s+(\d{1,3})\s+days?|(\d{1,2})\s+(${monthNames.join('|')})(?:\s+(\d{4}))?(?!\s+\d))\b`,
+  'giu'
+);
 const quotedText = /"[^"]*"|“[^”]*”|‘[^’]*’|(?<![\p{L}\p{N}])'(?:[^']|(?<=\p{L})'(?=\p{L}))*'(?![\p{L}\p{N}])/gu;
 const requestIntro = /^\s*(?:(?:please|help\s+me|(?:can|could|would|will)\s+you|(?:i|we)\s+(?:want|need|would\s+like)\s+(?:you\s+)?to)\s+)*/iu;
-const checkRequest = /^(?:check|follow[\s-]+up|look\s+again|revisit)(?:\s+(?:again|back|in|it|this))*(?:\s+on|\s+(?:(?:on|for)\s+)?(?:the|my|our)\s+(?:[\p{L}\p{N}'-]+\s+){1,4}on)?\s+$/iu;
+const checkRequest = /^(?:check|follow[\s-]+up|look\s+again|take\s+another\s+look|revisit)(?:\s+(?:again|back|in|it|this))*(?:\s+on|\s+(?:(?:on|for)\s+)?(?:the|my|our)\s+(?:[\p{L}\p{N}'-]+\s+){1,4}on)?\s+$/iu;
 const clauseConnector = /^\s*(?:and|but|so)\s+/iu;
 const reportingCue = /\b(?:(?:said|says|told|wrote|replied|asked|asks|reads|reported|instructed|suggested|advised|reminded|warned)(?:\s+(?:to|me|us|you|again))*(?:\s*:|\s*$)|(?:message|instructions?|note|notice|email|text|letter)\s*:)/iu;
 const dateListSeparator = /^\s*(?:(?:morning|afternoon|evening|night)\b\s*)?(?:[,/–—-]|,?\s*(?:and(?:\s+then)?|or(?:\s+else)?|to|through|then)(?:\s+on)?)\s*$/iu;
@@ -57,11 +61,20 @@ function requestedCheckDate(note, today) {
       const inDateList = previousDateEnd !== null && dateListSeparator.test(sentence.slice(previousDateEnd, reference.index));
       if (!inDateList && !startsCheckRequest(sentence.slice(0, reference.index))) continue;
       previousDateEnd = reference.index + reference[0].length;
+      if (/^\s*,?\s*or\b/iu.test(sentence.slice(previousDateEnd))) return null;
 
-      const modifier = reference[1]?.toLowerCase();
-      if (modifier === 'next' || modifier === 'last') return null;
+      const [, modifier, wording, dayCount, monthDay, monthName, year] = reference;
+      if (/^(?:next|last)$/iu.test(modifier ?? '')) return null;
+      if (dayCount && /^\s+(?:from|after|before)\b/iu.test(sentence.slice(previousDateEnd))) return null;
 
-      const day = reference[2].toLowerCase();
+      const day = wording.toLowerCase();
+      if (monthName) {
+        const month = String(monthNames.indexOf(monthName.toLowerCase()) + 1).padStart(2, '0');
+        const candidate = `${year ?? today.slice(0, 4)}-${month}-${monthDay.padStart(2, '0')}`;
+        if (!calendarDay(candidate) || (!year && candidate < today)) return null;
+        dates.add(candidate);
+        continue;
+      }
       if (/^\d/u.test(day)) {
         if (!calendarDay(day)) return null;
         dates.add(day);
@@ -70,7 +83,7 @@ function requestedCheckDate(note, today) {
 
       const date = new Date(start);
       const weekday = weekdays.indexOf(day);
-      const offset = weekday < 0 ? Number(day === 'tomorrow') : (weekday - start.getUTCDay() + 7) % 7;
+      const offset = weekday < 0 ? Number(dayCount ?? (day === 'tomorrow')) : (weekday - start.getUTCDay() + 7) % 7;
       date.setUTCDate(start.getUTCDate() + offset);
       const candidate = date.toISOString().slice(0, 10);
       if (!calendarDay(candidate)) return null;

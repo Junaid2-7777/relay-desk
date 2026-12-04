@@ -87,6 +87,45 @@ async function savePrivateErrand(page, { note, goal, checkDate }) {
   return card;
 }
 
+test('keep a repair open on a promise and carry its completion condition through a personal resolution', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-repair-condition', width: 390 });
+  const note = 'The manager wrote “check on Tuesday.” Please check again in 3 days.';
+  const condition = 'Run the tap and see that the cupboard stays dry.';
+  const goal = 'Follow up on the sink leak';
+  await page.getByLabel('Your errand', { exact: true }).fill(note);
+  await page.getByRole('button', { name: 'Review errand' }).click();
+  await page.getByLabel('What you want to happen').fill(goal);
+  assert.equal(await page.getByLabel('Your check date').inputValue(), '2026-11-26');
+  await page.getByLabel('Your check date').fill('2026-11-27');
+  await page.getByLabel('Done when').fill('The plumber fixes the leak.');
+  await page.getByRole('button', { name: 'Save errand' }).click();
+  const card = page.getByRole('article', { name: goal });
+  await card.getByRole('button', { name: 'Edit errand' }).click();
+  await card.getByLabel('Done when').fill(condition);
+  await card.getByRole('button', { name: 'Save changes' }).click();
+  await card.getByText(condition, { exact: true }).waitFor();
+  await card.getByText('Record what happened', { exact: true }).click();
+  const update = 'The manager says the plumber will come tomorrow.';
+  await card.getByLabel('New update').fill(update);
+  await card.getByRole('button', { name: 'Save update' }).click();
+  await card.getByText('Update saved on this computer.').waitFor();
+  assert.equal((await readLocal(page, origin, '/api/desk')).errands[0].status, 'open');
+  await card.getByText('Mark resolved', { exact: true }).click();
+  await card.getByLabel('What did you see?').fill('I tested the tap. The cupboard stayed dry.');
+  await card.getByRole('button', { name: 'Save resolution' }).click();
+  await card.getByText('Resolved by you', { exact: true }).waitFor();
+  await page.reload();
+  await card.getByRole('button', { name: 'Reopen errand' }).click();
+  await card.getByText('Record what happened', { exact: true }).click();
+  await card.getByText(update, { exact: true }).waitFor();
+  await card.getByText(condition, { exact: true }).waitFor();
+  const { errands: [saved], grants, effects } = await readLocal(page, origin, '/api/inspect');
+  assert.deepEqual([saved.status, saved.note, saved.checkDate, saved.doneWhen], ['open', note, '2026-11-27', condition]);
+  assert.deepEqual(saved.resolutionHistory.map(row => [row.choice, row.source]), [['resolve', 'user'], ['reopen', 'user']]);
+  assert.deepEqual(grants, []);
+  assert.deepEqual(effects, []);
+});
+
 async function downloadPrivateBackup(page) {
   const started = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download private errands' }).click();
@@ -366,7 +405,7 @@ test('record a pending check and move its date without resolving the errand', { 
   await tabTo(page, due);
   await page.keyboard.press('Enter');
   const history = card.locator('details.updates');
-  await history.getByText('Your follow-up updates', { exact: true }).click();
+  await history.getByText('Record what happened', { exact: true }).click();
   const update = 'I checked my bank account. The refund has not arrived.';
   await history.getByLabel('New update').fill(update);
   await history.getByLabel('Next check').fill('2026-11-27');
@@ -377,7 +416,7 @@ test('record a pending check and move its date without resolving the errand', { 
   assert.equal(await result.evaluate(message => message === document.activeElement), true);
   await page.reload();
   await card.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
-  await history.getByText('Your follow-up updates', { exact: true }).click();
+  await history.getByText('Record what happened', { exact: true }).click();
   await history.getByText(update, { exact: true }).waitFor();
   await history.getByText(/Check date chosen with this update: Fri.*27 Nov.*2026/).waitFor();
   const inspection = await readLocal(page, origin, '/api/inspect');
@@ -392,7 +431,7 @@ test('keep a private check draft when another tab changes the saved date', { tim
     note: 'The library will reply about my hold.', goal: 'Check the library hold', checkDate: '2026-11-25'
   });
   const history = card.locator('details.updates');
-  await history.getByText('Your follow-up updates', { exact: true }).click();
+  await history.getByText('Record what happened', { exact: true }).click();
   const text = history.getByLabel('New update');
   const date = history.getByLabel('Next check');
   await text.fill('The library is still looking.');
