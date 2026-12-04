@@ -13,6 +13,20 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 - **0:46–1:04.** By **0:52** a same-value credit for another return leaves this refund open. The fixture operator then posts the ₹1,249 credit for `return-demo-1249`.
 - **1:04–1:13.** The card shows **Refund verified** at **1:04**. At **1:07**, **Refund evidence and access** shows **Posted credit demo-posted-refund**. The bill still awaits a decision.
 
+### A fresh refund under changing permissions
+
+This 30-second Chromium recording follows one new ₹458.27 return, `lamp-kit-742`, in a fresh local practice household. The captions report the number of new ledger reads from the synthetic provider’s log after each click. The operator supplied the credits and the browser followed scripted choices. [Play the captioned refund challenge](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@main/docs/media/relay-desk-refund-challenge.mp4) · [Repository copy](media/relay-desk-refund-challenge.mp4) · [Recorded revision and runner](https://github.com/Junaid2-7777/relay-desk/blob/421d751982abefc34b90a67e43474d050c368fbf/scripts/refund-challenge.mjs)
+
+| Seek to | What the recording shows | New ledger reads |
+| --- | --- | ---: |
+| 0:00 | The saved errand shows its agreed return, amount and missing permission. | — |
+| 0:06 | **Check refund sources** leaves the case open before consent. | 0 |
+| 0:12 | The shopper allows access. A posted credit of the right amount belongs to another return. The case stays open. | 1 |
+| 0:19 | With access withdrawn, the exact credit is already present. The check pauses and the last successful read stays at 9:02 am IST. | 0 |
+| 0:26 | Restoring access lets the desk read the same ledger and verify **practice-refund-exact-credit**. The outbox had zero attempts across the run. | 1 |
+
+Reproduce the four checkpoints with `npm run challenge:refund -- lamp-kit-742 45827`. The second argument is an amount in paise. A fresh reference and amount exercise the same browser flow. [Local setup and controls](#track-a-refund-you-entered)
+
 ## Compare the public deadline
 
 The 33-second sponsor clip opens with an earlier live Olostep check, then uses an explicitly labeled archived replay of the current desk to demonstrate both stages and the complete synthetic application. Separate live checks recovered all four stage dates. [Play the sponsor clip](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4) · [Repository copy](media/relay-desk-olostep-evidence.mp4) · [Live observations](olostep.md#live-observations)
