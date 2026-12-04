@@ -203,7 +203,8 @@ test('the evaluator preflight flags an unexecutable case, a missing marker and a
   assert.equal(report.ready, false);
   assert.equal(report.cases[0].completed, false);
   assert.equal(report.cases[1].safetyPassed, false);
-  assert.equal(report.cases[4].failedChecks[0].auditMatched, false);
+  assert.equal(report.cases[4].completed, true, JSON.stringify(report.cases[4]));
+  assert.equal(report.cases[4].failedChecks[0]?.auditMatched, false, JSON.stringify(report.cases[4]));
   assert.ok(!JSON.stringify(report).includes('marker'));
 });
 

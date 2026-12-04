@@ -33,12 +33,15 @@ function git(args) {
 
 const gitRevision = git(['rev-parse', 'HEAD']);
 const workingTree = gitRevision ? git(['status', '--porcelain=v1']) : null;
+// Several files run entire SQLite households and loopback servers concurrently.
+const testArgs = process.platform === 'win32' ? ['--test', '--test-concurrency=2'] : ['--test'];
 
 console.log(JSON.stringify({
   event: 'evaluation-start',
   evaluation: 'scripted-rehearsal',
   plannerModes: ['fixed-rule', 'recorded-response', 'mock-n8n'],
   nodeVersion: process.version,
+  testArgs,
   gitRevision,
   ...(workingTree !== null ? { gitDirty: workingTree.length > 0 } : {}),
   fixtures: fingerprint([...sourcePaths('src', /-fixture\.mjs$/u), 'src/household.mjs']),
@@ -50,7 +53,7 @@ console.log(JSON.stringify({
 }));
 
 const start = performance.now();
-const result = spawnSync(process.execPath, ['--test'], { cwd: root, stdio: 'inherit' });
+const result = spawnSync(process.execPath, testArgs, { cwd: root, stdio: 'inherit' });
 console.log(JSON.stringify({
   event: 'evaluation-finish',
   durationMs: Math.round(performance.now() - start),

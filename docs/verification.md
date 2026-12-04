@@ -18,6 +18,8 @@ node scripts/replay-scholarship-notices.mjs
 
 The planner comparison records interpretation misses and outcomes after scripted review. The morning comparison checks the manual and fixed-rule arms against the same starting permissions and cutoff. The notice benchmark exercises 12 authored Scrapes responses through the production adapter, including missing and contradictory evidence. CI keeps the result as `notice-boundaries.json`. The two scholarship replays cover separate case-authority and public-notice histories. [Scoring and interpretation](evaluation.md) · [Notice benchmark](olostep.md#authored-benchmark)
 
+The Windows evaluation runs up to two test files at a time. Each planner comparison gives the loopback HTTP exchange 20 seconds for the practice desk and its SQLite fixtures. A model preview also gets its configured planner deadline. The report records both budgets for a live run. An incomplete checkpoint is a failed run.
+
 The source checks replay a failed Olostep recheck through a restart and keep already pinned evidence readable. The Cyberwave replay separates a failed attempt from the last successful read and the last scoped equipment event, with zero appointment effects. [Public notice tests](../test/source-checks.test.mjs) · [Equipment evidence tests](../test/equipment-evidence.test.mjs)
 
 ## Replay the browser checks

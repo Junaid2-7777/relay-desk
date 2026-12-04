@@ -177,7 +177,7 @@ test('a planner can leave the proof unspecified and the person can still agree a
   assert.deepEqual(await desk.native(), native);
 });
 
-test('a timed-out recorded proposal falls back and aborts the candidate', { timeout: 5000 }, async t => {
+test('a timed-out recorded proposal falls back and aborts the candidate', { timeout: 30_000 }, async t => {
   let candidateSignal;
   const desk = await start(t, {
     mode: 'recorded-response', timeoutMs: 15,

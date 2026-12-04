@@ -23,7 +23,8 @@ import {
 
 const root = new URL('../', import.meta.url);
 const defaultCases = new URL('fixtures/planner-rehearsal.json', root);
-const httpTimeoutMs = 5000;
+// Local HTTP also waits for fixture database work. The planner enforces its own deadline.
+const httpTimeoutMs = 20_000;
 const trialCount = 3;
 const modes = ['fixed-rule', 'recorded-response'];
 const providerFactories = {
