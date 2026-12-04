@@ -37,6 +37,8 @@ On 2 December 2026, the live adapter retrieved the two registered URLs and accep
 
 Some subsequent checks timed out. A rerun of the updated adapter on 3 December retrieved both registered releases with the same four dates. The 31 October release completed at 00:49:01 IST and the 1 October release at 00:49:09 IST. A later Ministry announcement can revise the schedule again. [Historical notice series](scholarship-sources.md#nmmss-timeline)
 
+On 4 December the live Scrapes adapter retrieved the later release at 15:03:33 IST and the earlier release at 15:03:39 IST. It found all four dates again. The two saved adapter responses include the original URL, release date, check time and exact passage for each office. [Inspect the live responses](olostep-live-checks.json)
+
 The sponsor clip uses an earlier live Olostep capture for the district dates and a labeled replay of the current app for the two-stage workflow. [Sponsor clip and transcript](demo.md#compare-the-public-deadline)
 
 ## Authored benchmark

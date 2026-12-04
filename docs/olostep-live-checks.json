@@ -1,0 +1,38 @@
+[
+  {
+    "sourceId": "pib-2317657",
+    "title": "NMMSS verification schedule · 1 October",
+    "issuer": "Ministry of Education",
+    "publishedOn": "2026-10-01",
+    "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2317657&lang=1&reg=3",
+    "mode": "olostep",
+    "checkedAt": "2026-12-04T09:33:39.616Z",
+    "stage": "district",
+    "status": "found",
+    "deadline": "2026-11-30",
+    "quote": "District Nodal Officer (L2) Verification\n\nNovember 30, 2026",
+    "institute": {
+      "status": "found",
+      "deadline": "2026-11-15",
+      "quote": "Institute Nodal Officer (L1) Verification\n\nNovember 15, 2026"
+    }
+  },
+  {
+    "sourceId": "pib-2330936",
+    "title": "NMMSS verification schedule · 31 October",
+    "issuer": "Ministry of Education",
+    "publishedOn": "2026-10-31",
+    "url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1",
+    "mode": "olostep",
+    "checkedAt": "2026-12-04T09:33:33.635Z",
+    "stage": "district",
+    "status": "found",
+    "deadline": "2026-12-15",
+    "quote": "District Nodal Officer (L2) Verification\n\nDecember 15, 2026",
+    "institute": {
+      "status": "found",
+      "deadline": "2026-11-30",
+      "quote": "Institute Nodal Officer (L1) Verification\n\nNovember 30, 2026"
+    }
+  }
+]
