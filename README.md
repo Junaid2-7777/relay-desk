@@ -1,13 +1,15 @@
 <h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-reversed.svg">
-    <img src="docs/brand/wordmark.svg" width="300" alt="Relay Desk">
-  </picture>
+  <a href="https://relay-desk-site.vercel.app/practice/#refund">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/images/readme-cover-mobile.webp">
+      <img src="docs/images/readme-cover.webp" width="1080" alt="Relay Desk — play the refund case and see which of two ₹1,249 credits settles your return.">
+    </picture>
+  </a>
 </h1>
 
-**Relay Desk is a personal assistant for the errands you’d otherwise chase yourself.** Start with a private note in your own words. In the practice household, Relay matches a refund to the right bank credit, books a repair around your calendar and holds a bill above your limit. You set the permissions and see the receipts.
+**Relay Desk is a personal assistant for the errands you’d otherwise chase yourself.** Start with a private note on your computer. In the practice household, give Relay permission to trace a refund, book a repair around your calendar or hold a bill above your limit. Open a finished errand to see who confirmed it.
 
-**[Play the two-click refund demo](https://relay-desk-site.vercel.app/practice/)** · [Type a fictional errand](https://relay-desk-site.vercel.app/sample/) · [Watch the 73-second demo](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
+**[Play the two-click refund demo](https://relay-desk-site.vercel.app/practice/#refund)** · [Type a fictional errand](https://relay-desk-site.vercel.app/sample/) · [Watch the 73-second demo](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
 
 ## One morning with Relay Desk
 

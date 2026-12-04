@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Desk · README cover</title>
+<!-- The two README images are exports of the cover at 1080 and 420 CSS pixels, at 2×. -->
+<style>
+  @font-face {
+    font-family: Barlow;
+    src: url("../../website/fonts/barlow-semi-condensed-bold.woff2");
+    font-weight: 700;
+  }
+  @font-face {
+    font-family: Atkinson;
+    src: url("../../website/fonts/atkinson-hyperlegible-next-variable.woff2");
+    font-weight: 100 900;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #321d3d;
+    background: #fff8f0;
+    font-family: Atkinson, sans-serif;
+  }
+  .cover {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: min(100%, 1080px);
+    height: 440px;
+    background: #321d3d url("../../website/assets/hero-archive.webp") right center / auto 115% no-repeat;
+  }
+  .paper {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 54%;
+    background: #fff8f0 url("../../website/assets/walkthrough-cover.webp") left 46% / 185% auto no-repeat;
+    clip-path: polygon(0 0, 100% 0, 94% 100%, 0 100%);
+  }
+  .copy {
+    position: absolute;
+    width: 51%;
+    inset: 0 auto 0 0;
+    padding: 31px 0 29px 42px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .wordmark { width: 190px; display: block; }
+  h1 {
+    margin: 48px 0 20px;
+    font: 700 67px/.98 Barlow, sans-serif;
+    letter-spacing: -.032em;
+  }
+  h1 span { display: block; color: #5938c9; }
+  .description { margin: 0; font-size: 24px; line-height: 1.18; }
+  .demo {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 17px 11px;
+    background: #321d3d;
+    color: #fff8f0;
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .arrow { width: .86em; height: .86em; }
+  .records { position: absolute; inset: 0 0 0 51%; }
+  .ticket {
+    position: absolute;
+    width: 360px;
+    padding: 16px 25px 16px;
+    filter: drop-shadow(3px 9px 6px rgb(31 14 37 / .37));
+    isolation: isolate;
+  }
+  .ticket::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--slip);
+    clip-path: polygon(0 0, 95% 0, 100% 8%, 100% 100%, 0 100%);
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat,
+          conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / 12px 6px repeat-x;
+  }
+  .other {
+    --slip: #e8e4ff;
+    top: 22px;
+    right: 116px;
+    transform: rotate(-7deg);
+  }
+  .matched {
+    --slip: #fff8f0;
+    top: 232px;
+    right: 35px;
+    transform: rotate(5deg);
+  }
+  .ticket-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid currentColor;
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .ticket-head span:last-child { font-weight: 450; }
+  .amount {
+    margin: 5px 0 1px;
+    font: 700 58px/1 Barlow, Atkinson, sans-serif;
+    letter-spacing: -.025em;
+  }
+  .reference { margin: 0; font: 18px/1.25 Atkinson, sans-serif; }
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0 0;
+    padding: 9px 0 2px;
+    border-top: 1.5px dashed #a597ab;
+    font-size: 21px;
+    line-height: 1;
+    font-weight: 700;
+  }
+  .matched .verdict { color: #5938c9; }
+  .seal { width: 21px; height: 21px; flex: none; }
+  @media (max-width: 600px) {
+    .cover { width: 100%; height: 436px; background-size: auto 92%; background-position: center bottom; }
+    .paper { inset: 0 0 auto; width: 100%; height: 228px; background-size: 178% auto;
+      clip-path: polygon(0 0, 100% 0, 100% 94%, 0 100%); }
+    .copy { width: 100%; height: 216px; padding: 17px 22px; }
+    .wordmark { width: 177px; }
+    h1 { margin: 19px 0 10px; font-size: 47px; line-height: .96; }
+    .description { font-size: 19px; }
+    .demo { position: absolute; top: 21px; right: 20px; padding: 8px 10px; gap: 8px; font-size: 16px; }
+    .records { inset: 231px 0 0; }
+    .ticket { width: 222px; padding: 12px 14px 14px; }
+    .other { top: 0; right: auto; left: 17px; transform: rotate(-6deg); }
+    .matched { top: 50px; right: 12px; transform: rotate(5deg); }
+    .ticket-head { padding-bottom: 5px; font-size: 13px; }
+    .amount { font-size: 40px; margin: 4px 0 0; }
+    .reference { font-size: 14px; }
+    .verdict { margin-top: 6px; padding-top: 6px; gap: 6px; font-size: 16px; }
+    .seal { width: 16px; height: 16px; }
+  }
+</style>
+<main class="cover">
+  <div class="paper"></div>
+  <div class="copy">
+    <img class="wordmark" src="wordmark.svg" alt="Relay Desk">
+    <h1>Leave the follow-up<span>to Relay.</span></h1>
+    <p class="description">A personal assistant for refunds,<br> repairs and bills.</p>
+    <a class="demo" href="https://relay-desk-site.vercel.app/practice/#refund">Try the refund case
+      <svg class="arrow" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15 15 3M4 3h11v11"/></svg>
+    </a>
+  </div>
+  <div class="records" aria-label="Two posted credits in the practice household">
+    <section class="ticket other">
+      <div class="ticket-head"><span>Posted credit</span><span>Practice ledger</span></div>
+      <p class="amount">₹1,249</p>
+      <p class="reference">another-practice-return</p>
+      <p class="verdict">
+        <svg class="seal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 12h9"/></svg>
+        Other return
+      </p>
+    </section>
+    <section class="ticket matched">
+      <div class="ticket-head"><span>Posted credit</span><span>Practice ledger</span></div>
+      <p class="amount">₹1,249</p>
+      <p class="reference">return-demo-1249</p>
+      <p class="verdict">
+        <svg class="seal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m7 12 3.5 3.5 6.5-7"/></svg>
+        Refund verified
+      </p>
+    </section>
+  </div>
+</main>
+</html>
