@@ -191,3 +191,63 @@ My decision rule for a small pilot: keep building if the desk visibly improves c
 4. **Test a return path before creating one more integration.** An opt-in calendar handoff is enough for a pilot. Keep sensitive notes out of the default event; state that the exported copy will not sync when an errand changes. Measure whether it brings people back. Add a connected source only when real repeat use shows which read is worth requesting.
 
 **Evidence boundaries.** Node 24.22.3 unit suite: **301/301 passed** on the reviewed checkout. Browser findings above were from independent scripted interactions on freshly built local HTML and a local private server, not a fresh production benchmark or a second round of user interviews. No real notes, accounts, credentials, outbound messages, payments, or provider checks were used. The changes listed here are recommendations, not changes shipped to the app.
+
+---
+
+## Third pass: does Relay take work off your hands?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`c3a8728`](https://github.com/Junaid2-7777/relay-desk/commit/c3a8728)
+
+The first two passes asked whether Relay makes sense and whether it holds up when someone comes back to a busy desk. This pass puts a tougher question to it: **what work would I no longer have to do compared with a decent note and a reminder?** I ran three fresh, fictional errands through the private app, repeated the repository's paired manual/automated rehearsal, and checked whether the product site explains the difference between what those two surfaces can do.
+
+**Verdict:** Relay earns an advantage when it can read the right source and say, with evidence, why an errand is still open or done. The private app today mostly helps a person remember and record their own work. That is a useful workflow, but not yet a reason to switch from a well-kept note for a routine callback. I would build **one excellent follow-up on a specific outcome**, starting with a refund, before asking users to trust Relay with a broad set of errands. Use the stronger general idea in the positioning, but stay narrow about which actions the software can perform.
+
+### A. What actually changed in three everyday follow-ups
+
+I used a fresh SQLite desk in a phone-width Chromium viewport. I saved three cases with December 7 as their check date, advanced the clock, returned to all three, fed each a progress update that did not settle it, then came back to close or correct the case. For comparison, the plain-note alternative would have the same initial facts, the same check dates and access to the same fictional messages and receipts. This was a feature comparison with a scripted reviewer, not a timed comparison or a human trial of a specific calendar app.
+
+| Case | What a plain note and calendar entry can already do | What the private app actually added | What it did not take off my hands |
+| --- | --- | --- | --- |
+| **₹850 refund for return `CD-18`**. The first ₹850 receipt was for `CD-81`. | Keep the expected reference and amount next to the date; bring the check back if a reminder was set. | A dated check, separate update history, an editable stock draft and reversible manual resolution. | It didn't compare the credit with the expected return. I deliberately saved the wrong reference under **Mark resolved** and the app accepted it as **Resolved by you**. Reopening preserved the mistake and the correction. |
+| **Registrar transcript `TR-22`**. “Ready for dispatch” arrived without the file. | Keep a note and leave it open until the actual file arrives. | I could record “ready for dispatch,” move the check to December 8 and later record the file arriving without rewriting the original note. | It did not put “wait for the file” in a separate completion criterion or read the attachment. The title suggestion repeated the full note; the draft was a generic request with the task title appended. |
+| **Building office callback**. A message said someone might call later. | Set another calendar reminder with the office's latest message. | The card stayed open after an update; I could choose a new date, and later mark it resolved without writing a report. | I still had to recognize that the message wasn't a callback, perform the follow-up and decide when to stop. On this one, a reminder with a short note is hard to beat. |
+
+For all three, the check date already written in ISO form was carried into the review and the progress update could be saved alongside a new date. The proof descriptions above were part of the comparison scenario. They were **not** an existing structured field in the private UI. The empty callback resolution is not inherently a bug; closing something you no longer need to track is useful. But the app should not make “I no longer want to track this” read like “we checked and it happened.” Consider separate **Stop tracking** and **Report outcome** paths in the visible control hierarchy, and keep final status source labels explicit.
+
+The draft test also points to an easy improvement. The refund template asked for issue date and a reference, but omitted the known original reference `CD-18`. The generic version produced “could you share an update on this?” followed by an internal action title. Put editable placeholders or explicitly confirmed fields in a first draft: which request, what evidence would settle it, and what response you are asking for. Keep it unsent. A template that saves rewriting is more valuable here than producing fluent but context-free prose.
+
+### B. The benchmark measures fewer manual actions, not less total work
+
+I reran [the comparison script](../scripts/compare-morning.mjs) with its built-in cold and warm data. The paired runs reconfirmed matched fixture inputs, authority and outcomes. They stop before any decision about the higher bill is taken.
+
+| At the common cutoff | Manual | Relay, fixed rule | Product interpretation |
+| --- | --- | --- | --- |
+| Cold: calendar availability allowed; incoming credits declined | Two consent choices, one human lookup | Two consent choices, one desk check | A useful boundary test, not a measured convenience gain. Neither arm read the ledger or booked a visit. |
+| Warm: declared standing permissions already set | Seven human source lookups, one slot choice, one booking submission, one calendar submission | One desk check; zero human source lookups | Meaningful batching **within this workflow**. Each arm surfaced one pending bill decision and recorded a booking and matching calendar entry. |
+| Warm: provider-side reads counted by the fixture logs | Eight | Nine | Some work moved to software rather than disappearing. Source reads and human actions are separate measures; nine local reads do not tell us what a real API integration would cost or how long it would take. |
+| Warm: payments committed | Zero | Zero | Stop the claim at the review checkpoint. This does not compare the experience of making or settling a payment. |
+
+The scripts count an attention occasion as zero or one based on whether the run includes any actions. Both active arms therefore show one; that is bookkeeping within a single scripted session, not an interruption study. The warm result also excludes establishing standing permissions. A realistic pilot should charge the first-use setup cost and record exceptions, failed reads, repeated requests, permission changes and time spent checking Relay's own output. See the [participant worksheet](participant-session.md) for that distinction.
+
+**Accurate pitch wording:** “In a synthetic morning with standing permissions already set, one Relay check replaced seven manual source lookups and separate appointment submissions. Both paths still surfaced the same bill decision.” Avoid “seven errands automated,” “seven interruptions saved,” “seven times faster,” or describing private notes as automatically checked.
+
+### C. The website should show the capability boundary, not leave visitors to infer it
+
+The landing page says **“Leave the follow-up to Relay.”** The strongest public interaction does live up to that phrase on its own terms: its matching check rejects the wrong synthetic ledger entry. The private desk accepts a user's report instead. Neither behavior is a flaw by itself. The risk is a visitor carrying their interpretation of one surface into the other, then assuming a real refund is being watched.
+
+I would put this three-part legend immediately beside the demo, not below the fold:
+
+- **Private desk:** “Track your own follow-ups. You check the source and report what happened.”
+- **Practice demo:** “See how Relay checks sample evidence and pauses on a mismatch.”
+- **Connected checks:** “Available only for the documented practice sources here. No real bank account, provider booking or payment is connected in this demo.”
+
+Show two receipts next to each other: **Reported by you** and **Matched to a source**. Both should show exactly what happened and who supplied it; the latter should also show what reference matched. Keep “Source unavailable,” “No matching evidence found,” and “Not checked” distinct. That comparison teaches more about the product than another animated scene.
+
+### D. A launch decision, not a feature wishlist
+
+- **Choose repeat refund or reimbursement follow-up for the first user group.** The first useful version can work without account linking: capture the expected reference and amount, set a date, and let the person compare or report the evidence. If optional evidence is user-entered, call that out; a match between two typed fields is not bank verification. Compare that use case to a genuinely good note and reminder before expanding.
+- **Measure two different wins.** First, do people close fewer wrong cases when both tools have the same evidence? Second, do they perform fewer manual lookups when Relay has a narrowly authorized read? Do not combine those arms or give Relay a provider connection the manual baseline cannot use. Report false closures, successful returns and work shifted into setup/review, not just total clicks.
+- **Require a second successful session before investing in more automation.** Set up one short, counterbalanced trial that returns to the same type of problem on a different day. The decision includes two checks for everyone: find the latest reference without help, and say why the case is or isn’t settled. A user liking the sample demo or understanding the idea is not evidence they will keep a second workspace.
+- **Make the best evidence easy to find today.** Link directly from the README and site to the sample that rejects a wrong credit; separately link to the precise benchmark cutoff and the private setup requirements. That is enough to explain the prototype without selling the future as the present.
+
+**Verification scope:** Three new synthetic private cases, one intentional incorrect manual closure followed by reopening, fresh website and hosted builds, the repository’s scripted cold/warm comparison, and passing hosted, homepage and walkthrough browser checks. The hosted test rejected an unrelated credit before verifying the matching fixture and checked both bill choices without external requests. No new participant interviews, measured customer time savings, live provider operations, or actual notifications. Only this review was changed.
