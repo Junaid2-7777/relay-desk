@@ -47,7 +47,7 @@ function comparison(notices) {
 
 function refundViews(report) {
   const amount = money(report.amountMinor, report.currency);
-  const base = [['Expected refund', amount], ['Return reference', report.reference], ['Check again', date(report.checkDate)]];
+  const base = [['Expected refund', amount], ['Return reference', report.reference], ['Planned check', date(report.checkDate)]];
   return {
     start: {
       heading: 'Waiting for credit', story: 'The shop promised a refund. The practice ledger still has to confirm it.',
@@ -56,7 +56,7 @@ function refundViews(report) {
     unrelated: {
       heading: 'Still waiting for this return', story: `A posted ${amount} credit arrived for another return. This errand stays open.`,
       facts: [...base, ['Other return', report.wrong.reference], ['Other credit', report.wrong.id]],
-      actions: [['matched', 'Check after the matching credit']]
+      actions: [['matched', 'Check the next credit']]
     },
     matched: {
       heading: 'Refund verified', status: 'verified', story: 'The practice ledger posted a credit for this exact return and amount.',

@@ -27,7 +27,7 @@ function refundScenes({ amountMinor, currency, reference, wrong, evidence }) {
       label: 'Still open', title: 'Credit for a different return',
       story: `The ledger posted ${amount} for another return. Your refund stays open.`,
       facts: [['Expected return', reference], ['Credit belongs to', wrong.reference]],
-      actions: [['matched', 'Check the matching credit']]
+      actions: [['matched', 'Check the next credit']]
     },
     matched: {
       label: 'Verified', tone: 'confirmed', title: 'Refund verified',

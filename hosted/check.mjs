@@ -80,9 +80,10 @@ try {
   const refund = page.locator('#refund');
   const bill = page.locator('#bill');
   const scholarship = page.locator('#scholarship');
+  await fact(refund, 'Planned check', '27 Nov 2026');
   await advance(refund, 'Check a same-amount credit', 'Still waiting for this return');
   await fact(refund, 'Other return', 'another-practice-return');
-  await advance(refund, 'Check after the matching credit', 'Refund verified');
+  await advance(refund, 'Check the next credit', 'Refund verified');
   await fact(refund, 'Posted credit', 'demo-posted-refund');
 
   await advance(bill, 'Leave unpaid', 'Left unpaid');

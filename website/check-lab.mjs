@@ -109,7 +109,7 @@ try {
   await advance(panel, 'Check a same-amount credit', 'Credit for a different return');
   assert.equal(await fact(panel, 'Credit belongs to'), 'another-practice-return');
   assert.equal(await lab.getAttribute('data-lab-tone'), 'waiting');
-  await advance(panel, 'Check the matching credit', 'Refund verified');
+  await advance(panel, 'Check the next credit', 'Refund verified');
   assert.equal(await fact(panel, 'Ledger receipt'), 'demo-posted-refund');
   assert.equal(await lab.getAttribute('data-lab-tone'), 'confirmed');
   assert.equal(await panel.locator('.lab-print').evaluate(print => getComputedStyle(print).display), 'none');
@@ -218,7 +218,7 @@ try {
   await advance(activeLab.getByRole('tabpanel'), 'Check a same-amount credit', 'Credit for a different return');
   assert.equal(await activeLab.getAttribute('data-lab-change'), 'check');
   assert.equal(await activeLab.locator('.lab-print').evaluate(print => getComputedStyle(print).animationName), 'lab-print-pass');
-  await advance(activeLab.getByRole('tabpanel'), 'Check the matching credit', 'Refund verified');
+  await advance(activeLab.getByRole('tabpanel'), 'Check the next credit', 'Refund verified');
   const stageAfter = await tabOffset();
   assert.ok(Math.abs(stageAfter - stageBefore) <= 1, 'The receipt update moved its tabs.');
   for (const hash of ['#how', '#evidence', '#setup']) {

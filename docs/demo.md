@@ -10,8 +10,8 @@ The 73-second silent recording includes on-screen captions and uses separate loc
 
 - **0:00–0:26.** Enter the refund note, review the Friday 27 November check and save. Reopen the desk and find the original note and open errand. The inspection trace shows zero account permissions and provider reads.
 - **0:26–0:46.** Check the returning household. The revised ₹1,180 bill needs a decision under the ₹900 standing limit. Provider and calendar records agree on the free 3 pm visit. The original 11 am calendar commitment stays in place.
-- **0:46–1:04.** The shop promise and a same-value credit for another return leave the refund open. The fixture operator publishes the ₹1,249 credit for `return-demo-1249`.
-- **1:04–1:13.** The next check verifies the refund. Open **Refund evidence and access** to read **Posted credit demo-posted-refund** alongside the verified status. The bill still awaits a decision.
+- **0:46–1:04.** By **0:52** a same-value credit for another return leaves this refund open. The fixture operator then posts the ₹1,249 credit for `return-demo-1249`.
+- **1:04–1:13.** The card shows **Refund verified** at **1:04**. At **1:07**, **Refund evidence and access** shows **Posted credit demo-posted-refund**. The bill still awaits a decision.
 
 ## Compare the public deadline
 

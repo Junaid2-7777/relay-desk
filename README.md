@@ -10,7 +10,7 @@
 | Try Relay Desk | What you can check |
 | --- | --- |
 | [Play the sample refund](https://relay-desk-site.vercel.app/practice/) | In two clicks, see why one credit leaves the return open and the other verifies it. This is a preset browser replay. |
-| [Watch the working app · 73 seconds](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4) | Watch a note survive a restart. Seek to **0:46** for the wrong credit and **1:04** for the matching receipt. |
+| [Watch the working app · 73 seconds](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4) | Watch a note survive a restart. At **0:52** the wrong credit leaves the refund open. At **1:04** the card shows **Refund verified**. At **1:07** you can read the posted-credit ID. |
 | [Run your own fictional return locally](docs/demo.md#track-a-refund-you-entered) | With Node 24 or newer, choose a reference and amount, change the ledger and withdraw permission. Check the provider’s read log. |
 
 ## Start with one errand
