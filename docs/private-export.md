@@ -15,9 +15,11 @@ The top-level `format` is `relay-desk-private` and `exportedAt` is a UTC timesta
 | `status`, optional `stoppedStatus` | The current tracking state and, for a stopped errand, its state before tracking stopped. |
 | `updates` | Your follow-up entries in save order. Each has an `id`, exact `text` and UTC `recordedAt` timestamp. From version 2, an update can also include the `nextCheckDate` you chose when saving it. |
 | `draft` | Your most recently saved draft with its exact `text` and `draftRevision`. A `null` value means you have never saved a draft for this errand. Line breaks and surrounding spaces survive JSON decoding. |
-| `resolutionHistory` | Your decisions in order. Each entry has a `choice` of `resolve` or `reopen`, `source` of `user`, the resulting `revision`, a UTC `recordedAt` timestamp and a `reportedOn` calendar date. A resolution may include your account in `text`. |
+| `resolutionHistory` | Your decisions in order. Each entry has a `choice` of `resolve` or `reopen`, `source` of `user`, the resulting `revision`, a UTC `recordedAt` timestamp and a `reportedOn` calendar date. A resolution may include your account in `text`. Events recorded outside the Kolkata time zone include their `timeZone` and require version 3. |
 
 A `resolved` status records your report about the outcome. The download reads one consistent SQLite snapshot of your personal records. Practice errands, provider evidence, permission grants, and application credentials are outside this format.
+
+The receiving desk keeps its own time zone. Restored check dates and report dates retain the calendar days you chose. The receiving desk uses its local day to decide which errands are due.
 
 ## Local download request
 

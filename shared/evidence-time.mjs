@@ -11,12 +11,28 @@ function parseInstant(value, requireSeconds) {
 export const zonedInstant = value => parseInstant(value, false);
 export const evidenceInstant = value => parseInstant(value, true);
 
-const kolkataDayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+export const practiceTimeZone = 'Asia/Kolkata';
+const dayFormats = new Map();
 
-export function kolkataDay(date) {
-  const values = Object.fromEntries(kolkataDayFormat.formatToParts(date).map(part => [part.type, part.value]));
+export function normalizeTimeZone(value) {
+  if (typeof value !== 'string' || value.length > 96 || !/^[A-Za-z][\w.\-/+]*$/u.test(value)) return null;
+  try {
+    const zone = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+    return zone === 'Asia/Calcutta' ? practiceTimeZone : zone;
+  } catch {
+    return null;
+  }
+}
+
+export function dayInZone(date, timeZone = practiceTimeZone) {
+  if (!dayFormats.has(timeZone)) dayFormats.set(timeZone, new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit'
+  }));
+  const values = Object.fromEntries(dayFormats.get(timeZone).formatToParts(date).map(part => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
+
+export const kolkataDay = date => dayInZone(date);
 
 export function latestEvidence(records, timestampField, previous = null, asOf = Infinity) {
   const previousAt = evidenceInstant(previous?.[timestampField]);

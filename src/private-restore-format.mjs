@@ -1,4 +1,4 @@
-import { kolkataDay } from '../shared/evidence-time.mjs';
+import { dayInZone, normalizeTimeZone, practiceTimeZone } from '../shared/evidence-time.mjs';
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 const calendarDay = /^\d{4}-\d{2}-\d{2}$/u;
@@ -80,9 +80,9 @@ function validateDraft(value, label) {
   return { text, draftRevision };
 }
 
-function validateResolution(value, label, errandRevision, previous) {
-  fields(value, label, ['choice', 'source', 'recordedAt', 'reportedOn', 'revision'], ['text']);
-  const { choice, source, recordedAt, reportedOn, revision, text } = value;
+function validateResolution(value, label, errandRevision, previous, version) {
+  fields(value, label, ['choice', 'source', 'recordedAt', 'reportedOn', 'revision'], version >= 3 ? ['text', 'timeZone'] : ['text']);
+  const { choice, source, recordedAt, reportedOn, revision, text, timeZone } = value;
   const expected = previous?.choice === 'resolve' ? 'reopen' : 'resolve';
   if (choice !== expected || source !== 'user') invalid(`${label} must continue the sequence of personal resolution reports.`);
   validateRevision(revision, `${label} revision`);
@@ -90,12 +90,14 @@ function validateResolution(value, label, errandRevision, previous) {
     invalid(`${label} does not match the errand's revision history.`);
   }
   validateDate(reportedOn, `${label} report date`);
-  const savedDay = kolkataDay(validateTimestamp(recordedAt, `${label} saved time`));
+  const zone = timeZone === undefined ? practiceTimeZone : normalizeTimeZone(timeZone);
+  if (!zone) invalid(`${label} must use a valid time zone.`);
+  const savedDay = dayInZone(validateTimestamp(recordedAt, `${label} saved time`), zone);
   if (reportedOn > savedDay || (choice === 'reopen' && (reportedOn !== savedDay || Object.hasOwn(value, 'text')))) {
     invalid(`${label} does not match the recorded resolution action.`);
   }
   if (Object.hasOwn(value, 'text')) validateText(text, `${label} text`, 500);
-  return { choice, source, recordedAt, reportedOn, revision, ...(text !== undefined && { text }) };
+  return { choice, source, recordedAt, reportedOn, revision, ...(timeZone !== undefined && { timeZone }), ...(text !== undefined && { text }) };
 }
 
 export function validatePrivateSnapshot(input) {
@@ -141,7 +143,7 @@ export function validatePrivateSnapshot(input) {
     const draft = validateDraft(value.draft, `${label} draft`);
     const resolutionHistory = [];
     for (const [at, entry] of value.resolutionHistory.entries()) {
-      resolutionHistory.push(validateResolution(entry, `${label} report ${at + 1}`, revision, resolutionHistory.at(-1)));
+      resolutionHistory.push(validateResolution(entry, `${label} report ${at + 1}`, revision, resolutionHistory.at(-1), version));
     }
     if ((status === 'resolved') !== (resolutionHistory.at(-1)?.choice === 'resolve')) {
       invalid(`${label} status does not match its last resolution report.`);

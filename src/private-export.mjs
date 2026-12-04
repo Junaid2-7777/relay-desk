@@ -18,8 +18,8 @@ export function privateSnapshotErrand({ record, text, draftRevision }) {
     ...(stoppedStatus !== undefined && { stoppedStatus }),
     updates: [],
     draft: draftRevision === null ? null : decodePrivateText({ text, draftRevision }),
-    resolutionHistory: resolutionHistory.map(({ choice, source, recordedAt, reportedOn, revision, text }) => ({
-      choice, source, recordedAt, reportedOn, revision, ...(text !== undefined && { text })
+    resolutionHistory: resolutionHistory.map(({ choice, source, recordedAt, reportedOn, revision, text, timeZone }) => ({
+      choice, source, recordedAt, reportedOn, revision, ...(timeZone !== undefined && { timeZone }), ...(text !== undefined && { text })
     }))
   };
 }
@@ -41,7 +41,7 @@ export function readPrivateExport(database, clock, checkDeskContext) {
       FROM errand_updates AS u JOIN visible_errands AS e ON e.id = u.errandId
       ORDER BY u.rowid
     `).all();
-    let version = errands.some(errand => errand.doneWhen !== undefined) ? 3 : 1;
+    let version = errands.some(errand => errand.doneWhen !== undefined || errand.resolutionHistory.some(event => event.timeZone)) ? 3 : 1;
     for (const { errandId, ...update } of updates) {
       if (update.nextCheckDate !== null) version = Math.max(version, 2);
       byId.get(errandId).updates.push(decodePrivateUpdate(update));

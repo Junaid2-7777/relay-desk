@@ -3,7 +3,7 @@ import { evidenceInstant, kolkataDay } from '../shared/evidence-time.mjs';
 import { privateDueState } from '../shared/private-portfolio.mjs';
 import { action, addText, fact, money, renderHousehold, renderPracticeSetup, statusLabel } from './household.mjs';
 import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
-import { bindPrivateClock } from './private-clock.mjs';
+import { bindPrivateClock, bindPrivateZone } from './private-clock.mjs';
 import { bindPrivateRestore } from './private-restore.mjs';
 import { renderPrivateDeletion } from './private-delete.mjs';
 import { bindPrivateWorkspace } from './private-workspace.mjs';
@@ -24,8 +24,9 @@ const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
 const downloadErrands = element('download-errands');
 const privateWorkspace = bindPrivateWorkspace(errands, request);
-const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
-bindPrivateRestore(request, reloadAfterRestore);
+const privateZone = bindPrivateZone(request, refreshPrivateDay);
+const startPrivateClock = bindPrivateClock(request, refreshPrivateDay, () => refreshPrivateDesk().catch(showPrivateRefreshError));
+bindPrivateRestore(request, refreshPrivateDesk);
 const openSourceChecks = bindSourceChecks(request, record => {
   records = [record, ...records.filter(item => item.id !== record.id)];
   showErrands(record.id);
@@ -37,7 +38,9 @@ const format = new Intl.DateTimeFormat('en-IN', {
 const activityFormat = new Intl.DateTimeFormat('en-IN', {
   day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata'
 });
-const updateTimeFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+let updateTimeFormat;
+let deskTimeZone;
+let zoneRevision = -1;
 const plannerLabels = new Map([
   ['recorded-response', 'Recorded responses'],
   ['n8n', 'n8n planner']
@@ -79,7 +82,25 @@ function showDeskDay(today, now) {
   label.textContent = dateLabel(today);
 }
 
-function refreshPrivateDay({ today, now }) {
+function applyPrivateZone(reading) {
+  if (deskTimeZone !== reading.timeZone) {
+    deskTimeZone = reading.timeZone;
+    updateTimeFormat = new Intl.DateTimeFormat('en-IN', {
+      year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: deskTimeZone, timeZoneName: 'short'
+    });
+    for (const label of errands.querySelectorAll('time[data-private-saved]')) {
+      label.textContent = label.dataset.privateSaved + updateTimeFormat.format(new Date(label.dateTime));
+    }
+  }
+  zoneRevision = reading.timeZoneRevision;
+  privateZone.show(reading);
+}
+
+function refreshPrivateDay(reading) {
+  if (reading.timeZoneRevision < zoneRevision ||
+      (reading.timeZoneRevision === zoneRevision && evidenceInstant(reading.now) < evidenceInstant(deskTime))) return;
+  const { today, now } = reading;
+  applyPrivateZone(reading);
   showDeskDay(today, now);
   for (const record of records) {
     const card = element(`errand-${record.id}`);
@@ -198,7 +219,9 @@ function renderPrivateResolution(panel, record, cardControls, replaceCard) {
       const label = event.choice === 'resolve' ? 'You reported this resolved' : 'You reopened this errand';
       addText(item, 'p', `${label} · ${dateLabel(event.reportedOn)}`);
       if (event.text) addText(item, 'p', event.text);
-      addText(item, 'time', `Saved ${updateTimeFormat.format(new Date(event.recordedAt))} IST`).dateTime = event.recordedAt;
+      const saved = addText(item, 'time', `Saved ${updateTimeFormat.format(new Date(event.recordedAt))}`);
+      saved.dateTime = event.recordedAt;
+      saved.dataset.privateSaved = 'Saved ';
       entries.append(item);
     }
     history.append(entries);
@@ -311,7 +334,11 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
     history.replaceChildren(...updates.map(({ text, recordedAt, nextCheckDate }) => {
       const entry = document.createElement('li');
       const at = evidenceInstant(recordedAt);
-      if (Number.isFinite(at)) addText(entry, 'time', `${updateTimeFormat.format(at)} IST`).dateTime = recordedAt;
+      if (Number.isFinite(at)) {
+        const saved = addText(entry, 'time', updateTimeFormat.format(at));
+        saved.dateTime = recordedAt;
+        saved.dataset.privateSaved = '';
+      }
       addText(entry, 'p', text);
       if (nextCheckDate) addText(entry, 'p', `Check date chosen with this update: ${dateLabel(nextCheckDate)}`);
       return entry;
@@ -1196,7 +1223,7 @@ function showErrands(changedId) {
   privateWorkspace.update(records, deskDay, privateDesk);
 }
 
-function showBrief({ today, now, errands: items, fixture, household, plannerMode, receiptSources: sources = [] }) {
+function showBrief({ today, now, timeZone, timeZoneRevision, errands: items, fixture, household, plannerMode, receiptSources: sources = [] }) {
   const mode = plannerMode ?? 'fixed-rule';
   pagePlannerMode ??= mode;
   if (mode !== pagePlannerMode) throw new Error('The planner changed. Reload the desk to review where your note will go.');
@@ -1214,7 +1241,8 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
   householdMode = household;
   privateDesk = !fixture && !household;
   if (privateDesk) {
-    startPrivateClock({ today });
+    applyPrivateZone({ timeZone, timeZoneRevision });
+    startPrivateClock({ today, timeZoneRevision });
     element('date-hint').textContent = 'The errand appears as due when you open the desk.';
   }
   if (household) {
@@ -1228,25 +1256,71 @@ function showBrief({ today, now, errands: items, fixture, household, plannerMode
   showErrands();
 }
 
-async function reloadAfterRestore() {
+function privateCardEditing(id) {
+  const update = localUpdates.get(id);
+  const draft = localDrafts.get(id);
+  return openEdits.has(id) || update?.text || update?.nextCheckDate ||
+    (draft?.editable && draft.editable.text !== draft.savedText) || resolutionDrafts.has(id);
+}
+
+let refreshSequence = 0;
+async function refreshPrivateDesk() {
+  const sequence = ++refreshSequence;
+  const before = new Map(records.map(record => [record.id, record.revision]));
   const brief = await request('/api/desk');
+  if (sequence !== refreshSequence) return;
+  let deferred = false;
   const saved = new Set(brief.errands.map(record => record.id));
   const local = new Map(records.map(record => [record.id, record]));
-  const updated = brief.errands.map(record => {
+  const updated = brief.errands.filter(record => local.has(record.id) || !before.has(record.id)).map(record => {
     const current = local.get(record.id);
-    return current && (openEdits.has(record.id) || current.revision >= record.revision) ? current : record;
+    if (!current || current.revision >= record.revision) return current ?? record;
+    const editing = privateCardEditing(record.id);
+    if (editing) deferred = true;
+    return editing ? current : record;
   });
-  const addedWhileReading = records.filter(record => !saved.has(record.id));
+  const addedWhileReading = records.filter(record => {
+    if (saved.has(record.id)) return false;
+    if (before.get(record.id) !== record.revision) return true;
+    if (privateCardEditing(record.id)) { deferred = true; return true; }
+    return false;
+  });
   const focus = document.activeElement;
-  const latestDay = evidenceInstant(brief.now) < evidenceInstant(deskTime) ? { today: deskDay, now: deskTime } : {};
-  showBrief({ ...brief, ...latestDay, errands: [...addedWhileReading, ...updated] });
+  const olderClock = brief.timeZoneRevision < zoneRevision ||
+    (brief.timeZoneRevision === zoneRevision && evidenceInstant(brief.now) < evidenceInstant(deskTime));
+  const reading = olderClock ? { today: deskDay, now: deskTime, timeZone: deskTimeZone, timeZoneRevision: zoneRevision } : brief;
+  if (reading.today !== deskDay || reading.timeZoneRevision !== zoneRevision) refreshPrivateDay(reading);
+  const next = [...addedWhileReading, ...updated];
+  if (next.length !== records.length || next.some((row, index) => row !== records[index])) {
+    showBrief({ ...brief, ...reading, errands: next });
+  } else {
+    privateWorkspace.refreshSearch();
+  }
+  const status = element('private-refresh-status');
+  if (deferred) status.textContent = 'A saved errand changed in another tab. Your open edit is still here.';
+  status.hidden = element('private-refresh').hidden = !deferred;
   if (focus?.isConnected && document.activeElement === document.body) focus.focus({ preventScroll: true });
 }
+function showPrivateRefreshError(error) {
+  const status = element('private-refresh-status');
+  status.textContent = `The saved list could not refresh. ${error.message}`;
+  status.hidden = element('private-refresh').hidden = false;
+}
+element('private-refresh').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  try {
+    await refreshPrivateDesk();
+    if (button.hidden) element('errands-heading').focus();
+  } catch (error) {
+    showPrivateRefreshError(error);
+  }
+});
 
 async function load(retry) {
   if (retry) retry.disabled = true;
   try {
-    showBrief(await request('/api/desk'));
+    const brief = await request('/api/desk');
+    showBrief(await privateZone.initialize(brief));
     intakeFields.disabled = false;
     if (retry) restoreFocus(noteInput);
   } catch {

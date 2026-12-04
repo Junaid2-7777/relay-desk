@@ -106,7 +106,9 @@ export function bindPrivateWorkspace(errands, request) {
       if (enabled) searchUpdates();
       else empty.hidden = true;
     },
-    refreshSearch: searchUpdates,
+    refreshSearch() {
+      if (search.value.trim()) searchUpdates();
+    },
     reveal(card) {
       if (enabled && card?.hidden) show('all');
     },

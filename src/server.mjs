@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { kolkataDay, zonedInstant } from '../shared/evidence-time.mjs';
+import { zonedInstant } from '../shared/evidence-time.mjs';
 import { maximumPrivateBackupBytes } from '../shared/private-backup.mjs';
 import { runBill } from './bill.mjs';
 import { openBillFixture } from './bill-fixture.mjs';
@@ -152,8 +152,11 @@ export function createDeskServer({
       }
       if (!fixtureMode && method === 'GET' && pathname === '/api/private/clock') {
         if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before checking its date.', 409);
-        const now = clock === undefined ? new Date() : clock();
-        return send(response, 200, { today: kolkataDay(now), now: now.toISOString() });
+        return send(response, 200, desk.readWithContext(desk.clockReading));
+      }
+      if (!fixtureMode && method === 'POST' && pathname === '/api/private/time-zone') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before changing its time zone.', 409);
+        return send(response, 200, desk.setPrivateTimeZone(await checkedBody(request, 1024)));
       }
       if (!fixtureMode && method === 'GET' && pathname === '/api/private/export') {
         if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before downloading your errands.', 409);

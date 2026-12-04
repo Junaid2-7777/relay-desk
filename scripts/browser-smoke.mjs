@@ -21,7 +21,7 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function openDesk(t, { name, width, householdMode = false, warm = true, notices, siteReadiness, planner }) {
+async function openDesk(t, { name, width, householdMode = false, warm = true, notices, siteReadiness, planner, timezoneId = 'Asia/Kolkata' }) {
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-browser-'));
   const clock = { now: monday };
   const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm,
@@ -51,7 +51,7 @@ async function openDesk(t, { name, width, householdMode = false, warm = true, no
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = `http://127.0.0.1:${server.address().port}`;
-  context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-IN', timezoneId: 'Asia/Kolkata' });
+  context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-IN', timezoneId });
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(8_000);
@@ -368,7 +368,7 @@ test('find private errands at 320 pixels and update the due list without interru
   const edit = first.getByRole('textbox', { name: 'What you want to happen' });
   await edit.fill('Unsaved lamp check');
 
-  const clockRead = page.waitForResponse(response => response.url().endsWith('/api/private/clock') && response.ok());
+  const clockRead = page.waitForResponse(response => response.url().endsWith('/api/desk') && response.ok());
   clock.now = '2026-11-27T00:00:00+05:30';
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await clockRead;
@@ -423,6 +423,72 @@ test('schedule a private errand from the missing-date view and recover it on its
   assert.deepEqual(inspection.errands.map(record => [record.id, record.status, record.checkDate]), [[id, 'open', '2026-11-27']]);
   assert.deepEqual(inspection.grants, []);
   assert.deepEqual(inspection.effects, []);
+});
+
+test('choose the desk time zone and keep three check dates in order after reload and restore', { timeout: 60_000 }, async t => {
+  const { page, clock, origin } = await openDesk(t, { name: 'private-zones', width: 320, timezoneId: 'America/Los_Angeles' });
+  clock.now = '2026-12-04T19:00:00.000Z';
+  await page.reload();
+  const zone = page.locator('#private-zone summary');
+  await zone.getByText('America/Los Angeles').waitFor();
+  const goals = ['Early return', 'Today’s pickup', 'Tomorrow’s visit'];
+  const dates = ['2026-12-02', '2026-12-04', '2026-12-05'];
+  for (const index of [1, 2, 0]) await savePrivateErrand(page, { note: goals[index], goal: goals[index], checkDate: dates[index] });
+  await page.getByLabel('Show', { exact: true }).selectOption('due');
+  assert.deepEqual(await page.locator('#errands article:visible h3').allTextContents(), goals.slice(0, 2));
+  await page.getByRole('article', { name: goals[1] }).getByText('Check today', { exact: true }).waitFor();
+  await zone.click();
+  await page.getByLabel('Desk time zone').selectOption('Asia/Kolkata');
+  await page.getByRole('button', { name: 'Save time zone' }).click();
+  await page.getByRole('article', { name: goals[2] }).getByText('Check today', { exact: true }).waitFor();
+  assert.deepEqual(await page.locator('#errands article:visible h3').allTextContents(), goals);
+  await page.reload();
+  await zone.getByText('Asia/Kolkata').waitFor();
+  await page.getByLabel('Show', { exact: true }).selectOption('due');
+  assert.deepEqual(await page.locator('#errands article:visible h3').allTextContents(), goals);
+  const file = await downloadPrivateBackup(page);
+  const destination = await openDesk(t, { name: 'private-zones-restored', width: 320 });
+  destination.clock.now = clock.now;
+  const restored = destination.page;
+  await restored.reload();
+  await restored.getByText('Restore from a backup', { exact: true }).click();
+  await restored.getByLabel('Relay Desk backup').setInputFiles(file);
+  await restored.getByRole('button', { name: 'Preview backup' }).click();
+  await restored.getByRole('button', { name: 'Restore 3 errands' }).click();
+  await restored.getByText('Restored 3 errands.', { exact: true }).waitFor();
+  await restored.getByLabel('Show', { exact: true }).selectOption('due');
+  assert.deepEqual(await restored.locator('#errands article:visible h3').allTextContents(), goals);
+  assert.deepEqual((await readLocal(restored, destination.origin, '/api/desk')).errands.map(row => row.checkDate), dates);
+  assert.equal((await readLocal(page, origin, '/api/desk')).timeZone, 'Asia/Kolkata');
+});
+
+test('refresh on return keeps a dirty draft and updates other cards from a second tab', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-tab-refresh', width: 320 });
+  const lamp = await savePrivateErrand(page, { note: 'The lamp is being repaired.', goal: 'Lamp repair', checkDate: '2026-11-23' });
+  const kettle = await savePrivateErrand(page, { note: 'Track my kettle return.', goal: 'Kettle return', checkDate: '2026-11-23' });
+  const other = await page.context().newPage();
+  await other.goto(origin);
+  await lamp.getByRole('button', { name: 'Draft a follow-up' }).click();
+  const draft = lamp.getByLabel('Local follow-up draft');
+  await draft.fill('Keep these unsaved words.');
+  for (const name of ['Lamp repair', 'Kettle return']) {
+    const row = other.getByRole('article', { name });
+    await row.getByRole('button', { name: 'Edit errand' }).click();
+    await row.getByLabel('Your check date').fill('2026-11-27');
+    await row.getByRole('button', { name: 'Save changes' }).click();
+    await row.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
+  }
+  await draft.focus();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await kettle.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
+  await page.getByText('A saved errand changed in another tab. Your open edit is still here.').waitFor();
+  assert.equal(await draft.inputValue(), 'Keep these unsaved words.');
+  assert.equal(await draft.evaluate(input => input === document.activeElement), true);
+  await lamp.getByRole('button', { name: 'Save draft' }).click();
+  await lamp.getByText('Draft saved on this computer.', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Refresh saved errands' }).click();
+  await lamp.getByText(/^Fri.*27 Nov.*2026$/).waitFor();
+  assert.equal(await draft.inputValue(), 'Keep these unsaved words.');
 });
 
 test('find a reference saved in a private follow-up update after reload', { timeout: 60_000 }, async t => {

@@ -18,6 +18,15 @@
           <span id="practice" hidden>Practice household</span>
           <span id="planner-mode" hidden></span>
           <time id="today"></time>
+          <details id="private-zone" hidden>
+            <summary>Time zone · <span id="zone-name"></span></summary>
+            <form id="zone-form">
+              <label for="zone-choice">Desk time zone</label>
+              <select id="zone-choice"></select>
+              <button type="submit">Save time zone</button>
+              <p id="zone-status" role="status"></p>
+            </form>
+          </details>
         </div>
       </div>
     </header>
@@ -164,6 +173,8 @@
             </div>
           </div>
           <p id="private-results" class="status private-results" role="status" tabindex="-1"></p>
+          <p id="private-refresh-status" role="status" hidden>A saved errand changed in another tab. Your open edit is still here.</p>
+          <button id="private-refresh" type="button" hidden>Refresh saved errands</button>
         </section>
         <p id="checkpoint-status" class="status" role="status"></p>
         <div id="errands"><p>Loading your errands…</p></div>

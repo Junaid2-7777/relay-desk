@@ -10,6 +10,8 @@ Build this through the ordinary intake and local case store used by the househol
 
 ## Run the local build
 
+A new private desk starts in the first browser's time zone. Existing notes keep the Kolkata calendar until you choose another zone. Open **Time zone** beside the date to change it. Your chosen check dates stay on the same calendar days. **Find an errand** also searches saved follow-up updates. Returning to a tab refreshes saved errands. If another tab changed the errand you are editing, finish the edit and use **Refresh saved errands** to see the saved version.
+
 Use Node.js 24 or newer. There are no third-party runtime packages to install.
 
 - `npm start` opens the ordinary desk on `http://127.0.0.1:4173` with data in `.relay`.

@@ -36,6 +36,10 @@ html { scrollbar-gutter: stable; }
 .masthead img { display: block; height: auto; max-width: 100%; }
 .desk-date { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: .875rem; font-variant-numeric: tabular-nums; text-align: end; }
 #practice { font-weight: 700; }
+#private-zone { margin-block: .25rem; }
+#private-zone summary { cursor: pointer; }
+#zone-form { max-width: min(16rem, 44vw); margin-inline-start: auto; }
+#zone-form select { width: 100%; }
 
 .skip {
   position: absolute;

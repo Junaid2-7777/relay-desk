@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { openDatabase } from './sqlite.mjs';
-import { kolkataDay as localDay, zonedInstant } from '../shared/evidence-time.mjs';
+import { dayInZone, kolkataDay as localDay, normalizeTimeZone, practiceTimeZone, zonedInstant } from '../shared/evidence-time.mjs';
 import { billApprovalMs } from '../shared/grant-time.mjs';
 import { practiceBillIssuer } from '../shared/bill-terms.mjs';
 import { mondayBill } from './bill-fixture.mjs';
@@ -97,6 +97,9 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   let transactionOpen = false;
   database.exec(`
     PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS private_time_zone (
+      singleton INTEGER PRIMARY KEY CHECK (singleton = 1), zone TEXT NOT NULL, revision INTEGER NOT NULL
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS errands (
       id TEXT PRIMARY KEY,
       revision INTEGER NOT NULL,
@@ -162,6 +165,15 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
   `);
   const privateDeletion = practice ? undefined : openPrivateDeletion(database);
   const privateRestore = practice ? undefined : openPrivateRestore(database, privateDeletion.lastToken);
+  const readZone = database.prepare('SELECT zone, revision FROM private_time_zone WHERE singleton = 1');
+  const timeZone = () => practice ? practiceTimeZone : readZone.get()?.zone ?? practiceTimeZone;
+  function clockReading() {
+    const now = clock();
+    const setting = !practice && readZone.get();
+    const zone = setting?.zone ?? practiceTimeZone;
+    return { today: dayInZone(now, zone), now: now.toISOString(),
+      ...(!practice && { timeZone: zone, timeZoneRevision: setting?.revision ?? 0 }) };
+  }
   const requestContext = new AsyncLocalStorage();
   const deskContext = ({ id, resetVersion } = readIdentity.get()) => {
     return createHash('sha256').update(JSON.stringify([id, practice ? resetVersion : 0, directory, role, intakePlanner?.mode ?? 'fixed-rule'])).digest('hex');
@@ -193,7 +205,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     if (practice) throw new DeskError('Personal completion conditions belong in the private desk.');
     return requiredText(value, 'a completion condition', 500);
   }
-  const today = () => localDay(clock());
+  const today = () => dayInZone(clock(), timeZone());
   function fixedProposal(note, day, sources) {
     const parsed = previewErrand(note, day);
     return household ? { ...parsed, practicePlan: suggestPracticePlan(note, sources), plannerMode: 'fixed-rule' } : parsed;
@@ -303,12 +315,11 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
     return ['prepared', 'unknown', 'committed'].includes(action?.status) ? action.payload : null;
   }
   const brief = () => {
-    const now = clock();
+    const reading = clockReading();
     return {
       deskContext: deskContext(),
-      today: localDay(now),
-      now: now.toISOString(),
-      errands: orderChecks(list().map(record => pendingFollowup(record) ? { ...record, pendingFollowup: true } : projectErrand(record)), household, now),
+      ...reading,
+      errands: orderChecks(list().map(record => pendingFollowup(record) ? { ...record, pendingFollowup: true } : projectErrand(record)), household, reading.now),
       fixture: Boolean(refundFixture),
       household: Boolean(household),
       ...(household ? { receiptSources: household.receipt.fixture.sources(), plannerMode: intakePlanner.mode } : {})
@@ -394,6 +405,22 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
 
   return {
     brief,
+    clockReading,
+    setPrivateTimeZone({ timeZone: proposed, initialize = false, previousRevision }) {
+      const zone = normalizeTimeZone(proposed);
+      if (practice || !zone || typeof initialize !== 'boolean') throw new DeskError('Choose a valid desk time zone.');
+      return transaction(() => {
+        if (initialize) {
+          database.prepare(`INSERT OR IGNORE INTO private_time_zone
+            SELECT 1, CASE WHEN EXISTS (SELECT 1 FROM visible_errands) THEN ? ELSE ? END, 1`).run(practiceTimeZone, zone);
+        } else {
+          if (previousRevision !== (readZone.get()?.revision ?? 0)) throw new DeskError('The time zone changed in another tab. Refresh the desk and choose again.', 409);
+          database.prepare(`INSERT INTO private_time_zone VALUES (1, ?, 1)
+            ON CONFLICT (singleton) DO UPDATE SET zone = excluded.zone, revision = revision + 1`).run(zone);
+        }
+        return clockReading();
+      });
+    },
     searchPrivateUpdates(query) {
       if (practice) throw new DeskError('Open the private desk to search your updates.', 404);
       const words = privateSearchWords(requiredText(query, 'a search', 160));
@@ -561,15 +588,17 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         const history = record.resolutionHistory ?? [];
         const last = history.at(-1);
         if (revision + 1 === record.revision && last?.revision === record.revision && last.choice === choice &&
-            last.text === account && last.reportedOn === (date ?? localDay(new Date(last.recordedAt)))) return record;
+            last.text === account && last.reportedOn === (date ?? dayInZone(new Date(last.recordedAt), last.timeZone))) return record;
         requireRevision(record, revision, 'resolution-conflict');
         if (choice === 'resolve' ? record.status !== 'open' : record.status !== 'resolved') {
           throw new DeskError(choice === 'resolve' ? 'Only an open errand can be marked resolved.' : 'Only a resolved errand can be reopened.', 409);
         }
         const now = clock();
-        const today = localDay(now);
+        const zone = timeZone();
+        const today = dayInZone(now, zone);
         if (date && date > today) throw new DeskError('Choose today or an earlier date for your report.');
         const event = { choice, source: 'user', reportedOn: date ?? today, recordedAt: now.toISOString(), revision: revision + 1,
+          ...(zone !== practiceTimeZone && { timeZone: zone }),
           ...(account ? { text: account } : {}) };
         return { ...record, status: choice === 'resolve' ? 'resolved' : 'open', resolutionHistory: [...history, event] };
       });
