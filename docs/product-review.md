@@ -251,3 +251,56 @@ Show two receipts next to each other: **Reported by you** and **Matched to a sou
 - **Make the best evidence easy to find today.** Link directly from the README and site to the sample that rejects a wrong credit; separately link to the precise benchmark cutoff and the private setup requirements. That is enough to explain the prototype without selling the future as the present.
 
 **Verification scope:** Three new synthetic private cases, one intentional incorrect manual closure followed by reopening, fresh website and hosted builds, the repository’s scripted cold/warm comparison, and passing hosted, homepage and walkthrough browser checks. The hosted test rejected an unrelated credit before verifying the matching fixture and checked both bill choices without external requests. No new participant interviews, measured customer time savings, live provider operations, or actual notifications. Only this review was changed.
+
+---
+
+## Fourth pass: when can Relay say a refund is done?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`a8f9368`](https://github.com/Junaid2-7777/relay-desk/commit/a8f9368)
+
+The third pass argued that checking the right outcome is the reason to use Relay rather than a reminder. This pass tested that claim against three fresh, isolated copies of the local practice desk. I drove the actual refund check through the running app and compared its result with the fixture's underlying ledger and read log. This is a review of the product's evidence and next actions, not an audit of a real bank or payment provider.
+
+**Verdict:** Keep the rule that refuses to close on a promise or an ambiguous credit. It is doing useful work. The gap is what the person learns when Relay refuses: two partial credits, two plausible credits, an unavailable ledger, and no matching credit are **four different situations** with different next actions. The prototype mostly gets “don't close” right. The next product slice should explain why it's still open, without claiming a stronger kind of proof than it has.
+
+### A. What the current implementation actually does
+
+The synthetic case expects **₹1,249** for one return. The checks below were performed against the same reviewed build with scoped fixture access; I used an isolated store for each group.
+
+| Evidence or change | What happened in the practice desk | Product judgment |
+| --- | --- | --- |
+| Shop read allowed; ledger not allowed | The shop promise appeared, the refund stayed open, and the fixture logged only a shop read. | Correct. Say “Shop promised it; your account wasn’t checked,” not “Not received.” |
+| Same amount for a different return, plus a matching but pending credit | Stayed open with no stored posted-credit receipt. | Correct. Keep the wrong reference out of this case; give the person a useful explanation without displaying unrelated account activity. |
+| One distinct matching ₹500 posting, then a second distinct matching ₹749 posting | Stayed open after each check, with no recorded partial progress. Replacing the first fixture row with the same ID did not create a second row. | Conservative, but a person may keep chasing money they already observed. The current matcher looks for one full-value posting; it does not reconcile installments. That is a limit, not a false confirmation. |
+| Two distinct same-reference, full-value posted candidates | Stayed open. After one fixture entry changed to pending, the next check verified the remaining exact posted match. | Correct to refuse arbitrary selection. Show “More than one possible credit; review the references” rather than treating it as if neither existed. Do not confuse distinct candidates with repeated delivery of the same entry. |
+| Ledger temporarily unavailable | Stayed open. The ledger status became unavailable, the last successful timestamp stayed intact, and one retry was logged. A fresh check after recovery updated the success timestamp. | Good distinction in the data, and my 390px browser check confirmed that the main status stayed “Waiting for credit” while the expanded evidence panel showed “Unable to check this source” and the older successful timestamp. Put that difference near the main status so a failed check isn't mistaken for a confirmed negative. |
+| Exact full-value credit observed; source later amended | The original check verified the refund. After changing that fixture record from posted to pending, a later check left the original receipt and timestamp unchanged and made **zero additional source reads**. | The app treats verified as terminal. Preserve the historical record, but label it “Matched on [date].” If a future production integration supports correction, make review or reopening deliberate; don't silently turn an old observation into a guarantee about the current balance. The fixture change is not a real reversal. |
+
+Cross-checks: [matching and source authorization](../src/refund.mjs), [terminal refund check behavior](../src/desk.mjs), and [synthetic ledger](../src/refund-fixture.mjs). The full unit suite passed **301/301**. The independent local scenarios above are separate from that suite. No consumer account, bank API, live tracker, or real payment was used.
+
+### B. The real-world refund has two kinds of evidence
+
+A merchant's promise, a processor status, and money observed in the account are different. [Razorpay’s customer guide](https://razorpay.com/docs/payments/customers/customer-refunds) describes banking references such as ARN, RRN or UTR that a customer can take to their bank. A reference can make the refund traceable without showing it was received. [Stripe’s refund documentation](https://docs.stripe.com/refunds#refund-and-reversal) also describes multiple partial refunds and card reversals that remove the original charge rather than adding a separate credit. An ARN may be unavailable or inapplicable.
+
+Don't make those states a fixed staircase. Someone might see the money without ever receiving a processor email. A processor notice may arrive after a partial credit. Store **what the processor or merchant reported** separately from **what the person saw in their account**. A typed reference is not an authenticated read, and an account observation entered by the user is still a user report. Record the expected amount and currency, original return or purchase reference, optional refund ID and optional typed trace reference separately. Don't ask for card numbers, account credentials or an entire statement to start.
+
+Here's what I'd have the private desk communicate for a fictional ₹850 refund:
+
+| What the person has | What Relay should say | Useful next action |
+| --- | --- | --- |
+| Merchant promise only | “Promised. No account result recorded.” | Save the promised date if known and choose your next check separately. |
+| Processor trace reference for the correct refund | “Trace reference recorded. Receipt in your account not confirmed.” | Keep the reference ready; offer the official tracker or instructions for checking with the issuer. Do not operate the tracker on their behalf in this prototype. |
+| User reports matching ₹350 | “You reported ₹350 received. ₹500 remains.” | Check for the remaining amount. Re-entering the same receipt must not change the total. |
+| User reports a second distinct matching ₹500 | “You reported the full ₹850 received.” | Keep both entries visible and let the person correct either one. Never label this “Bank verified.” |
+| Someone supplies a same-amount credit for another return | “This reference doesn't match.” | Show the expected reference, keep the errand open, and don't count that credit. |
+| Processor reports a reversal, with a matching original charge removed according to the user | “You reported the original charge was reversed.” | Save that as an explicit outcome, not as a phantom credit. Absence of a charge alone isn't proof; if the user isn't sure, leave it unresolved. |
+
+The **website** should demonstrate one of these less obvious cases, not add a long gallery. I would use “Refund traceable, still waiting to see the money” as the next beat after the existing wrong-credit demo. Then show either “You reported it” or “Matched to a source,” depending on the example. This extends the pitch without suggesting that Relay currently monitors visitors’ real accounts. Keep the live site’s existing sample workflow intact while testing the prototype separately.
+
+### C. What would earn a broader rollout?
+
+1. **Before the pilot, fix the return-day and update-search gaps.** The new ledger of observations won't help if the date is a day early or the person can't retrieve their reference when asked.
+2. **Start with manual evidence, not account connections.** A refund template, one optional trace field and a short observation history are enough for a useful trial. Label unsupported and unresolved cases explicitly. It is better to defer automatic handling of reversals than to treat them as missing money forever or close them on insufficient evidence.
+3. **Set correctness gates before counting clicks.** No wrong-reference, wrong-currency, repeated receipt, unavailable read or processor-only report may create a falsely settled result. Reopening or correcting an entry should restore the right outstanding amount. Check the promised date and the chosen follow-up date independently. Keep “Stop tracking” distinct from “Outcome observed.”
+4. **Compare against two honest alternatives:** a dated waiting-list note and the processor’s own tracker where relevant. Give people equal starting evidence. Test one clean refund and one split or conflicting case, then have them return with one new piece of information. Record false closures, whether they know what to do next, and how much work they had to repeat. If people reliably prefer the provider tracker for single-provider refunds and Relay adds no advantage in mixed cases, keep the refund logic as a useful demo rather than building an integration business around it.
+
+The opportunity is not “another app that shows refund status.” It's a place to keep the promise, reference, partial progress and next action together **without being told a case is closed before they know why**. This pass recommends changes; it does not ship them.
