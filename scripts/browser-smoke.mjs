@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { mondayBill, openBillFixture } from '../src/bill-fixture.mjs';
 import { createPublicNoticeReader } from '../src/olostep.mjs';
+import { openOutboxFixture } from '../src/outbox-fixture.mjs';
+import { openRefundFixture, mondayRefund } from '../src/refund-fixture.mjs';
 import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
 import { openVisitFixture } from '../src/visit-fixture.mjs';
@@ -132,6 +134,110 @@ async function downloadPrivateBackup(page) {
   const download = await started;
   return { name: download.suggestedFilename(), mimeType: 'application/json', buffer: await readFile(await download.path()) };
 }
+
+test('a lost booking and a manual calendar handoff keep one provider reservation', { timeout: 60_000 }, async t => {
+  const { page, origin, dataDir } = await openDesk(t, { name: 'visit-manual-handoff', width: 390, householdMode: true });
+  const visits = openVisitFixture({ dataDir, clock: () => new Date(monday) });
+  const visit = page.locator('#errand-demo-visit');
+  const check = () => Promise.all([
+    page.waitForResponse(response => response.url() === origin + '/api/checkpoint' && response.ok()),
+    page.getByRole('button', { name: 'Check your errands' }).click()
+  ]);
+  try {
+    visits.failNextReservationReply();
+    await check();
+    await visit.getByText('Booking result uncertain', { exact: true }).waitFor();
+    visits.failNextCalendarWrite();
+    await check();
+    await visit.getByText('Entry awaiting confirmation', { exact: true }).waitFor();
+    const [reservation] = visits.inspect().reservations;
+    const event = { id: 'private-calendar-marker', start: reservation.start, end: reservation.end, title: 'Hidden household title' };
+    visits.putCalendarEvent(event);
+    await check();
+    await visit.getByText('Visit booked · calendar conflict', { exact: true }).waitFor();
+    const overlap = visit.locator('dt').filter({ hasText: /^Calendar conflict$/ }).locator('+ dd');
+    assert.match(await overlap.textContent(), /3:00.*4:00.*IST/u);
+    assert.doesNotMatch(await visit.textContent(), /Hidden household title/u);
+    await visit.getByRole('button', { name: 'I’ll contact the provider' }).click();
+    await visit.getByText('You’re handling this visit', { exact: true }).waitFor();
+    await page.reload();
+    await visit.getByText('You will contact the provider about this booking.').waitFor();
+    visits.putCalendarEvent({ ...event, start: reservation.end, end: '2026-11-24T17:00:00+05:30' });
+    await check();
+    await visit.getByText('Entry awaiting confirmation', { exact: true }).waitFor();
+    await visit.getByText('You’re handling this visit', { exact: true }).waitFor();
+    const native = visits.inspect();
+    assert.deepEqual(native.reservations, [reservation]);
+    assert.equal(native.attempts.filter(row => row.operation === 'reserve').length, 1);
+    assert.ok(!native.calendar.some(row => row.reservationId === reservation.id));
+
+    visits.putCalendarEvent(event);
+    await check();
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/visit-choice') && response.ok()),
+      visit.getByRole('button', { name: 'Recheck when I run the desk' }).click()
+    ]);
+    visits.putCalendarEvent({ ...event, start: reservation.end, end: '2026-11-24T17:00:00+05:30' });
+    await check();
+    await visit.getByText('Confirmed in the practice calendar', { exact: true }).waitFor();
+    const attempts = visits.inspect().attempts;
+    visits.putCalendarEvent(event);
+    await check();
+    await visit.getByText(/The visit is already on the calendar/).waitFor();
+    const overlapping = visits.inspect();
+    assert.deepEqual(overlapping.attempts, attempts);
+    assert.ok(overlapping.calendar.some(row => row.id === event.id));
+    assert.ok(overlapping.calendar.some(row => row.reservationId === reservation.id));
+  } finally { visits.close(); }
+});
+
+test('practice draft distinguishes a late credit from a recovered outbox entry', { timeout: 60_000 }, async t => {
+  for (const outcome of ['credit', 'outbox']) {
+    const { page, dataDir } = await openDesk(t, { name: `practice-draft-${outcome}`, width: 390, householdMode: true });
+    const ledger = openRefundFixture({ dataDir });
+    const outbox = openOutboxFixture({ dataDir });
+    try {
+      const card = page.locator('#errand-demo-refund');
+      await card.getByRole('button', { name: 'Draft a follow-up' }).click();
+      await card.getByText('Reloading discards these edits.', { exact: false }).waitFor();
+      const words = 'Please check this fictional return.\nKeep these exact words.';
+      await card.getByLabel('Unsaved practice draft').fill(words);
+      if (outcome === 'credit') {
+        await page.reload();
+        await card.getByRole('button', { name: 'Draft a follow-up' }).click();
+        assert.notEqual(await card.getByLabel('Unsaved practice draft').inputValue(), words);
+        assert.deepEqual(outbox.inspect().messages, []);
+        await card.getByLabel('Unsaved practice draft').fill(words);
+        const { account, currency, amountMinor, reference } = mondayRefund;
+        ledger.putCredit({ id: 'last-minute-credit', account, currency, amountMinor, returnReference: reference,
+          direction: 'incoming', status: 'posted', postedAt: new Date(monday).toISOString() });
+      } else {
+        outbox.failNextReply();
+        outbox.failNextReadback();
+      }
+      await card.getByRole('button', { name: 'Queue this draft in practice outbox' }).click();
+      if (outcome === 'credit') {
+        await card.getByText(/The matching credit arrived before queuing/).waitFor();
+        assert.equal(await card.getByLabel('Unsaved practice draft').inputValue(), words);
+        assert.deepEqual(outbox.inspect().attempts, []);
+      } else {
+        await card.getByRole('button', { name: 'Review pending follow-up' }).waitFor();
+        await page.reload();
+        await card.getByRole('button', { name: 'Review pending follow-up' }).click();
+        assert.equal(await card.getByLabel('Original pending follow-up').inputValue(), words);
+        await card.getByRole('button', { name: 'Check practice outbox' }).click();
+        await card.getByText('Practice outbox receipt', { exact: true }).waitFor();
+        await card.getByText(/Queued .* IST · simulator only/).waitFor();
+        assert.equal(await card.getByLabel('Practice outbox entry').inputValue(), words);
+        assert.equal(outbox.inspect().attempts.length, 1);
+        assert.equal(outbox.inspect().messages[0].text, words);
+      }
+    } finally {
+      ledger.close();
+      outbox.close();
+    }
+  }
+});
 
 test('stop, back up, and explicitly delete one private errand', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'private-delete', width: 390 });

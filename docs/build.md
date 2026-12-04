@@ -44,7 +44,7 @@ On an agreed practice visit, **Edit visit check** is available before booking st
 
 **Check your errands** and **Check refund sources** each send a checkpoint reference. If a reply is lost, use the same control again in the open tab. The desk reuses the original refund or issuer check results when available. Once a reply succeeds, the next click starts a fresh check that can see newer evidence. The first click after a page reload also starts a fresh check.
 
-In the practice refund, **Draft a follow-up** shows the synthetic recipient, subject and editable message. **Queue this draft in practice outbox** authorizes those exact words. Inspect the saved queue row at `/api/fixture/outbox`. The refund remains open while waiting for credit. If an authorized credit check already finds the matching posted credit when you approve the draft, the desk verifies the refund and skips the queue.
+In the practice refund, **Draft a follow-up** shows the synthetic recipient, subject and editable message. Reloading discards unsaved words. **Copy draft text** keeps a copy on your clipboard. **Queue this draft in practice outbox** authorizes those exact words in the simulator. Inspect the receipt and its time on the card or open `/api/fixture/outbox`. The refund remains open while waiting for credit. If an authorized preflight check finds the matching posted credit, the desk verifies the refund and skips the queue.
 
 If the outbox reply is lost, **Review pending follow-up** reopens the approved recipient, subject and words, including after tracking stops. **Check practice outbox** looks up that original entry. A matching receipt confirms it was queued. If the outbox confirms the entry is absent and the errand is still open, the person can edit the draft and approve a new queue attempt.
 
@@ -52,7 +52,7 @@ The returning private desk opens on **Your errands**. Open checks appear in chec
 
 Use **Show errands without dates** to find open errands you saved without a check date. Choose **Edit errand** to set a date on the same note. The errand leaves this view after saving and appears as due on its check day.
 
-In the private desk, **Draft a follow-up** opens an editable message that you can copy. Choose **Save draft** to keep the exact wording on this computer, then open **Draft a follow-up** again after a restart. If another tab saved a newer draft, compare both versions. **Use saved draft** loads the other version. **Keep my edits** keeps your own wording available for a separate **Save draft** action.
+In the private desk, **Draft a follow-up** opens an editable message. Choose **Save draft** to keep the exact wording on this computer, then open **Draft a follow-up** again after a restart. If another tab saved a newer draft, compare both versions. **Load saved version** opens the other version. **Keep editing mine** keeps your own wording available for a separate **Save draft** action.
 
 On a private errand, **Done when** records what you want to see, such as a dry cupboard after a repair. You can add or change it in **Edit errand**. After a check, open **Record what happened** and describe what you found. If the errand needs another look, choose **Next check** before saving. The update and its chosen date are saved together, and the errand stays open. Leave the date blank to keep its current value. You can read earlier updates after stopping tracking and add another when you resume.
 

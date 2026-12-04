@@ -554,8 +554,8 @@ function renderPrivateDraftSave(panel, draft, state, read, write, remove, cardCo
       update();
       draft.focus();
     });
-    choose(saved.saved === false ? 'Use empty editor' : 'Use saved draft', () => saved.text);
-    choose('Keep my edits', () => draft.value);
+    choose(saved.saved === false ? 'Use empty editor' : 'Load saved version', () => saved.text);
+    choose('Keep editing mine', () => draft.value);
     details.append(actions);
     comparison.replaceChildren(details);
     return latest;
@@ -805,8 +805,9 @@ function renderErrand(record, accessState) {
       fact(part('facts'), 'Credit check', credits?.checkedAt
         ? 'No unique matching posted credit at the last check.' : 'Ready for its first ledger check.');
     }
-    if (record.queuedFollowup) fact(part('facts'), 'Follow-up', 'Queued in the practice outbox');
-    else if (record.pendingFollowup) fact(part('facts'), 'Follow-up', 'Queue confirmation pending');
+    if (record.queuedFollowup) fact(part('facts'), 'Practice outbox receipt',
+      `Queued ${activityFormat.format(new Date(record.queuedFollowup.queuedAt))} IST · simulator only`);
+    else if (record.pendingFollowup) fact(part('facts'), 'Practice outbox', 'Original queue entry awaiting confirmation');
     if (record.status !== 'stopped') renderRefund(part('evidence'), record, result => replaceCard(result, true), part('error'), busy => {
       part('edit').disabled = busy;
       part('draft').disabled = busy;
@@ -927,7 +928,8 @@ function renderErrand(record, accessState) {
       fact(envelope, 'Subject', terms.subject);
       panel.append(envelope);
     }
-    const title = queued ? 'Queued follow-up' : pending ? 'Original pending follow-up' : 'Local follow-up draft';
+    const title = queued ? 'Practice outbox entry' : pending ? 'Original pending follow-up' :
+      privateDesk ? 'Local follow-up draft' : 'Unsaved practice draft';
     const label = addText(panel, 'label', title);
     const draft = document.createElement('textarea');
     draft.id = `draft-${id}`;
@@ -937,6 +939,18 @@ function renderErrand(record, accessState) {
     label.htmlFor = draft.id;
     if (!draft.readOnly) draft.addEventListener('input', () => { terms.text = draft.value; });
     panel.append(draft);
+    const copyStatus = addText(panel, 'p', '');
+    copyStatus.setAttribute('role', 'status');
+    action(panel, 'Copy draft text', async () => {
+      try {
+        await navigator.clipboard.writeText(draft.value);
+        copyStatus.textContent = 'Text copied to your clipboard.';
+      } catch {
+        draft.focus();
+        draft.select();
+        copyStatus.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+    });
     part('extra').replaceChildren(panel);
 
     if (Number.isSafeInteger(terms.draftRevision) && !pending && !queued) {
@@ -946,7 +960,9 @@ function renderErrand(record, accessState) {
       return draft;
     }
 
-    if (pending) addText(panel, 'p', 'Check the practice outbox for these exact words.');
+    addText(panel, 'p', queued ? 'The simulator recorded these words in its outbox. The entry stays in practice.' :
+      pending ? 'The queue result is uncertain. Check the original outbox entry for these exact words.' :
+      'Reloading discards these edits. Copy any words you want to keep.');
     const message = addText(panel, 'p', state.message);
     message.setAttribute('role', 'status');
     if (pending || (terms.recipient && record.status === 'open' && !queued)) {
@@ -963,14 +979,14 @@ function renderErrand(record, accessState) {
           });
           if (result.queuedFollowup) {
             state.pending = null;
-            state.message = 'Draft queued in the practice outbox.';
+            state.message = 'The practice outbox confirmed the entry.';
           } else if (result.followupReconciliation === 'not-queued') {
             state.editable ??= state.pending;
             state.pending = null;
             state.message = 'The practice outbox has no entry for this draft.';
           } else {
             state.message = result.status === 'verified'
-              ? 'Credit verified. You can keep this draft.' : 'Check refund sources before queuing again.';
+              ? 'The matching credit arrived before queuing. The outbox stayed empty for this draft.' : 'Check refund sources before queuing again.';
           }
           replaceCard(result);
         } catch (error) {

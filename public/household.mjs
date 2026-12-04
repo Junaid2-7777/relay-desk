@@ -12,6 +12,12 @@ const bookingInputTime = new Intl.DateTimeFormat('en-CA', {
 
 export const when = timestamp => activity.format(new Date(timestamp));
 
+function intervalLabel(interval) {
+  const start = zonedInstant(interval.start);
+  const end = zonedInstant(interval.end);
+  return start < end ? `${activity.formatRange(start, end)} IST` : 'Time awaiting confirmation';
+}
+
 function bookingInputValue(timestamp) {
   if (!timestamp) return { date: '', time: '' };
   const parts = Object.fromEntries(bookingInputTime.formatToParts(new Date(timestamp)).map(({ type, value }) => [type, value]));
@@ -72,9 +78,6 @@ export function fact(list, name, text) {
 
 const issues = {
   'slot-unavailable': 'A free visit within your window is unavailable.',
-  'reservation-unknown': 'Checking whether the provider booked the visit.',
-  'calendar-pending': 'The provider confirmed the visit. The calendar entry is pending.',
-  'calendar-unknown': 'The provider confirmed the visit. Check again to see whether the calendar saved it.',
   'bill-permission': 'Review access to check the bill and see which payments are covered.',
   'invoice-unavailable': 'The biller has no current invoice for this account. Check again when one is available.',
   'bill-deferred': 'You left this invoice revision unpaid. A new revision can come back for review.',
@@ -89,6 +92,9 @@ const issues = {
 export function statusLabel(record, deskTime) {
   if (record.status === 'stopped') return 'Tracking stopped';
   if (record.kind === 'visit') {
+    if (record.issue === 'reservation-unknown') return 'Booking result uncertain';
+    if (record.reservation && record.conflictChoice?.choice === 'handle' &&
+        record.conflictChoice.reservationId === record.reservation.id) return 'You’re handling this visit';
     if (record.issue === 'calendar-conflict' && record.reservation) {
       return visitConflictDecision(record, deskTime)?.canChoose
         ? 'Visit booked · calendar conflict' : 'Visit booked · calendar check paused';
@@ -233,8 +239,6 @@ function renderBill(panel, list, record, run, deskTime) {
 function renderVisitConflict(panel, record, run, deskTime) {
   const decision = visitConflictDecision(record, deskTime);
   const choice = decision?.choice;
-  if (choice === 'handle') addText(panel, 'p', 'You chose to contact the provider about rescheduling.');
-  if (choice === 'watch') addText(panel, 'p', 'You chose to keep checking the booked time.');
   if (!decision?.canChoose) {
     const needed = decision?.missing.map(operation => operation === 'slots' ? 'provider availability' : 'calendar availability');
     addText(panel, 'p', needed?.length ? `Allow ${needed.join(' and ')} in Permissions to review the last seen overlap.`
@@ -243,15 +247,15 @@ function renderVisitConflict(panel, record, run, deskTime) {
   }
 
   addText(panel, 'p', 'Your confirmed visit and the overlapping calendar commitment stay in place.');
-  addText(panel, 'p', choice === 'watch'
-    ? 'At the next check, Relay can add this visit if the time frees up and calendar access is allowed.'
-    : 'If you keep checking, Relay can add this visit when the time frees up and calendar access is allowed.');
+  if (choice !== 'handle') addText(panel, 'p', record.calendarEvent
+    ? 'Choose Check your errands to check this overlap again. The visit is already on the calendar.'
+    : 'When you choose Check your errands, Relay can add the original visit if the overlap clears and calendar access is allowed.');
   const actions = document.createElement('div');
   actions.className = 'actions';
   const choose = (label, selection) => action(actions, label, event =>
     run('visit-choice', { choice: selection, revision: record.revision }, event.currentTarget));
   if (choice !== 'handle') choose('I’ll contact the provider', 'handle');
-  if (choice !== 'watch') choose('Keep checking this time', 'watch');
+  if (choice !== 'watch') choose('Recheck when I run the desk', 'watch');
   panel.append(actions);
 }
 
@@ -278,15 +282,32 @@ function renderVisitAvailability(panel, list, record, deskTime) {
 export function renderHousehold(panel, list, record, run, deskTime) {
   const showOwner = record.owner && !(record.bill && reviewNeeded(record, deskTime) && record.invoice?.payeeLabel === record.owner);
   if (showOwner) fact(list, 'Responsible for this errand', record.owner);
-  if (record.reservation) {
-    fact(list, 'Booked for', `${when(record.reservation.start)} IST`);
-    fact(list, 'Provider confirmation', record.reservation.id);
+  if (record.issue === 'reservation-unknown') {
+    fact(list, 'Provider booking', 'Original request awaiting confirmation');
+    fact(list, 'Calendar entry', 'Waiting for provider confirmation');
+    if (record.status !== 'stopped') fact(list, 'Next step', 'Choose Check your errands to look up the original booking request.');
   }
-  if (record.calendarEvent) fact(list, 'Calendar entry', 'Confirmed in the practice calendar');
+  if (record.reservation) {
+    fact(list, 'Provider booking', `Confirmed · ${intervalLabel(record.reservation)}`);
+    fact(list, 'Provider confirmation', record.reservation.id);
+    const calendar = record.calendarEvent ? 'Confirmed in the practice calendar'
+      : record.issue === 'calendar-unknown' ? 'Checking the original entry' : 'Entry awaiting confirmation';
+    fact(list, 'Calendar entry', calendar);
+    if (record.status !== 'stopped') {
+      let next = 'Choose Check your errands to check the original calendar entry with your current permissions.';
+      if (record.conflictChoice?.choice === 'handle' && record.conflictChoice.reservationId === record.reservation.id) {
+        next = 'You will contact the provider about this booking.';
+      } else if (record.issue === 'calendar-conflict') {
+        const decision = visitConflictDecision(record, deskTime);
+        if (decision?.canChoose && !decision.choice) next = 'Choose how to handle the overlap.';
+        if (!decision?.canChoose) next = 'Review the permissions for the overlap.';
+      } else if (record.status === 'verified') next = 'The booking is on your calendar.';
+      fact(list, 'Next step', next);
+    }
+  }
   if (record.conflict) {
     const label = visitConflictDecision(record, deskTime)?.canChoose ? 'Calendar conflict' : 'Last seen calendar conflict';
-    const instant = zonedInstant(record.conflict.start);
-    if (Number.isFinite(instant)) fact(list, label, `${when(instant)} IST`);
+    fact(list, label, intervalLabel(record.conflict));
   }
   if (record.status !== 'stopped') {
     if (record.issue === 'visit-permission') renderVisitAvailability(panel, list, record, deskTime);
@@ -295,10 +316,7 @@ export function renderHousehold(panel, list, record, run, deskTime) {
              (record.invoice.payee !== record.bill.payee || record.invoice.currency !== record.bill.currency)) {
       addText(panel, 'p', `Payment is on hold. This invoice asks for ${record.invoice.currency} to ${record.invoice.payee}. This errand covers ${record.bill.currency} to ${record.bill.payee}. Check the change with the biller.`);
     }
-    else if (record.issue === 'calendar-pending' && record.conflictChoice?.choice === 'handle' &&
-             record.conflictChoice.reservationId === record.reservation?.id) {
-      addText(panel, 'p', 'You chose to contact the provider about rescheduling.');
-    } else if (issues[record.issue]) addText(panel, 'p', issues[record.issue]);
+    else if (issues[record.issue]) addText(panel, 'p', issues[record.issue]);
   }
   if (record.bill) renderBill(panel, list, record, run, deskTime);
   if (record.receiptPlan) {
