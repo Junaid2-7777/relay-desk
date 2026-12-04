@@ -336,7 +336,7 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     ? 'Changing the return or amount requires fresh permissions.' : editingBill
     ? 'Changing the invoice, payee, currency or standing limit requires fresh permissions.' : editing
     ? 'Changing the issuer or record reference requires fresh permission to read it.'
-    : 'Confirm the details. You can review each permission after saving.');
+    : 'Review the source and exact record reference before agreeing to this check. You can allow access separately after saving.');
   const form = document.createElement('form');
   form.noValidate = true;
   form.className = 'setup';

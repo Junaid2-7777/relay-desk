@@ -75,7 +75,7 @@ async function start(t, planner, householdMode = true) {
   };
 }
 
-test('a recorded proposal survives ordinary save without another planner call, permission or provider effect', async t => {
+test('saving an edited goal clears the suggested source and reference without a grant or provider effect', async t => {
   const calls = [];
   const desk = await start(t, { mode: 'recorded-response', async propose(input) { calls.push(input); return proposal; } });
   const before = await desk.inspect();
@@ -108,7 +108,7 @@ test('a recorded proposal survives ordinary save without another planner call, p
   assert.equal(saved.checkDate, confirmed.checkDate);
   assert.equal(saved.status, 'open');
   assert.equal(saved.plannerMode, 'recorded-response');
-  assert.deepEqual(saved.practicePlan, proposal.practicePlan);
+  assert.deepEqual(saved.practicePlan, { ...proposal.practicePlan, issuer: '', subject: '' });
   assert.deepEqual(saved.grants ?? {}, {});
   assert.equal(calls.length, 1);
 

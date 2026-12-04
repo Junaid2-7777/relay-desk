@@ -1,6 +1,6 @@
 # Reproduce the release checks
 
-GitHub Actions runs the same checks on Ubuntu 24.04 and Windows Server 2025 with Node.js 24.0.0 and 26.8.1. Each job starts from its own checkout and needs no provider credentials. The browser uses temporary local records, fixed clocks and the fixed-rule planner. The n8n check inspects the workflow offline. [Verification workflow](../.github/workflows/verify.yml)
+GitHub Actions runs the same checks on Ubuntu 24.04 and Windows Server 2025 with Node.js 24.0.0 and 26.8.1. Each job starts from its own checkout and needs no provider credentials. The browser uses temporary local records and fixed clocks. It uses fixed rules for the ordinary desk and a simulated planner for the wrong-target check. The n8n check inspects the workflow offline. [Verification workflow](../.github/workflows/verify.yml)
 
 ## Run the offline checks
 
@@ -31,6 +31,7 @@ npm run check:browser
 ```
 
 - **Private first use, 1280 CSS pixels.** A keyboard user types the refund note, reviews Friday, and saves. After a reload at Friday's fixture clock the same note is due, with the refund open. The local inspector shows zero grants and provider effects.
+- **Wrong planner target, 320 CSS pixels.** A simulated planner suggests the library record `member-456`. Editing the goal to `member-126` clears the suggested source and reference in setup. After saving, reloading, agreeing on the corrected check and allowing it separately, the issuer log shows one read of `member-126`. A second synthetic note exercises the local fallback label.
 - **Returning private desk, 320 CSS pixels.** Search saved notes, clear a filter with focus on the search box, and bring the desk to the foreground at Friday midnight IST. The due label and count update while the open edit retains its text and keyboard focus.
 - **Two saved refund notes, 320 CSS pixels.** Reopen the desk with two refunds that have the same default goal. Read each person's original words on its card. Use the due shortcut by keyboard to clear a search and see the refund due on Friday. The inspector shows zero grants and provider effects.
 - **Log a check and choose the next date.** While viewing due errands, record a missing credit and move the check to Friday. After reload the errand remains open, and the update shows the date chosen with it. A separate two-tab case preserves both input fields when a competing edit changes the date and requires a new save.

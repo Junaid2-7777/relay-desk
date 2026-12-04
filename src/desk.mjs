@@ -47,6 +47,11 @@ function optionalDate(value) {
   throw new DeskError('Choose a valid check date.');
 }
 
+function suggestedPlanForGoal({ practicePlan, goal }, reviewedGoal) {
+  if (!practicePlan || goal === reviewedGoal) return practicePlan;
+  return { ...practicePlan, issuer: '', subject: '' };
+}
+
 function checkpointReference(value) {
   if (value === undefined) return undefined;
   if (typeof value === 'string' && /^[\w.-]{1,100}$/.test(value)) return value;
@@ -411,11 +416,12 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         }
         const proposal = reviewed ?? (previewId !== undefined && existing ? existing :
           fixedProposal(note, today(), household?.receipt.fixture.sources()));
+        const savedGoal = requestedGoal ?? requiredText(proposal.goal, 'a goal', 4000);
         const record = {
           id: requestId ?? randomUUID(),
           revision: 1,
           kind: proposal.kind,
-          goal: requestedGoal ?? requiredText(proposal.goal, 'a goal', 4000),
+          goal: savedGoal,
           note,
           checkDate: requestedDate === undefined ? optionalDate(proposal.checkDate) : requestedDate,
           merchantDeadline: null,
@@ -423,7 +429,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           owner: proposal.kind === 'refund' ? 'Shop' : null,
           evidence: [],
           ...(practice ? { practiceCase: true } : {}),
-          ...(household ? { practicePlan: proposal.practicePlan, plannerMode: proposal.plannerMode } : {})
+          ...(household ? { practicePlan: suggestedPlanForGoal(proposal, savedGoal), plannerMode: proposal.plannerMode } : {})
         };
         if (publicNotice) {
           if (!household || !districtSubject) throw new DeskError('Use the practice desk to save this follow-up.');
@@ -458,6 +464,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         if (!Number.isInteger(revision)) throw new DeskError('An errand revision is required.');
         const next = { ...errand, goal: requiredText(goal, 'a goal', 4000), checkDate: optionalDate(checkDate) };
         requireRevision(errand, revision, practice ? undefined : 'errand-edit-conflict');
+        if (errand.practicePlan) next.practicePlan = suggestedPlanForGoal(errand, next.goal);
         return next;
       });
     },

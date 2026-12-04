@@ -47,7 +47,7 @@ Set `RELAY_N8N_WEBHOOK_URL` and `RELAY_N8N_WEBHOOK_TOKEN` in the environment of 
 npm run reset -- --n8n --cold
 ```
 
-Review a synthetic note such as “Track my membership with Practice library reference member-17 until it is closed. Can you check on Friday?” The review shows the planner mode used. Check the suggested date and confirm the proof plan before allowing a check. Failed, timed-out, or invalid responses fall back to fixed rules with an explanation in the review. Reopen the n8n practice data under `.relay/demo-n8n` with `npm run demo -- --n8n`.
+Review a synthetic note such as “Track my membership with Practice library reference member-17 until it is closed. Can you check on Friday?” Read the suggested source and record reference beside the goal and date. If you change the goal, Relay clears the proposed source and reference on save. The saved errand shows **No check agreed**. In **Set up a practice check**, enter or confirm the exact details, then choose **Save agreed check**. Allow the read separately under **Permissions**. If n8n returns no usable suggestion, the review identifies the local fallback. Reopen the n8n practice data under `.relay/demo-n8n` with `npm run demo -- --n8n`.
 
 ## Webhook contract
 

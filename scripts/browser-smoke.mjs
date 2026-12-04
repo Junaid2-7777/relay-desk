@@ -19,11 +19,11 @@ before(async () => {
 });
 after(async () => browser?.close());
 
-async function openDesk(t, { name, width, householdMode = false, warm = true, notices, siteReadiness }) {
+async function openDesk(t, { name, width, householdMode = false, warm = true, notices, siteReadiness, planner }) {
   const dataDir = await mkdtemp(join(tmpdir(), 'relay-browser-'));
   const clock = { now: monday };
   const server = createDeskServer({ dataDir, clock: () => new Date(clock.now), householdMode, reset: householdMode, warm,
-    notices, siteReadiness });
+    notices, siteReadiness, planner });
   const errors = [];
   let context;
   t.after(async () => {
@@ -135,6 +135,75 @@ test('save a private refund by keyboard and find the original Friday check after
   assert.equal(inspection.errands[0].status, 'open');
   assert.deepEqual(inspection.grants, []);
   assert.deepEqual(inspection.effects, []);
+});
+
+test('correct a plausible planner target before agreeing and granting its issuer read', { timeout: 60_000 }, async t => {
+  const note = 'Ask Practice library whether member-126 is closed. Check on Friday.';
+  const correctedGoal = 'Confirm that member-126 is closed';
+  const issuer = 'library-practice';
+  const plannerNotes = [];
+  const planner = {
+    mode: 'n8n',
+    propose({ note: input }) {
+      plannerNotes.push(input);
+      if (input !== note) throw new Error('Synthetic planner outage');
+      return { goal: 'Confirm that member-456 is closed', checkDate: '2026-11-26',
+        practicePlan: { capability: 'receipt', issuer, subject: 'member-456', type: 'membership', status: 'closed' } };
+    }
+  };
+  const { page, dataDir, origin } = await openDesk(t, {
+    name: 'planner-target-review', width: 320, householdMode: true, warm: false, planner
+  });
+  const operator = openReceiptFixture({ dataDir, clock: () => new Date(monday) });
+  try {
+    for (const subject of ['member-456', 'member-126']) {
+      operator.putReceipt({ issuer, subject, id: `closed-${subject}`, type: 'membership', status: 'closed', occurredAt: monday });
+    }
+  } finally {
+    operator.close();
+  }
+  const issuerReads = async () => (await readLocal(page, origin, '/api/fixture/receipt')).reads;
+  const input = page.getByLabel('Your errand', { exact: true });
+  const review = page.getByRole('button', { name: 'Review errand' });
+  await input.fill(note);
+  await review.click();
+  await page.getByText('Practice library (library-practice)', { exact: true }).waitFor();
+  await page.getByText('member-456', { exact: true }).waitFor();
+  await page.getByLabel('What you want to happen').fill(correctedGoal);
+  await page.getByText(/^Goal changed\. The suggested source and reference will be cleared/).waitFor();
+  await page.getByLabel('Your check date').fill('2026-11-27');
+  await page.getByRole('button', { name: 'Save errand' }).click();
+
+  const card = page.getByRole('article', { name: correctedGoal });
+  await card.getByText('No check agreed', { exact: true }).waitFor();
+  await page.reload();
+  await card.getByText('No check agreed', { exact: true }).waitFor();
+  assert.deepEqual((await readLocal(page, origin, '/api/inspect')).grants, []);
+  await card.getByText('Set up a practice check', { exact: true }).click();
+  const source = card.getByLabel('Issuer identifier');
+  const reference = card.getByLabel('Record reference');
+  assert.equal(await source.inputValue(), '');
+  assert.equal(await reference.inputValue(), '');
+  await source.fill(issuer);
+  await reference.fill('member-126');
+  await card.getByRole('button', { name: 'Save agreed check' }).click();
+  await card.getByText('member-126', { exact: true }).waitFor();
+  assert.deepEqual((await readLocal(page, origin, '/api/inspect')).grants, []);
+  assert.deepEqual(await issuerReads(), []);
+  await card.getByText('Permissions', { exact: true }).click();
+  await card.getByRole('button', { name: 'Allow issuer receipt' }).click();
+  const check = card.getByRole('button', { name: 'Check issuer receipt' });
+  await check.waitFor();
+  assert.deepEqual(await issuerReads(), []);
+  await check.click();
+  await card.getByText('closed-member-126', { exact: true }).waitFor();
+  assert.deepEqual((await issuerReads()).map(({ issuer, subject }) => ({ issuer, subject })), [{ issuer, subject: 'member-126' }]);
+
+  const secondNote = 'Can you check my return on Friday?';
+  await input.fill(secondNote);
+  await review.click();
+  await page.getByText('No usable suggestion from n8n planner. This draft uses local rules.', { exact: true }).waitFor();
+  assert.deepEqual(plannerNotes, [note, secondNote]);
 });
 
 test('recognize two saved refund notes and show due errands by keyboard', { timeout: 60_000 }, async t => {

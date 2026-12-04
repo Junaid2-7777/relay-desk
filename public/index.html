@@ -34,11 +34,19 @@
         </form>
         <form id="review" novalidate hidden>
           <fieldset id="review-fields">
+            <p id="review-origin" class="hint" hidden></p>
             <label for="goal">What you want to happen</label>
             <textarea id="goal" rows="3" maxlength="4000" required></textarea>
             <label for="check-date">Your check date <span class="optional">Optional</span></label>
             <input id="check-date" type="date" aria-describedby="date-hint">
             <p id="date-hint" class="hint">Choose the day you want to look at this again.</p>
+            <div id="review-target" hidden>
+              <dl class="facts">
+                <dt>Suggested source</dt><dd id="review-issuer"></dd>
+                <dt>Suggested record reference</dt><dd id="review-reference"></dd>
+              </dl>
+              <p id="review-target-status" class="hint" role="status"></p>
+            </div>
             <details class="source">
               <summary>From your note</summary>
               <p id="review-note"></p>

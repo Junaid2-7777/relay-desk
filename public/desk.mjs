@@ -42,6 +42,7 @@ const plannerLabels = new Map([
 ]);
 let records = [];
 let reviewedNote;
+let suggestedGoal;
 let saveRequestId;
 let reviewId;
 let deskTime;
@@ -757,6 +758,7 @@ function renderErrand(record, accessState) {
     });
   }
   const canSetUp = Object.hasOwn(record, 'practicePlan') && record.status === 'open';
+  if (canSetUp) fact(part('facts'), 'Source check', 'No check agreed');
   const editableRefund = record.practiceCase && record.refund && record.status === 'open';
   if (record.visit || record.bill || record.receiptPlan || canSetUp || editableRefund) {
     const panel = part('evidence');
@@ -1246,6 +1248,17 @@ function showReview() {
   goalInput.focus();
 }
 
+function updateTargetStatus() {
+  const status = element('review-target-status');
+  const message = goalInput.value.trim() === suggestedGoal
+    ? 'Saving the errand gives no access. You can agree on a check and allow it separately.'
+    : 'Goal changed. The suggested source and reference will be cleared. Choose them when you set up the check.';
+  if (status.textContent !== message) status.textContent = message;
+}
+goalInput.addEventListener('input', () => {
+  if (!element('review-target').hidden) updateTargetStatus();
+});
+
 intake.addEventListener('submit', async event => {
   event.preventDefault();
   if (intakeFields.disabled) return;
@@ -1260,16 +1273,31 @@ intake.addEventListener('submit', async event => {
   }
   intakeFields.disabled = true;
   try {
-    const { goal, checkDate, previewId, plannerStatus } = await request('/api/errands/preview', {
+    const { goal, checkDate, previewId, plannerStatus, practicePlan } = await request('/api/errands/preview', {
       method: 'POST', body: { note, plannerMode: pagePlannerMode }
     });
     reviewedNote = note;
+    suggestedGoal = goal;
     reviewId = previewId;
-    if (plannerStatus === 'fallback') statusMessage.textContent = 'A local suggestion is ready to review.';
+    const origin = element('review-origin');
+    const plannerLabel = plannerLabels.get(pagePlannerMode);
+    origin.hidden = !plannerLabel;
+    if (plannerLabel) origin.textContent = plannerStatus === 'fallback'
+      ? `No usable suggestion from ${plannerLabel}. This draft uses local rules.`
+      : `Suggestion from ${plannerLabel}.`;
     saveRequestId = crypto.randomUUID();
     element('review-note').textContent = note;
     goalInput.value = goal;
     checkInput.value = checkDate ?? '';
+    const target = element('review-target');
+    target.hidden = !householdMode || !(practicePlan?.issuer || practicePlan?.subject);
+    if (!target.hidden) {
+      const source = receiptSources.find(entry => entry.issuer === practicePlan.issuer);
+      element('review-issuer').textContent = source
+        ? `${source.label} (${source.issuer})` : practicePlan.issuer || 'Choose during setup';
+      element('review-reference').textContent = practicePlan.subject || 'Choose during setup';
+      updateTargetStatus();
+    }
     showReview();
   } catch (error) {
     errorMessage.textContent = error.message;
