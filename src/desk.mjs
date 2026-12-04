@@ -10,6 +10,7 @@ import { mondayBill } from './bill-fixture.mjs';
 import { openActionJournal } from './action-journal.mjs';
 import { invoiceGrant } from './bill.mjs';
 import { billDecision, orderChecks } from '../shared/brief-order.mjs';
+import { matchedUpdateSnippet, privateSearchWords } from '../shared/private-portfolio.mjs';
 import { activeGrant, makeGrant, sameInvoice, scopes, seedHousehold } from './household.mjs';
 import { previewErrand, suggestPracticePlan } from './intake.mjs';
 import { createIntakePlanner } from './intake-planner.mjs';
@@ -384,6 +385,22 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
 
   return {
     brief,
+    searchPrivateUpdates(query) {
+      if (practice) throw new DeskError('Open the private desk to search your updates.', 404);
+      const words = privateSearchWords(requiredText(query, 'a search', 160));
+      const rows = database.prepare(`
+        SELECT u.errandId, CAST(u.text AS BLOB) AS text, json_extract(e.record, '$.goal') AS goal,
+               json_extract(e.record, '$.note') AS note
+        FROM errand_updates u JOIN visible_errands e ON e.id = u.errandId ORDER BY u.rowid DESC
+      `);
+      const matches = new Map();
+      for (const { errandId, text, goal, note } of rows.iterate()) {
+        if (matches.has(errandId)) continue;
+        const snippet = matchedUpdateSnippet(words, `${goal} ${note}`, Buffer.from(text).toString('utf8'));
+        if (snippet) matches.set(errandId, snippet);
+      }
+      return { matches: Array.from(matches, ([id, snippet]) => ({ id, snippet })) };
+    },
     privateExport() {
       if (practice) throw new DeskError('Open the private desk to export your errands.', 404);
       return readPrivateExport(database, clock, checkDeskContext);

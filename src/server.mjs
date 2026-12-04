@@ -144,6 +144,11 @@ export function createDeskServer({
         return send(response, 200, await readFile(new URL(file, import.meta.url)), type);
       }
       if (method === 'GET' && pathname === '/api/desk') return send(response, 200, desk.readWithContext(desk.brief));
+      if (!fixtureMode && method === 'POST' && pathname === '/api/private/search-updates') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before searching your updates.', 409);
+        const { query } = await checkedBody(request, 2048);
+        return send(response, 200, desk.readWithContext(() => desk.searchPrivateUpdates(query)));
+      }
       if (!fixtureMode && method === 'GET' && pathname === '/api/private/clock') {
         if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before checking its date.', 409);
         const now = clock === undefined ? new Date() : clock();

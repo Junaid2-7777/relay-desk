@@ -21,7 +21,7 @@ const checkpointButton = element('checkpoint');
 const checkpointStatus = element('checkpoint-status');
 const addErrand = element('add-errand');
 const downloadErrands = element('download-errands');
-const privateWorkspace = bindPrivateWorkspace(errands);
+const privateWorkspace = bindPrivateWorkspace(errands, request);
 const startPrivateClock = bindPrivateClock(request, refreshPrivateDay);
 bindPrivateRestore(request, reloadAfterRestore);
 const openSourceChecks = bindSourceChecks(request, record => {
@@ -428,6 +428,7 @@ function renderPrivateUpdates(panel, record, cardControls, replaceCard) {
           return;
         }
         if (!updates.some(update => update.id === added.id)) updates.push(added);
+        privateWorkspace.refreshSearch();
         showHistory();
         message.textContent = 'Update saved on this computer.';
         nextFocus = input;

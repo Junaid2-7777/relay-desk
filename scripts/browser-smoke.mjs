@@ -339,6 +339,23 @@ test('schedule a private errand from the missing-date view and recover it on its
   assert.deepEqual(inspection.effects, []);
 });
 
+test('find a reference saved in a private follow-up update after reload', { timeout: 60_000 }, async t => {
+  const { page } = await openDesk(t, { name: 'private-update-search', width: 320 });
+  const card = await savePrivateErrand(page, { note: 'Track the lamp deposit.', goal: 'Lamp deposit' });
+  await savePrivateErrand(page, { note: 'Track the kettle deposit.', goal: 'Kettle deposit' });
+  await card.getByText('Your follow-up updates', { exact: true }).click();
+  await card.getByLabel('New update').fill('The shop gave me RF-87201.');
+  await card.getByRole('button', { name: 'Save update' }).click();
+  await card.getByText('Update saved on this computer.').waitFor();
+  await page.reload();
+  await page.getByLabel('Find an errand').fill('lamp rf-87201');
+  await card.getByText('Matched in an update · The shop gave me RF-87201.').waitFor();
+  await page.getByRole('article', { name: 'Kettle deposit' }).waitFor({ state: 'hidden' });
+  await page.getByLabel('Find an errand').fill('kettle');
+  await card.waitFor({ state: 'hidden' });
+  await page.getByRole('article', { name: 'Kettle deposit' }).waitFor();
+});
+
 test('record a pending check and move its date without resolving the errand', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'private-update-next-check', width: 320 });
   const goal = 'Check the lamp refund';

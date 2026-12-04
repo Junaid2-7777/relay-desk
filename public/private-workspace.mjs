@@ -1,6 +1,6 @@
 import { privatePortfolio } from '../shared/private-portfolio.mjs';
 
-export function bindPrivateWorkspace(errands) {
+export function bindPrivateWorkspace(errands, request) {
   const get = id => document.getElementById(id);
   const workspace = get('private-workspace');
   const filters = get('private-filters');
@@ -16,11 +16,22 @@ export function bindPrivateWorkspace(errands) {
   let records = [];
   let today;
   let enabled = false;
+  let updateMatches = new Map();
+  let searchVersion = 0;
+  let searchedQuery = '';
+  let searchTimer;
+  let searchError = '';
 
   function render() {
-    const { visible, attention } = privatePortfolio(records, { today, view: view.value, query: search.value });
+    const { visible, attention } = privatePortfolio(records, { today, view: view.value, query: search.value, updateMatches });
     const ids = new Set(visible.map(record => `errand-${record.id}`));
-    for (const card of errands.querySelectorAll('article')) card.hidden = !ids.has(card.id);
+    for (const card of errands.querySelectorAll('article')) {
+      card.hidden = !ids.has(card.id);
+      const snippet = updateMatches.get(card.id.slice('errand-'.length));
+      const label = card.querySelector('[data-update-match]');
+      label.hidden = !snippet;
+      label.textContent = snippet ? `Matched in an update · ${snippet}` : '';
+    }
     empty.hidden = !records.length || visible.length > 0;
     const searching = Boolean(search.value.trim());
     emptyMessage.textContent = view.value === 'unscheduled' && !searching
@@ -36,19 +47,41 @@ export function bindPrivateWorkspace(errands) {
     showDue.hidden = dueToday + overdue === 0 || (view.value === 'due' && !searching);
     showUnscheduled.hidden = unscheduled === 0 || (view.value === 'unscheduled' && !searching);
     const filtered = view.value !== 'all' || searching;
-    filters.hidden = !filtered && records.length < 2 && records.every(record => record.status === 'open');
+    filters.hidden = !records.length;
     results.textContent = filtered
-      ? `Showing ${visible.length} of ${records.length} ${records.length === 1 ? 'errand' : 'errands'}`
+      ? `Showing ${visible.length} of ${records.length} ${records.length === 1 ? 'errand' : 'errands'}${searchError}`
       : '';
+  }
+
+  function searchUpdates() {
+    const version = ++searchVersion;
+    clearTimeout(searchTimer);
+    const query = search.value.trim();
+    if (query !== searchedQuery) updateMatches.clear();
+    searchedQuery = query;
+    searchError = '';
+    render();
+    if (!query || !enabled) return;
+    searchTimer = setTimeout(async () => {
+      try {
+        const { matches } = await request('/api/private/search-updates', { method: 'POST', body: { query } });
+        if (version !== searchVersion) return;
+        updateMatches = new Map(matches.map(({ id, snippet }) => [id, snippet]));
+      } catch {
+        if (version !== searchVersion) return;
+        searchError = '. Saved updates could not be searched.';
+      }
+      render();
+    }, 120);
   }
 
   function show(viewName) {
     search.value = '';
     view.value = viewName;
-    render();
+    searchUpdates();
   }
 
-  search.addEventListener('input', render);
+  search.addEventListener('input', searchUpdates);
   view.addEventListener('change', render);
   function showAndFocus(viewName) {
     show(viewName);
@@ -67,9 +100,10 @@ export function bindPrivateWorkspace(errands) {
       today = day;
       enabled = Boolean(privateMode);
       workspace.hidden = !enabled || !records.length;
-      if (enabled) render();
+      if (enabled) searchUpdates();
       else empty.hidden = true;
     },
+    refreshSearch: searchUpdates,
     reveal(card) {
       if (enabled && card?.hidden) show('all');
     },
