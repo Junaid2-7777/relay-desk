@@ -648,3 +648,34 @@ That's **12/12 expected checkpoints across three authored runs**, not twelve ind
 Use two metrics a judge can understand: **false closures** on blocked or near-match checkpoints, and **unnecessary or out-of-scope reads**. Fail the run on either. Separately count correct closures when the exact authorized evidence exists; a desk that leaves every case open must not pass. Score one fresh fixture per authored case, not one “win” per near-match seeded into it. Let an evaluator pick a fresh ID and amount without telling the app the answer in advance, and vary *which field is wrong* in separate runs if we want proof about each predicate. For a later product claim keep planner interpretation and user corrections distinct from this controller check. The win condition for the live demo is that a judge can explain both **why Relay did not look** and **why Relay looked but did not close**, using what is on screen.
 
 **Ship order:** rehearse the existing two-terminal demo, expose the three facts on the same card, then add the judge pane if it saves effort. Stop there and update the pitch with the scoped result. The probe and plan are complete; the proposed screen and evidence controls are not implemented in this review.
+
+### Pass 3: Show exactly what changes the verdict
+
+Pass 2 established that the refund flow works on new returns and won't read after permission is withdrawn. It put three near-misses in the same ledger, so it couldn't isolate them. For this pass I fixed the note, agreement and clock, then changed one field at a time in fresh practice databases. The practical result: **a correct but ambiguous ledger is as good a judge challenge as a wrong reference**. Two different credits can both look right, and Relay still refuses to pick one.
+
+#### One-field benchmark
+
+At `c6afaf1`, I used the existing local save, setup, scoped-permission and per-refund check endpoints, and seeded a separate synthetic ledger. The agreed return was `flash-return-824` for **₹458.27**. I inspected the resulting receipt and the provider read log, not just the status label. Each row started from scratch.
+
+| Change from the authorized exact credit | Verdict | Ledger reads |
+| --- | --- | ---: |
+| None: exact incoming, posted credit | Verified with credit `credit-824` | 1 |
+| Change only the return reference | Open | 1 |
+| Change only the amount to ₹458.26 | Open | 1 |
+| Change only currency from INR to USD | Open | 1 |
+| Make the credit pending, with no posted timestamp | Open | 1 |
+| Change only direction to outgoing | Open | 1 |
+| Keep the exact credit, decline ledger permission | Open | 0 |
+| Add a one-paisa-short candidate before the exact one | Verified with the exact credit | 1 |
+| Insert those same two records in the opposite order | Verified with the exact credit | 1 |
+| Add a second distinct credit with the exact same terms | Open, no receipt selected | 1 |
+
+**10/10 expected outcomes, nine scoped reads, no outbox attempts.** All three positive cases used the exact receipt; all six read-allowed negative cases stayed open. Insertion order didn't change the winner of that two-row fixture; this does not establish invariance to every provider ordering. Pending changes two related fields, because I didn't leave a posted timestamp on a pending credit. The checks exercise the combined provider and desk behavior, not the model: the return and amount had already been confirmed. An “open” card does not by itself prove which predicate filtered a record, and Relay should not expose off-scope rows simply to explain it.
+
+#### What I'd put in the submission
+
+- **Make the judge pick the near-miss, not just an ID.** Offer three moves: change the return, shave off one paisa, or add a second exact credit. Start with no competing records, run the judge's choice, then reset to the same clean agreement and show a single exact credit. The duplicate is the strongest optional reveal: don't quietly pick the newest credit. Contrast it against the one exact credit plus the one-paisa-short decoy, which *does* close.
+- **Show results instead of displaying a perfect-score badge.** On screen: **3 correct closures · 7 correct holds · 0 reads on the denied case**. Show the receipt ID on success and distinguish a verified scoped read with no unique match from no read because access is denied. In this probe the returned records all lacked a specific `issue` for the negative cases, including the duplicate. Don't promise “Relay tells you exactly which field failed” today. A useful richer message would be **More than one matching credit** if the authorized evidence supports that, without listing unrelated records. Get that from the existing check result, never from the judge's scenario toggle.
+- **Only implement what makes the proof easier to see.** The existing refund operator publishes synthetic posted credits; the dry run already proved the app can evaluate them. Rehearse one-paisa-short versus exact first. The second exact-credit case needs a fresh store for a fair comparison, because an already verified errand is not the same as an open one checking two candidates. Don't build a public ledger, a second matcher, or a score computed from clicked scenario buttons. This pass used a temporary test harness; no product controls or public page behavior changed.
+
+If there is time for one more evaluation, ask a second person to select a new amount, a new return and one field to change, then record their prediction before they press check. Publish mismatches as well as passes. Separate the result from planner accuracy, real refunds and time saved. That gives the judge a reproducible reason to trust the demo instead of another polished playback.
