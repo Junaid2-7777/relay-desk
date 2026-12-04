@@ -233,15 +233,30 @@ try {
   await showcasePage.locator('#evidence [data-reveal][data-revealed], #evidence[data-reveal][data-revealed]')
     .first().waitFor({ state: 'attached' });
   await showcasePage.locator('#evidence [data-enter][data-entered]').first().waitFor({ state: 'attached' });
-  await showcasePage.evaluate(() => {
-    const header = document.querySelector('.site-header').getBoundingClientRect();
-    const flow = document.querySelector('#how').getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + flow.top - header.height + 8, behavior: 'instant' });
-  });
+  await showcasePage.emulateMedia({ reducedMotion: 'reduce' });
+  await showcasePage.evaluate(() => new Promise(resolve => {
+    // A manual scroll immediately after fragment navigation must take precedence.
+    window.addEventListener('hashchange', () => {
+      const header = document.querySelector('.site-header').getBoundingClientRect();
+      const flow = document.querySelector('#how').getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + flow.top - header.bottom + 8, behavior: 'instant' });
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }, { once: true });
+    window.location.hash = '#evidence';
+  }));
   await header.locator('[data-section-link][href="#how"][aria-current="location"]').waitFor({ state: 'attached' });
   await showcasePage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await showcasePage.locator('.site-header[data-scrolled], [data-section-link][aria-current="location"]')
     .first().waitFor({ state: 'detached' });
+  await showcasePage.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active', colorScheme: 'dark' });
+  await showcasePage.evaluate(() => { document.documentElement.style.fontSize = '275%'; });
+  await showcasePage.waitForFunction(() => {
+    const header = document.querySelector('.site-header').getBoundingClientRect();
+    const root = getComputedStyle(document.documentElement);
+    return root.fontSize === '44px' && Math.abs(parseFloat(root.scrollPaddingBlockStart) - header.height) <= 1;
+  });
+  await followSection(showcasePage, header.locator('[data-section-link][href="#how"]'), '#how');
+  await header.locator('[data-section-link][href="#how"][aria-current="location"]').waitFor({ state: 'attached' });
   assert.deepEqual(showcase.errors, []);
 
   console.log('Verified all three demos, receipt motion, hero lighting, reading progress, section reveals, sticky navigation, setup copy, footer links and reduced motion.');

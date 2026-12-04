@@ -37,9 +37,8 @@ const progress = header.querySelector('.reading-progress');
 const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
 function syncHeaderOffset() {
   document.documentElement.style.setProperty('--header-offset', `${header.getBoundingClientRect().height}px`);
+  queueNavigationUpdate();
 }
-syncHeaderOffset();
-if ('ResizeObserver' in window) new ResizeObserver(syncHeaderOffset).observe(header);
 
 const sectionLinks = [...header.querySelectorAll('[data-section-link]')]
   .map(link => ({ link, section: document.getElementById(link.hash.slice(1)) }))
@@ -49,14 +48,15 @@ let navigationFrame = 0;
 
 function updateNavigation() {
   navigationFrame = 0;
-  const marker = header.getBoundingClientRect().bottom + 28;
+  const headerBottom = header.getBoundingClientRect().bottom;
   const scrolled = window.scrollY > 12;
   const distance = document.documentElement.scrollHeight - window.innerHeight;
   const amount = distance > 0 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0;
   progress.style.setProperty('--reading-progress', amount.toFixed(4));
   let nextLink;
   for (const { link, section } of sectionLinks) {
-    if (section.getBoundingClientRect().top <= marker) nextLink = link;
+    const gap = Number.parseFloat(getComputedStyle(section).scrollMarginBlockStart) || 0;
+    if (section.getBoundingClientRect().top <= headerBottom + gap + 2) nextLink = link;
   }
   if (scrolled && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
     nextLink = sectionLinks.at(-1)?.link;
@@ -73,23 +73,15 @@ function queueNavigationUpdate() {
   if (!navigationFrame) navigationFrame = window.requestAnimationFrame(updateNavigation);
 }
 
-function followSectionLink() {
-  const destination = document.getElementById(window.location.hash.slice(1));
-  if (destination) {
-    window.requestAnimationFrame(() => {
-      if (destination === document.body) window.scrollTo({ top: 0 });
-      else destination.scrollIntoView({ block: 'start' });
-    });
-  }
-  queueNavigationUpdate();
-}
-
 window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
 window.addEventListener('resize', queueNavigationUpdate);
 window.addEventListener('pageshow', queueNavigationUpdate);
-window.addEventListener('hashchange', followSectionLink);
-if ('ResizeObserver' in window) new ResizeObserver(queueNavigationUpdate).observe(document.body);
-followSectionLink();
+window.addEventListener('hashchange', queueNavigationUpdate);
+if ('ResizeObserver' in window) {
+  new ResizeObserver(syncHeaderOffset).observe(header);
+  new ResizeObserver(queueNavigationUpdate).observe(document.body);
+}
+syncHeaderOffset();
 
 const enterTargets = [...document.querySelectorAll('[data-reveal], [data-enter]')];
 if (enterTargets.length && 'IntersectionObserver' in window) {

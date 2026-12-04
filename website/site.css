@@ -965,7 +965,7 @@ a:hover .arrow-external { transform: translate(.13rem, -.13rem) rotate(-45deg); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
+    transition: none !important;
     animation-duration: .01ms !important;
   }
 }
