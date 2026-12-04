@@ -2,6 +2,8 @@
 
 The live site has a homepage, a separate step-by-step guide and a public practice desk. [Product site](https://relay-desk-site.vercel.app/) · [Walkthrough](https://relay-desk-site.vercel.app/walkthrough/) · [Practice desk](https://relay-desk-site.vercel.app/practice/)
 
+The homepage also links to **Try your own fictional note** at `/sample/`. Save a made-up repair, edit its goal and check date, advance the sample day and record progress. The note stays open. This page keeps its state in the browser tab’s session storage. **Discard sample** clears it. Editing, saving and advancing the day work offline once the page has loaded.
+
 Build and preview from the repository root with Node.js 24 or newer.
 
 ```sh

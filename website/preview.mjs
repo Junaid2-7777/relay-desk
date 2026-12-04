@@ -5,7 +5,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('./dist/', import.meta.url));
-const directoryPages = new Set(['/practice', '/walkthrough']);
+const directoryPages = new Set(['/practice', '/sample', '/walkthrough']);
 const mimeTypes = new Map([
   ['.avif', 'image/avif'],
   ['.css', 'text/css; charset=utf-8'],

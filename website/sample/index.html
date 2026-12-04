@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">
+  <!-- page-transition-opt-in -->
+  <meta name="theme-color" content="#321d3d">
+  <title>Try a fictional errand · Relay Desk</title>
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="./sample.css">
+  <script type="module" src="./sample.mjs"></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to the sample</a>
+  <header>
+    <div class="sample-wrap sample-nav">
+      <a href="../" aria-label="Relay Desk home"><img src="../assets/wordmark-reversed.svg" width="161" height="36" alt=""></a>
+      <a href="../practice/">Preset practice cases</a>
+    </div>
+  </header>
+  <main id="content" class="sample-wrap" tabindex="-1">
+    <div class="intro">
+      <h1 id="sample-title">Try a fictional errand</h1>
+      <p>Try a repair, return or document you want to follow up. Use invented details. Your entries stay in this browser tab. You can discard the sample at any time.</p>
+    </div>
+    <noscript><p>The editable sample needs JavaScript. <a href="../walkthrough/#start-a-note">Read the illustrated walkthrough</a>.</p></noscript>
+    <div id="sample" hidden>
+      <p id="storage-warning" hidden role="status">Tab storage is unavailable. Your latest changes last only while this page is open.</p>
+      <div class="sample-grid">
+        <section class="paper">
+          <form id="editor" autocomplete="off">
+            <h2 id="editor-heading" tabindex="-1">Your note</h2>
+            <label for="note">What are you waiting for?</label>
+            <textarea id="note" rows="3" required maxlength="2000" placeholder="The repair shop said my lamp would be ready tomorrow."></textarea>
+            <label for="goal">What would settle it? <span>(optional)</span></label>
+            <input id="goal" maxlength="200" placeholder="I collect the repaired lamp.">
+            <label for="check-date">Your next check <span>(optional)</span></label>
+            <input id="check-date" type="date" min="0001-01-01" max="9999-12-31">
+            <div class="actions"><button type="submit" class="primary">Save note</button><button type="button" id="cancel-edit" hidden>Cancel</button></div>
+          </form>
+          <article id="errand" hidden>
+            <p class="status" id="status"></p>
+            <h2 id="saved-title" tabindex="-1">Your saved note</h2>
+            <p class="note-text" id="saved-note"></p>
+            <dl>
+              <dt>What would settle it</dt><dd id="saved-goal"></dd>
+              <dt>Your next check</dt><dd id="saved-date"></dd>
+            </dl>
+            <button type="button" id="edit">Edit note, goal or date</button>
+            <section class="progress">
+              <h3>What happened?</h3>
+              <ol id="updates" aria-label="Your progress notes"></ol>
+              <form id="update-form" autocomplete="off">
+                <label for="update">Record progress in your own words</label>
+                <textarea id="update" rows="2" required maxlength="1000" placeholder="The repair shop called to say it ordered a part."></textarea>
+                <button type="submit" class="primary">Save progress</button>
+              </form>
+            </section>
+          </article>
+        </section>
+        <aside class="clock">
+          <h2>Sample day</h2>
+          <p id="today"></p>
+          <button type="button" id="advance">Advance one day</button>
+          <p>Move the sample clock to try a return visit. The date is a cue when you open the desk. Closing it pauses the sample. It sends no reminders.</p>
+          <button type="button" id="discard">Discard sample</button>
+        </aside>
+      </div>
+      <dialog id="discard-dialog" aria-labelledby="discard-title">
+        <h2 id="discard-title">Discard this sample?</h2>
+        <p>This clears the note, its progress and the sample day in this tab.</p>
+        <div class="actions"><button type="button" id="keep" autofocus>Keep sample</button><button type="button" id="confirm-discard" class="primary">Discard sample</button></div>
+      </dialog>
+      <p id="announcement" class="sr-only" role="status"></p>
+    </div>
+  </main>
+</body>
+</html>

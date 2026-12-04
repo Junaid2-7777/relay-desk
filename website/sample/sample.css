@@ -1,0 +1,38 @@
+.sample-wrap { width: min(64rem, calc(100% - 2.5rem)); margin-inline: auto; }
+header { background: var(--ink); color: var(--paper); }
+.sample-nav { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
+.sample-nav img { width: clamp(6.9rem, 21vw, 10rem); }
+.sample-nav a { --focus: var(--melon); }
+main { padding: clamp(1.5rem, 5vw, 3.5rem) 0 4rem; }
+.intro { max-width: 45rem; margin-bottom: 1.8rem; }
+h1 { font-size: clamp(2.75rem, 7vw, 4.5rem); line-height: 1; margin: 0 0 .8rem; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.7rem); }
+h3 { font-size: 1.65rem; }
+.sample-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: clamp(1.1rem, 4vw, 2.5rem); align-items: start; }
+.paper, .clock, dialog { border: 1px solid var(--ink); padding: clamp(1.15rem, 3vw, 2rem); }
+.paper { background: #fffcf8; box-shadow: .35rem .35rem 0 var(--violet); }
+.clock { background: var(--carbon); }
+.clock > * + * { margin-block-start: .9rem; }
+.clock #today { font-weight: 700; }
+label, dt { display: block; font-weight: 700; }
+label, dt, .actions, .progress, #edit { margin-block-start: 1.15rem; }
+label span { font-weight: 400; }
+input, textarea { display: block; min-width: 0; width: 100%; margin-block-start: .3rem; padding: .55rem .7rem; border: 1px solid var(--ink); border-radius: .2rem; background: var(--paper); color: var(--ink); font: inherit; }
+textarea { resize: vertical; }
+button { min-height: 2.75rem; padding: .45rem .85rem; border: 1px solid var(--ink); border-radius: .15rem; background: var(--paper); font-weight: 700; }
+button.primary { color: var(--paper); background: var(--violet); border-color: var(--violet); }
+button:hover { text-decoration: underline; }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.status { color: var(--violet); font-weight: 700; margin-block-end: .35rem; }
+.note-text { font-size: 1.25rem; margin-block-start: 1rem; }
+.note-text, dd, li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.progress { border-top: 1px solid var(--line); padding-block-start: 1.25rem; }
+#updates { padding-inline-start: 1.4rem; }
+#updates:empty { display: none; }
+#updates li + li { margin-block-start: .5rem; }
+#update-form button { margin-block-start: .8rem; }
+dialog { max-width: min(27rem, calc(100% - 2rem)); background: var(--paper); color: var(--ink); }
+dialog::backdrop { background: #231329ae; }
+dialog p { margin-block-start: .8rem; }
+#storage-warning { padding: .75rem; border: 1px solid var(--ink); margin-bottom: 1rem; }
+@media (max-width: 43rem) { .sample-grid { grid-template-columns: minmax(0, 1fr); } }

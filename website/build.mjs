@@ -79,11 +79,12 @@ async function buildWebsite() {
   const staged = join(workspace, 'site');
   const replay = join(workspace, 'replay');
   const practice = join(staged, 'practice');
+  const sample = join(staged, 'sample');
   const walkthrough = join(staged, 'walkthrough');
   const walkthroughSource = join(site, 'walkthrough');
   const assets = join(staged, 'assets');
   try {
-    await Promise.all([assets, practice, walkthrough].map(directory => mkdir(directory, { recursive: true })));
+    await Promise.all([assets, practice, sample, walkthrough].map(directory => mkdir(directory, { recursive: true })));
     await run(process.execPath, [fileURLToPath(new URL('../hosted/build.mjs', import.meta.url)), '--output', replay]);
     const [landingTemplate, practicePage, walkthroughTemplate, tourChapters, styles, practiceStyles, navigationStyles] = await Promise.all([
       readFile(join(site, 'index.html'), 'utf8'),
@@ -99,12 +100,15 @@ async function buildWebsite() {
     const landingPage = includeOptIn(landingTemplate, 'hero-title');
     const linkedPractice = insertMarkup(includeOptIn(practicePage, 'title'), practiceHome, 'href="../"');
     const walkthroughPage = insertMarkup(includeOptIn(walkthroughTemplate, 'tour-title'), tourChaptersMarker, tourChapters);
+    const samplePage = includeOptIn(await readFile(join(site, 'sample', 'index.html'), 'utf8'), 'sample-title');
     await Promise.all([
       ...landingFiles.map(file => copyFile(join(site, file), join(staged, file))),
       writeFile(join(staged, 'index.html'), landingPage),
       writeFile(join(staged, 'site.css'), [...styles, navigationStyles].join('\n')),
       writeFile(join(practice, 'demo.css'), [practiceStyles, navigationStyles].join('\n')),
       ...practiceFiles.map(file => copyFile(join(replay, file), join(practice, file))),
+      writeFile(join(sample, 'index.html'), samplePage),
+      ...['sample.css', 'sample.mjs'].map(file => copyFile(join(site, 'sample', file), join(sample, file))),
       ...walkthroughFiles.map(file => copyFile(join(walkthroughSource, file), join(walkthrough, file))),
       writeFile(join(practice, 'index.html'), insertMarkup(linkedPractice, practiceNavigationMarker, practiceNavigation)),
       writeFile(join(walkthrough, 'index.html'), walkthroughPage),

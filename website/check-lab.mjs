@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { chromium } from 'playwright-core';
 import { createPreviewServer } from './preview.mjs';
+import { checkFictionalNote } from './check-sample.mjs';
 
 let server;
 let browser;
@@ -65,6 +66,7 @@ try {
     url = `http://127.0.0.1:${server.address().port}/`;
   }
   browser = await chromium.launch();
+  await checkFictionalNote(browser, url);
   const arriving = await visit(390, url, { reducedMotion: 'no-preference' });
   await arriving.page.locator('html[data-hero-arrival]').waitFor({ state: 'attached' });
   const stillEntering = await arriving.page.locator('.hero-actions').evaluate(actions => {

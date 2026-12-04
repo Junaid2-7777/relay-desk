@@ -7,6 +7,7 @@
   "trailingSlash": true,
   "rewrites": [
     { "source": "/practice/", "destination": "/practice/index.html" },
+    { "source": "/sample/", "destination": "/sample/index.html" },
     { "source": "/walkthrough/", "destination": "/walkthrough/index.html" }
   ],
   "headers": [
