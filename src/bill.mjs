@@ -27,10 +27,10 @@ function exactApprovalState(record, terms, grant, now) {
   return approval?.grantRevision === grant.revision && sameInvoice(approval, terms) ? grantStateAt(approval, now) : null;
 }
 
-function allowsAmount(record, terms, grant, now) {
+function allowsAmount(record, terms, grant, now, requireApproval) {
   const { capMinor } = grant.scope;
   return Number.isSafeInteger(capMinor) && capMinor >= 0 &&
-    (terms.amountMinor <= capMinor || exactApprovalState(record, terms, grant, now) === 'allowed');
+    ((!requireApproval && terms.amountMinor <= capMinor) || exactApprovalState(record, terms, grant, now) === 'allowed');
 }
 
 function allowsSpend({ amountMinor }, { maxCount, budgetMinor }, { spentMinor, count }) {
@@ -99,7 +99,7 @@ function knownFailure(error) {
   return error?.code === 'not-authorized' || error?.code === 'invoice-changed' || error?.code === 'invalid-payment';
 }
 
-export function runBill(record, fixture, journal, clockNow) {
+export function runBill(record, fixture, journal, clockNow, { requireApproval = false } = {}) {
   const now = new Date(clockNow);
   if (record.status === 'verified' || record.status === 'stopped') return record;
   if (record.payment) return presentPayment(record, record.payment, fixture, journal, now);
@@ -124,7 +124,7 @@ export function runBill(record, fixture, journal, clockNow) {
   };
   if (updated.deferred) return openWith(updated, 'bill-deferred');
   if (!spendGrant) return openWith(updated, 'bill-permission');
-  if (!allowsAmount(updated, invoice, spendGrant, now)) return openWith(updated, 'bill-review');
+  if (!allowsAmount(updated, invoice, spendGrant, now, requireApproval)) return openWith(updated, 'bill-review');
 
   const payload = paymentIntent(record.id, invoice);
   const prepared = journal.prepare(record.id, 'pay', payload.key, payload);
@@ -148,7 +148,7 @@ export function runBill(record, fixture, journal, clockNow) {
         payment = fixture.pay(payload, (terms, totals) => {
           const commitTime = readClock();
           return activeGrant(currentRead, commitTime) && activeGrant(currentSpend, commitTime) &&
-            sameInvoice(terms, payload) && allowsAmount(current, terms, currentSpend, commitTime) &&
+            sameInvoice(terms, payload) && allowsAmount(current, terms, currentSpend, commitTime, requireApproval) &&
             allowsSpend(terms, currentSpend.scope, totals);
         });
       } catch (error) {

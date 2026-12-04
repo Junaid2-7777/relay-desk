@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { mondayBill, openBillFixture } from '../src/bill-fixture.mjs';
 import { createPublicNoticeReader } from '../src/olostep.mjs';
 import { openReceiptFixture } from '../src/receipt-fixture.mjs';
 import { createDeskServer } from '../src/server.mjs';
+import { openVisitFixture } from '../src/visit-fixture.mjs';
 
 const output = fileURLToPath(new URL('../.relay/verification/', import.meta.url));
 const monday = '2026-11-23T09:00:00+05:30';
@@ -563,6 +565,75 @@ test('review the revised bill at 320 pixels and retain focus and evidence after 
   const { attempts, payments } = await readLocal(page, origin, '/api/fixture/bill');
   assert.deepEqual(attempts, []);
   assert.deepEqual(payments, []);
+});
+
+test('pay once and recover only the displayed bill while a calendar entry is pending', { timeout: 60_000 }, async t => {
+  const { page, origin, dataDir } = await openDesk(t, { name: 'bill-only-payment', width: 390, householdMode: true });
+  const fixtureClock = () => new Date(monday);
+  const biller = openBillFixture({ dataDir, clock: fixtureClock });
+  const visits = openVisitFixture({ dataDir, clock: fixtureClock });
+  try {
+    visits.failNextCalendarWrite();
+    const householdCheck = page.getByRole('button', { name: 'Check your errands' });
+    await householdCheck.click();
+    await page.getByText('Errands checked.', { exact: true }).waitFor();
+    const bill = page.getByRole('article', { name: 'Pay the electricity bill' });
+    const pay = bill.getByRole('button', { name: 'Pay ₹1,180 once' });
+    const [visitBefore, refundBefore] = await Promise.all([
+      readLocal(page, origin, '/api/fixture/visit'), readLocal(page, origin, '/api/fixture/refund')
+    ]);
+    const [booking] = visitBefore.reservations;
+    assert.ok(booking);
+    assert.ok(!visitBefore.calendar.some(event => event.reservationId === booking.id));
+    assert.ok(refundBefore.reads.length > 0);
+
+    biller.publishRevision({ ...mondayBill, revision: 3 });
+    await pay.click();
+    await bill.getByText('The biller changed revision 2 to 3. Review the updated invoice.').waitFor();
+    assert.deepEqual(biller.inspect().attempts, []);
+    biller.failNextReply();
+    await pay.click();
+    await bill.getByText('Payment result uncertain', { exact: true }).waitFor();
+    assert.equal(await pay.count(), 0);
+    const first = biller.inspect();
+    assert.equal(first.attempts.length, 1);
+    assert.equal(first.attempts[0].status, 'reply-lost');
+    assert.equal(first.payments.length, 1);
+    const [{ paymentRef, key, invoiceId, revision, payee, amountMinor, currency }] = first.payments;
+    assert.deepEqual({ invoiceId, revision, payee, amountMinor, currency }, {
+      invoiceId: mondayBill.invoiceId, revision: 3, payee: mondayBill.payee, amountMinor: 118000, currency: 'INR'
+    });
+
+    await page.reload();
+    await bill.getByRole('button', { name: 'Check original payment' }).click();
+    await bill.getByText('Payment accepted', { exact: true }).waitFor();
+    await bill.getByText(paymentRef, { exact: true }).waitFor();
+    assert.ok(biller.inspect().reads.some(row => row.source === 'payment' && row.scope.key === key));
+    const settlement = { paymentRef, invoiceId, revision, payee, amountMinor, currency, status: 'settled', settledAt: fixtureClock().toISOString() };
+    const checkSettlement = bill.getByRole('button', { name: 'Check settlement' });
+    biller.putSettlement({ ...settlement, amountMinor: amountMinor - 1 });
+    const [mismatch] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/check-bill') && response.ok()),
+      checkSettlement.click()
+    ]);
+    assert.equal((await mismatch.json()).status, 'accepted');
+    await bill.getByText('Payment accepted', { exact: true }).waitFor();
+    biller.putSettlement(settlement);
+    await checkSettlement.click();
+    await bill.getByText('Bill settled', { exact: true }).waitFor();
+    assert.deepEqual(biller.inspect().attempts, first.attempts);
+    assert.deepEqual(await readLocal(page, origin, '/api/fixture/visit'), visitBefore);
+    assert.deepEqual(await readLocal(page, origin, '/api/fixture/refund'), refundBefore);
+
+    await Promise.all([
+      page.waitForResponse(response => response.url() === origin + '/api/checkpoint' && response.ok()),
+      householdCheck.click()
+    ]);
+    assert.equal(visits.inspect().calendar.filter(row => row.reservationId === booking.id).length, 1);
+  } finally {
+    biller.close();
+    visits.close();
+  }
 });
 
 test('save the public deadline with an application and verify only its matching district receipt', { timeout: 60_000 }, async t => {

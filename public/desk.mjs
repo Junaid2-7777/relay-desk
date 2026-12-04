@@ -768,7 +768,7 @@ function renderErrand(record, accessState) {
       panel.after(source);
       if (billReview) panel.after(dates);
     }
-    const run = async (endpoint, body, current, advance = false) => {
+    const run = async (endpoint, body, current) => {
       part('error').textContent = '';
       panel.disabled = true;
       part('edit').disabled = true;
@@ -779,7 +779,6 @@ function renderErrand(record, accessState) {
         const result = endpoint === 'check-receipt' ? await requestCheckpoint(path, body)
           : await request(path, { method: 'POST', body });
         replaceCard(result, endpoint === 'household-access');
-        if (advance) await checkErrands(id);
       } catch (error) {
         part('error').textContent = error.code === 'receipt-check-conflict'
           ? 'This errand changed in another tab. Reload the desk before checking its receipt.' : error.message;
@@ -1196,7 +1195,7 @@ async function load(retry) {
   }
 }
 
-async function checkErrands(focusId) {
+async function checkErrands() {
   if (checking || openEdits.size) return;
   checking = true;
   updateCheckpointButton();
@@ -1224,8 +1223,7 @@ async function checkErrands(focusId) {
     checking = false;
     for (const control of controls) control.disabled = false;
     updateCheckpointButton();
-    if (focusId) element(`errand-${focusId}`)?.querySelector('h3')?.focus();
-    else if (document.activeElement === document.body) checkpointButton.focus();
+    if (document.activeElement === document.body) checkpointButton.focus();
   }
 }
 

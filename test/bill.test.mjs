@@ -118,6 +118,17 @@ test('the original eligible invoice is paid under the standing permission', t =>
   assert.deepEqual(desk.fixture.inspect().settlements, []);
 });
 
+test('a bill-only approval cannot pay a cheaper replacement covered by the standing limit', t => {
+  const desk = setup(t);
+  const reviewed = desk.check();
+  desk.update({ approval: approve(reviewed) });
+  desk.fixture.publishRevision({ ...mondayBill, revision: 3, amountMinor: 80000 });
+  const changed = runBill(desk.record, desk.fixture, desk.journal, now, { requireApproval: true });
+  assert.equal(changed.invoice.revision, 3);
+  assert.equal(changed.approval, null);
+  assert.deepEqual(desk.fixture.inspect().attempts, []);
+});
+
 test('the revised bill requires an exact exception and only matching settlement closes it', t => {
   const desk = setup(t);
   const first = desk.check();

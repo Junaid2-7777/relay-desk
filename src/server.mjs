@@ -320,10 +320,11 @@ export function createDeskServer({
         if (Object.keys(unexpected).length) throw new DeskError('Check one saved issuer record.');
         return sendPracticeCase(response, desk.checkReceipt(receipt[1], checkpointId, revision));
       }
-      const decision = /^\/api\/errands\/([\w-]+)\/(household-access|bill-choice|visit-choice|setup)$/.exec(pathname);
+      const decision = /^\/api\/errands\/([\w-]+)\/(household-access|bill-choice|check-bill|visit-choice|setup)$/.exec(pathname);
       if (household && decision && method === 'POST') {
         const [, id, action] = decision;
         const body = await checkedBody(request);
+        if (action === 'check-bill') return sendPracticeCase(response, desk.checkBill(id, body.revision));
         if (action === 'setup') return sendPracticeCase(response, desk.setup(id, body));
         if (action === 'visit-choice') return sendPracticeCase(response, desk.visitChoice(id, body));
         return sendPracticeCase(response, action === 'bill-choice' ? desk.billChoice(id, body) : desk.householdAccess(id, body));

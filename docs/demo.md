@@ -94,8 +94,8 @@ To reproduce the four checkpoints in Chromium, install the [browser verification
 
 1. Start `npm run reset -- --cold`. Save **“Help me pay my practice water bill on Friday.”** In **Set up a practice check**, select **Check and pay a practice invoice**. Enter `water-statement-41`, payee `water-board`, currency `INR` and standing limit **₹480**.
 2. Publish revision one in the same practice directory with `npm run demo:evidence -- practice-invoice water-statement-41 1 water-board 40000 INR`. Allow **Invoice and receipts** and check. The desk can display ₹400 with zero payment attempts.
-3. Allow **Bill payment**. Before checking, publish revision two with `npm run demo:evidence -- practice-invoice water-statement-41 2 water-board 52500 INR`. Check and review the exact increase. Run `npm run demo:evidence -- lose-next-reply payment` before choosing **Pay ₹525 once**. Reopen with `npm run demo` and check the same errand. The biller has one accepted payment, and the desk still awaits settlement.
-4. Publish `npm run demo:evidence -- settle-invoice water-statement-41` and check again. The same errand shows **Bill settled** with the matching payment reference. The preloaded electricity bill has no payment attempts. [Transfer and recovery checks](../test/household-flow.test.mjs)
+3. Allow **Bill payment**. Before checking, publish revision two with `npm run demo:evidence -- practice-invoice water-statement-41 2 water-board 52500 INR`. Check and review the exact increase. Run `npm run demo:evidence -- lose-next-reply payment` before choosing **Pay ₹525 once**. Reopen with `npm run demo` and choose **Check original payment** on the water bill. The biller has one accepted payment, and the desk still awaits settlement.
+4. Publish `npm run demo:evidence -- settle-invoice water-statement-41` and choose **Check settlement**. The same errand shows **Bill settled** with the matching payment reference. The preloaded electricity bill has no payment attempts. [Transfer and recovery checks](../test/household-flow.test.mjs)
 
 ## Book through a different practice provider
 
@@ -152,7 +152,7 @@ To try a substituted payee, publish `npm run demo:evidence -- bill-revision 4 12
 
 ### Recover a lost reply
 
-Use a fresh warm household and run `npm run demo:evidence -- lose-next-reply payment` before choosing **Pay ₹1,180 once**. The biller accepts the payment but withholds the reply. Check the errands again, or reopen the same directory with `npm run demo` first. Relay finds the original payment, shows settlement as pending, and leaves one payment and one attempt at `/api/fixture/bill`. Run `npm run demo:evidence -- settle-bill` and check again to verify settlement.
+Use a fresh warm household, check the errands to see the revised bill, and run `npm run demo:evidence -- lose-next-reply payment` before choosing **Pay ₹1,180 once**. The biller accepts the payment but withholds the reply. Choose **Check original payment** on that bill, or reopen the same directory with `npm run demo` first. Relay finds the original payment, shows settlement as pending, and leaves one payment and one attempt at `/api/fixture/bill`. Run `npm run demo:evidence -- settle-bill` and choose **Check settlement**. Each bill action checks only the selected errand.
 
 For the booking version, run `npm run demo:evidence -- lose-next-reply reservation` before the first warm check. For the message version, use `npm run demo:evidence -- lose-next-reply outbox` before approving the exact follow-up. Inspect the original reservation or queued message after recovery. The operator command arms a single lost reply. The household still needs its ordinary permission or approval to make the write.
 

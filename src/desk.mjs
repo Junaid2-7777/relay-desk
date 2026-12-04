@@ -315,6 +315,17 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       return JSON.stringify(next) === JSON.stringify(current) ? current : next;
     });
   }
+  function runHouseholdCase(record, options) {
+    const { run, fixture } = household[record.kind];
+    const next = run(record, fixture, journal, clock(), options);
+    return JSON.stringify(next) === JSON.stringify(record) ? record : revise(next, record.revision);
+  }
+  function checkBill(id, revision) {
+    const record = find(id);
+    if (!household || !record.bill) throw new DeskError('This errand has no practice bill.', 404);
+    requireRevision(record, revision);
+    return projectErrand(runHouseholdCase(record, { requireApproval: true }));
+  }
   function seed(record) {
     const existing = readErrand(get.get(record.id));
     if (existing) return revise(record, existing.revision);
@@ -813,8 +824,8 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       });
     },
     billChoice(id, { choice, revision }) {
-      if (!household || !['approve', 'defer'].includes(choice)) throw new DeskError('Choose what to do with the invoice.');
-      return changeCase(id, record => {
+      if (!household || !['approve', 'pay-once', 'defer'].includes(choice)) throw new DeskError('Choose what to do with the invoice.');
+      const decided = changeCase(id, record => {
         requireRevision(record, revision);
         function requireDecision(invoice, now) {
           const decision = billDecision({ ...record, invoice }, now);
@@ -826,7 +837,10 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
         requireDecision(record.invoice, clock());
         const invoice = household.bill.fixture.readInvoice(record.bill.invoiceId, at => invoiceGrant(record, record.bill, at));
         if (invoice === undefined) throw new DeskError('Invoice access expired. Review access before checking again.', 409);
-        if (!sameInvoice(invoice, record.invoice)) throw new DeskError('The invoice changed. Check your errands to see the new terms.', 409);
+        if (!sameInvoice(invoice, record.invoice)) {
+          if (choice === 'pay-once') return record;
+          throw new DeskError('The invoice changed. Check your errands to see the new terms.', 409);
+        }
         if (choice === 'defer') return { ...record, approval: null, deferred: invoice, issue: 'bill-deferred' };
         const approvalTime = clock();
         requireDecision(invoice, approvalTime);
@@ -846,6 +860,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           deferred: null
         };
       });
+      return choice === 'pay-once' ? checkBill(id, decided.revision) : decided;
     },
     visitChoice(id, { choice, revision }) {
       if (!household || !['handle', 'watch'].includes(choice)) throw new DeskError('Choose how to handle the calendar conflict.');
@@ -864,6 +879,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       if (!Number.isSafeInteger(revision) || revision < 1) throw new DeskError('Use a valid errand revision.');
       return updateReceipt(id, checkpointReference(reference), revision);
     },
+    checkBill,
     checkpoint(reference) {
       const checkpointId = checkpointReference(reference);
       if (!household) throw new DeskError('The practice household could not be found.', 404);
@@ -875,9 +891,7 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
           } else if (record.receiptPlan) {
             updateReceipt(record.id, checkpointId);
           } else if (record.bill || record.visit) {
-            const { run, fixture } = household[record.kind];
-            const next = run(record, fixture, journal, clock());
-            if (JSON.stringify(next) !== JSON.stringify(record)) revise(next, record.revision);
+            runHouseholdCase(record);
           }
         } catch (error) {
           if (error.code === changedContextCode ||

@@ -77,8 +77,8 @@ const issues = {
   'calendar-unknown': 'The provider confirmed the visit. Check again to see whether the calendar saved it.',
   'bill-permission': 'Review access to check the bill and see which payments are covered.',
   'invoice-unavailable': 'The biller has no current invoice for this account. Check again when one is available.',
-  'bill-deferred': 'You chose to leave this invoice unpaid.',
-  'payment-unknown': 'Checking whether the payment went through.',
+  'bill-deferred': 'You left this invoice revision unpaid. A new revision can come back for review.',
+  'payment-unknown': 'Check the original payment with the biller to find out whether it was accepted.',
   'payment-pending': 'The biller accepted the payment. Settlement is pending.',
   'receipt-permission': 'Allow a check of this exact record when you are ready.',
   'receipt-pending': 'Waiting for the required receipt from the issuer.',
@@ -100,6 +100,7 @@ export function statusLabel(record, deskTime) {
   if (record.kind === 'bill') {
     if (record.status === 'verified') return 'Bill settled';
     if (record.status === 'accepted') return 'Payment accepted';
+    if (record.issue === 'payment-unknown') return 'Payment result uncertain';
     const decision = billDecision(record, deskTime);
     if (decision?.approved) return 'Payment approved';
     if (decision?.canApprove) return 'Needs your review';
@@ -190,32 +191,40 @@ function renderBill(panel, list, record, run, deskTime) {
     fact(list, 'Agreed payee and currency', `${bill.payee} · ${bill.currency}`);
   }
   if (invoice) {
-    fact(terms, 'Invoice', `${invoice.invoiceId} · revision ${invoice.revision}`);
+    fact(terms, 'Invoice', `${invoice.invoiceId} · revision ${invoice.revision} · ${invoice.currency}`);
     fact(terms, 'Payee', `${invoice.payeeLabel} · ${invoice.payee}`);
   }
   if (decision) {
     if (decision.approved) {
-      addText(panel, 'p', 'One-time payment approved. Check your errands to apply it.');
+      action(panel, 'Apply approved payment', event =>
+        run('check-bill', { revision: record.revision }, event.currentTarget));
     } else if (!decision.canDefer) {
       addText(panel, 'p', 'Allow invoice and receipt access in Permissions to review this bill.');
     } else {
       const choices = document.createElement('div');
       choices.className = 'actions bill-actions';
+      if (previousInvoice && previousInvoice.revision !== invoice.revision && previousInvoice.amountMinor === invoice.amountMinor) {
+        addText(panel, 'p', `The biller changed revision ${previousInvoice.revision} to ${invoice.revision}. Review the updated invoice.`);
+      }
       if (decision.canApprove) {
         addText(panel, 'p', bill.issuer
           ? `This one-time approval leaves this invoice’s standing limit at ${money(capMinor, bill.currency)}.`
           : `Pay once for this revision. Future bills keep the ${money(capMinor, bill.currency)} limit.`);
         action(choices, `Pay ${money(invoice.amountMinor, invoice.currency)} once`, event =>
-          run('bill-choice', { choice: 'approve', revision: record.revision }, event.currentTarget, true)).className = 'primary';
+          run('bill-choice', { choice: 'pay-once', revision: record.revision }, event.currentTarget)).className = 'primary';
       } else if (decision.exception) {
         addText(panel, 'p', 'Review bill payment access in Permissions to approve this invoice.');
       } else {
-        addText(panel, 'p', 'Check your errands to refresh the invoice before deciding whether to pay.');
+        addText(panel, 'p', 'The next household check can pay an invoice covered by your standing permission. Choose Leave unpaid to hold this revision.');
       }
       action(choices, 'Leave unpaid', event =>
         run('bill-choice', { choice: 'defer', revision: record.revision }, event.currentTarget));
       panel.append(choices);
     }
+  }
+  if ((record.status === 'open' && record.issue === 'payment-unknown') || record.status === 'accepted') {
+    action(panel, record.payment ? 'Check settlement' : 'Check original payment', event =>
+      run('check-bill', { revision: record.revision }, event.currentTarget));
   }
   if (payment) fact(list, 'Payment reference', payment.paymentRef);
   if (settlement) fact(list, 'Settled', `${when(settlement.settledAt)} IST`);
