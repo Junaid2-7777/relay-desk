@@ -539,3 +539,36 @@ This is not an unauthorized action. It is a mismatch between the promise the use
 3. **Put the destination on the action that sends the note.** The current hint is already specific. Keep it and consider an action label like **Send synthetic note for review** on the configured-only path, with a separate **Review locally** option. After a fallback, clarify that local describes how the result was generated, not whether the preceding request sent the note.
 
 The suite passed **301/301 tests**. I also reran the offline comparison: fixed rules matched **5/12** initial interpretations and authored playback matched **12/12**; both reached **12/12** expected outcomes after the scripted review and permission choices. Those numbers describe an authored rehearsal, not model accuracy or evidence that people will notice a mismatch. The next useful test is to give someone a synthetic note and the wrong prefilled check without coaching, then record whether they can explain what Relay plans to check, correct it, and tell when it is actually allowed to run.
+
+## Eleventh pass: What can a judge verify without setup?
+
+Relay Desk gives a first-time evaluator three different things: a public interactive replay, a recording of the local app, and a runnable repository. They complement one another. The main risk is submitting or describing them as if they were interchangeable. The quickest convincing route is the embedded replay on the product site, followed by the last 27 seconds of the recording and a link to reproduce the behavior locally.
+
+### The signed-out path
+
+| Surface | What I verified | What it can establish |
+| --- | --- | --- |
+| [Product site](https://relay-desk-site.vercel.app/) and [walkthrough](https://relay-desk-site.vercel.app/walkthrough/) | Both public HTML responses returned HTTP 200. Both matched a fresh local build of `ec0793b` byte-for-byte. | Explains what Relay does and provides a way into the replay. The guide is not a live app. |
+| [Embedded practice desk](https://relay-desk-site.vercel.app/practice/) | Public HTML returned HTTP 200 and matched the local build byte-for-byte. Downloaded practice evidence matched the build after excluding the newly generated synthetic payment reference. | Click through preset refund, bill and scholarship outcomes. It does not accept arbitrary notes, connect accounts, call a live model or pay a real bill. |
+| Separate `relay-desk-demo.vercel.app` deployment | Returned HTTP 503 with `DEPLOYMENT_PAUSED`. | Nothing for a judge right now. Do not use this URL as the optional deployment link. The embedded replay above is a different deployment. |
+| [Five-slide pitch](relay-desk-pitch.pptx) | The tracked PPTX opens as a valid downloadable package. Its last slide lists proposed tests and metrics, not the measured outcomes now available. | Good narrative material for a submission deck. The current file alone does not make the strongest case for results and architecture. |
+
+I ran the repository's practice browser check against the local website build. That is a browser result for the local build, not a timing or browser-user study of production. I also started the README's private and cold-practice commands on a clean checkout without provider credentials. The private desk opened with zero errands; the cold practice desk opened with the three seeded errands and no predefined grants displayed. Node 24 is the material setup requirement for those two commands. An evaluator who wants to enter their own synthetic note or exercise the real local permission flow needs the runnable app, not a second hosted link.
+
+### Lead with one counterexample, not a tour
+
+The evaluator should be able to explain what counts as proof after two clicks:
+
+1. On the public practice desk choose **Check a same-amount credit**. The amount matches, but the return reference does not. Relay leaves *this* return open.
+2. Choose **Check after the matching credit**. Relay shows **Refund verified** and the posted-credit reference. In the [73-second recording](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4), the corresponding sequence starts around **0:46** and resolves after **1:04**. The bill remains a separate decision in that recording.
+3. If the evaluator wants to challenge the implementation rather than follow a preset interaction, point them to **Track a refund you entered** in the local walkthrough. Let them choose a new synthetic return reference and explain why a receipt for someone else's return cannot settle it.
+
+The first two steps make the matching rule easy to understand. They do not by themselves prove that an agent interpreted a novel task correctly. For that question show the published n8n rehearsal (9/12 and 10/12 initial matches, one fallback in the second run, both reaching the expected outcomes after scripted review). Call those **authored synthetic rehearsals**. The manual comparison measured fewer human lookups in a scripted warm run, not observed minutes saved or user retention. The deck should distinguish those measurements from the video and identify the separate local fixed-rule path.
+
+### Fix the handoff before adding features
+
+- **Correct the stale checklist.** The repo says the pitch deck is optional. [Homingo's current rules](https://hackathon.homingo.co.in/hackathons/edition-01#rules) require the public repo with setup instructions, a working video link and a pitch-deck link. Only the deployed site is optional. There is no need to restore the separate paused deployment solely to meet the entry requirements.
+- **Give each link one job.** Put **Try the synthetic replay**, **Watch the working demo**, and **Run the editable app locally** together near the top. Use the direct `/practice/` URL for the first link, not the marketing homepage or paused site. Put the deck link in its own required field. Verify the organizer's form accepts the exact video and deck URLs; signed-out reachability alone does not prove the form accepts them.
+- **Replace “Proposed live tests” with results.** Use the same two refund states from the video. Give one compact architecture line: note → suggested goal and check → human review and scoped permission → provider evidence → outcome. Mark the switch between private fixed rules, optional n8n practice planning and the static replay explicitly. Put the scripted comparison on the slide as supporting evidence, not proof of market impact.
+
+I would make the first two links and the corrected deck the submission priority. A good evaluator handoff makes the counterexample obvious and leaves a clear path to check the claim independently. No submission, deployment change, or deck edit was performed in this pass.
