@@ -9,6 +9,7 @@
     "test": "node --test",
     "evaluate": "node scripts/evaluate.mjs",
     "check:browser": "node --test scripts/browser-smoke.mjs",
+    "challenge:refund": "node scripts/refund-challenge.mjs",
     "benchmark:notices": "node scripts/benchmark-notices.mjs",
     "compare:planners": "node scripts/compare-planners.mjs",
     "compare:held-out": "node scripts/compare-planners.mjs --held-out",

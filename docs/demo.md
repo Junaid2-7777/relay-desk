@@ -86,6 +86,10 @@ Use a running practice desk and a second terminal pointed at its practice direct
 3. In a second terminal, point the fixture operator at the same practice directory. Publish the same amount for another return by running `npm run demo:evidence -- refund-credit wrong-kettle other-return 47425`. Check the new errand. It stays open and reads only its agreed return.
 4. Reopen the same practice desk with `npm run demo`. Publish `npm run demo:evidence -- refund-credit matched-kettle kettle-return-82 47425` and check again. The original errand verifies against **practice-refund-matched-kettle**. The preloaded refund stays open, and the new errand makes no outbox attempt. [Transfer check](../test/household-flow.test.mjs)
 
+To challenge the permission, withdraw incoming-credit access before publishing the exact credit. Press **Check refund sources** on the saved errand. Its credit check pauses and its last successful ledger check stays visible. Restore access and press the same button. The card shows the posted credit ID under **Verified by**. The read log at `/api/fixture/refund` gains one scoped read only after access is restored.
+
+To reproduce the four checkpoints in Chromium, install the [browser verification dependencies](verification.md#replay-the-browser-checks) and run `npm run challenge:refund -- lamp-return-319 68239`. Substitute a fresh synthetic return and a positive amount in paise. The script uses the real intake, grant controls, per-refund button and a separate fixture operator in a disposable practice store. It checks zero, one, zero and one new reads, the exact receipt and zero outbox attempts. The JSON output records the tested revision.
+
 ## Carry a new invoice to settlement
 
 1. Start `npm run reset -- --cold`. Save **“Help me pay my practice water bill on Friday.”** In **Set up a practice check**, select **Check and pay a practice invoice**. Enter `water-statement-41`, payee `water-board`, currency `INR` and standing limit **₹480**.

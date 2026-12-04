@@ -637,7 +637,7 @@ function renderRefund(panel, record, update, errorMessage, setBusy) {
     details.append(section);
   }
   panel.append(details);
-  if (record.status !== 'verified' && record.status !== 'stopped' && Object.values(record.refundAccess).some(active)) {
+  if (record.status !== 'verified' && record.status !== 'stopped') {
     buttons.push(action(panel, 'Check refund sources', event => run('check-refund', event.currentTarget)));
   }
 }
@@ -728,6 +728,26 @@ function renderErrand(record, accessState) {
   if (record.refund) {
     fact(part('facts'), 'Return reference', record.refund.reference);
     if (record.practiceCase) fact(part('facts'), 'Expected refund', money(record.refund.amountMinor, record.refund.currency));
+    const credits = record.checks?.credits;
+    const ledgerAccess = grantStateAt(record.refundAccess?.credits, deskTime);
+    const accessLabel = {
+      allowed: 'Allowed for this return', withdrawn: 'Withdrawn', declined: 'Declined',
+      expired: 'Expired', 'not-yet-active': 'Starts later', unasked: 'Permission needed'
+    };
+    fact(part('facts'), 'Ledger access', accessLabel[ledgerAccess] ?? 'Permission needed');
+    if (credits?.checkedAt) {
+      fact(part('facts'), 'Last successful ledger check', `${activityFormat.format(new Date(credits.checkedAt))} IST`);
+    }
+    if (record.evidence?.[0]) {
+      fact(part('facts'), 'Verified by', `Posted credit ${record.evidence[0].reference}`);
+    } else if (ledgerAccess !== 'allowed') {
+      fact(part('facts'), 'Credit check', 'Paused until you allow a ledger read.');
+    } else if (credits?.status === 'unavailable') {
+      fact(part('facts'), 'Credit check', 'The ledger was unavailable. Try again.');
+    } else {
+      fact(part('facts'), 'Credit check', credits?.checkedAt
+        ? 'No unique matching posted credit at the last check.' : 'Ready for its first ledger check.');
+    }
     if (record.queuedFollowup) fact(part('facts'), 'Follow-up', 'Queued in the practice outbox');
     else if (record.pendingFollowup) fact(part('facts'), 'Follow-up', 'Queue confirmation pending');
     if (record.status !== 'stopped') renderRefund(part('evidence'), record, result => replaceCard(result, true), part('error'), busy => {

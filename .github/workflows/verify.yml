@@ -55,7 +55,9 @@ jobs:
           fi
       - name: Exercise the keyboard and narrow-screen paths
         timeout-minutes: 3
-        run: npm run check:browser
+        run: |
+          npm run check:browser
+          node scripts/refund-challenge.mjs > .relay/verification/refund-challenge.json
       - name: Build and exercise the hosted practice household
         timeout-minutes: 3
         run: |
