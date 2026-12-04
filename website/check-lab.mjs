@@ -91,6 +91,7 @@ try {
   const scholarship = lab.locator('[data-lab-tab="scholarship"]');
   const panel = lab.getByRole('tabpanel');
   await visible(panel.getByRole('heading', { name: 'Waiting for credit' }));
+  await visible(panel.getByText('Sample records · Open', { exact: true }));
   assert.equal(await page.locator('html[data-hero-arrival]').count(), 0);
   assert.match(await page.locator('.desk-photo img').evaluate(image => image.currentSrc), /hero-archive-small\.webp$/u);
 
@@ -153,7 +154,7 @@ try {
     'cd relay-desk',
     'npm start'
   ]);
-  await page.getByRole('link', { name: 'Open full practice desk' }).click();
+  await page.getByRole('link', { name: 'Try all sample cases' }).click();
   await visible(page.getByRole('heading', { name: 'Your morning brief' }));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.getByRole('link', { name: 'Back to product site' }).click();

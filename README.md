@@ -5,7 +5,13 @@
   </picture>
 </h1>
 
-**A personal staff for everyone.** Relay Desk is a proposed personal assistant for the errands you have to remember long after the call ends. You can hand it one job in your own words, whether that’s following up on a refund, finding an appointment around your shifts or checking what happened to a form. You decide what it can see and what it may do for you.
+**A personal staff for everyone.** A shop promises you a refund. Two credits arrive for the same amount. Which one settles your return? Relay Desk keeps the promise, your next check and the evidence together. You choose which sources it can read and which actions it can take.
+
+| Try Relay Desk | What you can check |
+| --- | --- |
+| [Play the sample refund](https://relay-desk-site.vercel.app/practice/) | In two clicks, see why one credit leaves the return open and the other verifies it. This is a preset browser replay. |
+| [Watch the working app · 73 seconds](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4) | Watch a note survive a restart. Seek to **0:46** for the wrong credit and **1:04** for the matching receipt. |
+| [Run your own fictional return locally](docs/demo.md#track-a-refund-you-entered) | With Node 24 or newer, choose a reference and amount, change the ledger and withdraw permission. Check the provider’s read log. |
 
 ## Start with one errand
 

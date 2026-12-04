@@ -124,6 +124,19 @@ try {
   assert.ok([...sample.requests, ...desktop.requests].every(([host, method]) => host === origin && method === 'GET'));
   const privateResponse = await desktop.context.request.get(new URL('/api/private/export', url).href, { failOnStatusCode: false });
   assert.equal(privateResponse.status(), 404);
+  const recovery = await desktop.context.newPage();
+  await recovery.route('**/demo.json', route => route.fulfill({ status: 503, body: '' }), { times: 1 });
+  await recovery.goto(url);
+  await visible(recovery.getByRole('link', { name: 'Read the illustrated refund walkthrough' }));
+  await recovery.getByRole('button', { name: 'Try again' }).press('Enter');
+  await visible(recovery.getByRole('button', { name: 'Check a same-amount credit' }));
+  assert.equal(await recovery.locator('#refund .state').evaluate(node => node === document.activeElement), true);
+  const noScripts = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 850 } });
+  const staticPage = await noScripts.newPage();
+  await staticPage.goto(url);
+  await visible(staticPage.getByRole('link', { name: 'read the illustrated refund walkthrough' }));
+  assert.equal(await staticPage.locator('#loading').isVisible(), false);
+  await noScripts.close();
   console.log('Verified mobile keyboard, desktop isolation, exact refund and district receipts, both bill choices, reset and zero external requests.');
 } finally {
   await browser.close();

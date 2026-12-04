@@ -130,13 +130,20 @@ function scholarshipViews(report) {
   };
 }
 
-async function start() {
-  const response = await fetch(new URL('./demo.json', import.meta.url));
+const loading = document.querySelector('#loading');
+const recovery = document.querySelector('#recovery');
+const retry = document.querySelector('#retry');
+
+async function start(retrying = false) {
+  loading.hidden = false;
+  loading.textContent = 'Opening the practice household…';
+  recovery.hidden = true;
+  if (retrying) loading.focus();
+  const response = await fetch(new URL('./demo.json', import.meta.url), { signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('The demo evidence could not be loaded.');
   const report = await response.json();
   const views = { refund: refundViews(report.refund), bill: billViews(report.bill), scholarship: scholarshipViews(report.scholarship) };
   const transcript = document.querySelector('#announcement');
-  const loading = document.querySelector('#loading');
   const cases = document.querySelector('#cases');
   const reset = document.querySelector('#reset');
 
@@ -172,9 +179,16 @@ async function start() {
   cases.hidden = false;
   reset.hidden = false;
   loading.hidden = true;
+  if (retrying && (document.activeElement === loading || document.activeElement === document.body)) {
+    cases.querySelector('.state').focus();
+  }
 }
 
-start().catch(() => {
-  const message = document.querySelector('#loading');
-  message.textContent = 'The practice household could not open. Reload the page to try again.';
-});
+function unavailable() {
+  loading.textContent = 'The practice records could not load.';
+  recovery.hidden = false;
+  if (document.activeElement === loading) retry.focus();
+}
+
+retry.addEventListener('click', () => start(true).catch(unavailable));
+start().catch(unavailable);

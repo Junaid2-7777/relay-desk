@@ -187,7 +187,7 @@ function mount(root) {
     root.dataset.labTone = scene.tone ?? 'waiting';
     if (change) root.dataset.labChange = change;
     else delete root.dataset.labChange;
-    const status = element('p', scene.label, 'lab-status');
+    const status = element('p', `Sample records · ${scene.label}`, 'lab-status');
     status.dataset.tone = root.dataset.labTone;
     const title = element('h2', scene.title, 'lab-state');
     title.tabIndex = -1;
