@@ -2,6 +2,8 @@
 
 A student whose school has verified a scholarship application needs to know when to follow up with the district. In the Ministry's 1 October release, 30 November was the district deadline. In the 31 October release it became the institute deadline, and the district deadline moved to 15 December. Relay shows each date together with the office responsible for it. Only a matching district-issued receipt can establish district verification for an individual practice application. [1 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2317657&lang=1&reg=3) · [31 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1)
 
+**See the change in 33 seconds.** The clip opens with the live Olostep read, then shows the archived notices and a fictional application. In the browser replay, compare the passages yourself and try a district receipt for the wrong application. [Watch the clip](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@23b94d9e6ee95fcf1dc488749845da63f5a75278/docs/media/relay-desk-olostep-evidence.mp4) · [Try the scholarship case](https://relay-desk-site.vercel.app/practice/#scholarship)
+
 ## Reproduce the comparison
 
 Open the practice desk with `npm run reset`. Click **Source checks**, then **Compare notices** to see the archived evidence. Stop the desk and use `npm run demo:sources -- --reset` with `OLOSTEP_API_KEY` in the ignored `.env` for the live comparison. Each edition shows its institute and district dates, exact passages and a link to the original notice. Editions appear as each read finishes. To retry one edition, use its own button.

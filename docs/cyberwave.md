@@ -33,4 +33,6 @@ On 2 December 2026, a Reader credential for the dedicated **Relay Desk Practice*
 
 ## Hack Days entry
 
+On 4 December 2026 at 14:56 IST a live check of the same practice twin returned an unknown connection state and no qualifying event timestamp. The project was submitted on 4 December. The original referral signup is unconfirmed.
+
 The organizer lists a best-use award of 100 Cyberwave credits worth €100. Its rules ask entrants to sign up using the Hack Days link, use Cyberwave in the project and submit from their participant dashboard. The offline rehearsal demonstrates the integration behavior. Confirm sign-up, hosted use and submission separately when reporting eligibility. [Official prizes and Cyberwave signup link](https://hackathon.homingo.co.in/prizes)
