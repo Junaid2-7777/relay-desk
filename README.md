@@ -5,15 +5,15 @@
   </picture>
 </h1>
 
-**Relay Desk is a personal assistant for the household errands you’d otherwise have to chase.** Tell it “check my refund,” “book a repair around my calendar” or “handle this bill up to ₹900.” Your private desk keeps the note and next check on your computer. In the practice household, you decide what Relay can read, book or pay, and it shows you the receipt or confirmation behind each completed job.
+**Relay Desk is a personal assistant for the errands you’d otherwise chase yourself.** Start with a private note in your own words. In the practice household, Relay matches a refund to the right bank credit, books a repair around your calendar and holds a bill above your limit. You set the permissions and see the receipts.
 
-**[Play the two-click refund demo](https://relay-desk-site.vercel.app/practice/)** · [Type your own fictional errand](https://relay-desk-site.vercel.app/sample/) · [Watch the working app (73 seconds)](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
+**[Play the two-click refund demo](https://relay-desk-site.vercel.app/practice/)** · [Type a fictional errand](https://relay-desk-site.vercel.app/sample/) · [Watch the 73-second demo](https://cdn.jsdelivr.net/gh/Junaid2-7777/relay-desk@b9e84126861486b6b87ef3bd636b519b52c3c4be/docs/media/relay-desk-practice.mp4)
 
 ## One morning with Relay Desk
 
 In a scripted morning with simulated accounts and permissions already in place, the household made **seven manual lookups**. With Relay, they clicked **Check your errands** once and got the same three outcomes. [Reproduce the comparison](docs/evaluation.md#scripted-morning-baseline)
 
-- **Refund still open.** The shop promised ₹1,249. Relay kept the return open while it waited for the matching credit. In the two-click demo, even a posted credit for exactly ₹1,249 leaves it open when the money belongs to another return.
+- **Refund still open.** The shop promised ₹1,249. Relay kept waiting for the matching credit. Try the demo to see what happens when the right amount lands against the wrong return.
 - **Broadband visit confirmed for 3 pm.** The 11 am slot clashed with the household’s calendar. Relay booked the free afternoon slot and verified both the provider’s confirmation and the calendar entry.
 - **Electricity bill needs your decision.** The bill rose from ₹850 to ₹1,180. Relay left it unpaid and asked whether to approve that amount once. The household’s ₹900 limit still applies to the next bill.
 
