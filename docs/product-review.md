@@ -428,3 +428,42 @@ The [private backup guide](private-export.md) is better than most: it names the 
 4. **Run a comprehension check, not just an export test.** Give someone one stopped fictional errand and one open one. Ask which text a filtered export includes, how they would remove an accidental paste, and which mode can send a note outside the computer. Record their answers before opening the help page. A hidden setting or a technically correct README does not demonstrate that a person knows what will happen.
 
 **Verification:** Real local browser controls, inspection of one synthetic JSON export and its older-copy restore preview, private/practice separation check, and **301/301** passing repository tests. No personal data, provider credentials, actual communications, or real accounts were used. The app was not changed.
+
+---
+
+## Eighth pass: whose deadline, and whose decision?
+
+**Date:** December 4, 2026 · **Reviewed revision:** [`13d3cfd`](https://github.com/Junaid2-7777/relay-desk/commit/13d3cfd)
+
+The scholarship workflow is Relay’s best example of why you can’t summarize every follow-up with one date and one green badge. There are three different things to know: the published date for an office’s work, the day the person chooses to check, and the evidence for one specific application. I tested those separately using an isolated local practice desk with two synthetic applications. I also checked the project’s archived-notice and application-authority replays. Nothing was submitted to a real scholarship service.
+
+**Verdict:** Relay is right not to turn a date into a decision. Its next improvement is to make the reason for **“Waiting for the district receipt”** more precise. *You haven’t allowed a check*, *the check ran but found no matching verification*, and *the source was unavailable* can all require different actions. The product can make that difference visible without guessing about the application.
+
+### A. I tested the day after the archived deadline
+
+The [31 October Ministry release](https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2330936&lang=1&reg=1) lists November 15 for submission, November 30 for institute verification, and December 15 for district verification for NMMSS 2026–27. This is what that archived edition says, not a fresh claim about the current portal or any applicant. The interface correctly explains that November 30 was the **district** deadline in the earlier edition and became the **institute** deadline in the later one.
+
+| Scenario | Observed on the local desk | Product implication |
+| --- | --- | --- |
+| Desk clock set to December 16; two synthetic applications saved with a December 17 check | Both cards saved and stayed open, with the December 15 **Public district deadline** separate from **Your check date**. Reloading preserved both. | Correct. It can be useful to chase an outcome after a published cutoff. Do not imply a later check date extends the cutoff, or that passing the cutoff proves a rejection. |
+| Before granting receipt access | There were zero district receipt reads. Both cards showed **Waiting for the district receipt**. | Say **“Not checked: access not granted”** under the relevant card. Don't leave someone thinking a lookup has already run. |
+| The first application had only a receipt marked **received**; the other application had a district **verified** receipt | I granted access only to the first application. Its check left both open; the read log stayed scoped to the first application. | A received record is not verification, and a positive result for a different applicant is not transferable. The right message is **“Checked this application; no matching district verification yet.”** |
+| The first application later received its own matching verification | Only the first card changed to **District verification complete**. The second stayed open. The completed card retained the receipt, the archived notice and the original December 17 field labeled **Your check date**. | Keep the badge specific to district verification. Clarify that this is not an award or payment decision, and relabel an old scheduled check as history once that particular follow-up is complete. |
+
+At 320 CSS pixels, the tested flow did not overflow horizontally. Both cards used the same long goal text; their references were available in the card. Put a short, safely displayable reference next to each title so a small-screen user can pick the right application before opening its evidence. Keep it out of shared screenshots and notification previews unless explicitly chosen.
+
+### B. Three evidence sources, three different claims
+
+The project has one **archived/public notice comparison**, one **synthetic in-app district receipt check** and a separate **authority replay** with case events. The authority replay exercises more of the school-to-district handoff than the showcased card. The in-app check above does not demonstrate seeing a real portal account, running an entire institute-to-district workflow for the applicant, or observing payment. In particular, the December 16 receipt in this test is a fictional row; it says nothing about whether a real district processes applications after a cutoff.
+
+The archived-notice failure paths are promising. The focused browser suite confirmed the newer edition can still be shown when the earlier edition is slow or unavailable; a saved historical date can stay visible after a failed refresh; and a stale evidence change can preserve the user's draft while asking for review. That is better than replacing a known date with a blank field or silently resaving it. On the card, put **“Archived edition, not a current portal lookup”** next to the source date, and keep **last successful read** separate from the latest failed attempt.
+
+For a first real-data product, I would **not** connect student accounts just to polish this demo. Start by letting a person save the official notice and a manually recorded next action separately. A correction or follow-up should point back to its responsible office; the person should see who can actually confirm progress. Use the [project’s source register](scholarship-sources.md) to keep the scheme, year, audience, geography and stage attached to dates. Another notice with the same date or similar title isn't necessarily about the same group.
+
+### C. What to keep and what to change
+
+- **Keep scholarship as a specialist demonstration, not the front page.** A refund is the faster entry point, but the two-stage notice example proves the mechanism can carry over to responsibilities that don't involve a payment.
+- **Use separate labels for public deadline, planned check and most recent application result.** If the result was not checked, unavailable, or lacked a matching receipt, say which and give one next action. Never infer an award from completing the verification card.
+- **Use a side-by-side acceptance case.** Give a reviewer two fictional applications with the same date and only one matching receipt, then fail a notice refresh. Ask which case is verified, which date came from a source, and what needs checking next. If the reviewer can’t answer from the cards, another provider integration won’t fix the explanation.
+
+**Verified:** Two new synthetic application records in a fresh local browser flow; five focused browser checks; 12/12 authored notice benchmark cases with zero unsupported dates and no external requests; and all 21 archived-notice and 27 authority replay checkpoints passed. Those replays are scripted evidence, not a real applicant study. No authenticated portal lookup, production notice extraction run, application submission, or app code change.
