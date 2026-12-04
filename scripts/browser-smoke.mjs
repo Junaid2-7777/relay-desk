@@ -89,6 +89,42 @@ async function savePrivateErrand(page, { note, goal, checkDate }) {
   return card;
 }
 
+test('personally report a split refund, correct a receipt and reopen its history', { timeout: 60_000 }, async t => {
+  const { page, origin } = await openDesk(t, { name: 'private-split-refund', width: 320 });
+  const card = await savePrivateErrand(page, { note: 'The shop promised a refund on the lamp.', goal: 'Track my lamp refund' });
+  await card.getByText('Track a refund in instalments', { exact: true }).click();
+  await card.getByLabel('Return reference', { exact: true }).fill('LAMP-84');
+  await card.getByLabel('Expected refund (INR)').fill('850.27');
+  await card.getByRole('button', { name: 'Save refund details' }).click();
+  const post = async (returnRef, receipt, amount) => {
+    await card.getByLabel('Return reference on this credit').fill(returnRef);
+    await card.getByLabel('Credit receipt reference').fill(receipt);
+    await card.getByLabel('Credit amount (INR)').fill(amount);
+    await card.getByRole('button', { name: 'Record this credit' }).click();
+  };
+  await post('LAMP-48', 'entry-A', '350.12');
+  await card.getByText(/The return reference differs/).waitFor();
+  await post('LAMP-84', 'entry-A', '350.12');
+  await card.getByText('You reported ₹350.12 received. ₹500.15 remains.').waitFor();
+  await post('LAMP-84', 'entry-A', '350.12');
+  await card.getByText('Already recorded. The total is unchanged.').waitFor();
+  await post('LAMP-84', 'entry-B', '500.15');
+  await card.getByText('You reported the full ₹850.27 received.').waitFor();
+  await card.getByText('Correct a credit', { exact: true }).click();
+  await card.getByLabel('Receipt to correct').selectOption('entry-B');
+  await card.getByLabel('Corrected amount (INR)').fill('499.15');
+  await card.getByRole('button', { name: 'Save credit correction' }).click();
+  await card.getByText('You reported ₹849.27 received. ₹1 remains.').waitFor();
+  await page.reload();
+  await card.getByText('Your reported refund credits', { exact: true }).click();
+  await card.getByText('You corrected entry-B to ₹499.15.', { exact: false }).waitFor();
+  await card.getByText('You reported entry-B at ₹500.15.', { exact: false }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const [saved] = (await readLocal(page, origin, '/api/desk')).errands;
+  assert.equal(saved.status, 'open');
+  assert.deepEqual(saved.evidence, []);
+});
+
 test('keep a repair open on a promise and carry its completion condition through a personal resolution', { timeout: 60_000 }, async t => {
   const { page, origin } = await openDesk(t, { name: 'private-repair-condition', width: 390 });
   const note = 'The manager wrote “check on Tuesday.” Please check again in 3 days.';

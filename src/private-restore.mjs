@@ -64,10 +64,11 @@ export function openPrivateRestore(database, lastDeletedToken) {
 
   function restoreErrand(errand) {
     const { id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status, stoppedStatus,
-      doneWhen, resolutionHistory, draft, updates } = errand;
+      doneWhen, privateRefund, resolutionHistory, draft, updates } = errand;
     const record = {
       id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
       ...(doneWhen !== undefined && { doneWhen }),
+      ...(privateRefund && { privateRefund }),
       ...(stoppedStatus !== undefined && { stoppedStatus }),
       evidence: [], resolutionHistory
     };

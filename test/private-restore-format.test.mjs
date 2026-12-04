@@ -64,7 +64,7 @@ test('untouched private exports validate losslessly and canonicalize member orde
 
 test('malformed data, provider state and unsupported export versions are rejected', () => {
   for (const [change, message] of [
-    [file => { file.version = 4; }, /version 1, 2 or 3/],
+    [file => { file.version = 5; }, /version 1 through 4/],
     [file => { file.exportedAt = '2026-11-23T18:31:00.000+00:00'; }, /UTC timestamp/],
     [file => { delete file.errands[0].merchantDeadline; }, /missing a required field/],
     [file => { file.errands[0].checkDate = '2026-02-29'; }, /calendar date/],

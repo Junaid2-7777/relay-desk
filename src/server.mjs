@@ -39,6 +39,8 @@ const assets = new Map([
   ['/private-clock.mjs', ['../public/private-clock.mjs', 'text/javascript']],
   ['/private-restore.mjs', ['../public/private-restore.mjs', 'text/javascript']],
   ['/private-delete.mjs', ['../public/private-delete.mjs', 'text/javascript']],
+  ['/private-refund.mjs', ['../public/private-refund.mjs', 'text/javascript']],
+  ['/shared/private-refund.mjs', ['../shared/private-refund.mjs', 'text/javascript']],
   ['/wordmark.svg', ['../docs/brand/wordmark.svg', 'image/svg+xml']],
   ['/mark.svg', ['../docs/brand/mark.svg', 'image/svg+xml']]
 ]);
@@ -298,7 +300,11 @@ export function createDeskServer({
         checkPlannerMode(body.plannerMode, false);
         return send(response, 201, desk.save(body));
       }
-      const errand = /^\/api\/errands\/([\w-]+)(?:\/(draft|local-draft|updates|resolution|delete-preview))?$/.exec(pathname);
+      const errand = /^\/api\/errands\/([\w-]+)(?:\/(draft|local-draft|updates|resolution|delete-preview|reported-credit))?$/.exec(pathname);
+      if (!fixtureMode && errand?.[2] === 'reported-credit' && method === 'POST') {
+        if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before recording a credit.', 409);
+        return send(response, 200, desk.recordPrivateCredit(errand[1], await checkedBody(request)));
+      }
       if (!fixtureMode && errand && ((method === 'GET' && errand[2] === 'delete-preview') || (method === 'DELETE' && !errand[2]))) {
         if (!request.headers['x-relay-desk']) throw new DeskError('Open the private desk before deleting an errand.', 409);
         const result = method === 'GET' ? desk.previewDeletion(errand[1]) : desk.deleteErrand(errand[1], (await checkedBody(request)).token);

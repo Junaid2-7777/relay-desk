@@ -227,6 +227,10 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 700; font-variant-numeric:
 .source { background: var(--carbon); padding: 0 .75rem; }
 .source summary { min-height: 2.75rem; padding-block: .6rem; cursor: pointer; font-weight: 700; }
 .source p { margin: 0; padding-bottom: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.refund-reports fieldset { display: grid; gap: .65rem; padding-block-end: .75rem; }
+.refund-reports :is(input, select) { width: min(100%, 22rem); }
+.refund-reports li { margin-block-end: .4rem; overflow-wrap: anywhere; }
+.refund-reports button { justify-self: start; }
 .receipt h3 + .source { margin-block-start: .75rem; }
 .receipt-note-preview {
   display: block;

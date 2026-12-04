@@ -1,4 +1,5 @@
 import { dayInZone, normalizeTimeZone, practiceTimeZone } from '../shared/evidence-time.mjs';
+import { validPaise, validRefundReference } from '../shared/private-refund.mjs';
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/iu;
 const calendarDay = /^\d{4}-\d{2}-\d{2}$/u;
@@ -100,11 +101,41 @@ function validateResolution(value, label, errandRevision, previous, version) {
   return { choice, source, recordedAt, reportedOn, revision, ...(timeZone !== undefined && { timeZone }), ...(text !== undefined && { text }) };
 }
 
+function validatePrivateRefund(scope, label, record) {
+  fields(scope, label, ['reference', 'currency', 'expectedMinor', 'events']);
+  if (record.kind !== 'refund' || scope.currency !== 'INR' || !validRefundReference(scope.reference) ||
+      !validPaise(scope.expectedMinor) || scope.expectedMinor === 0) invalid(`${label} must describe one INR return.`);
+  const amounts = new Map();
+  const events = [];
+  const resolutionRevisions = new Set(record.resolutionHistory.map(event => event?.revision));
+  let previousRevision = 2;
+  let total = 0;
+  for (const event of scope.events) {
+    fields(event, label, ['choice', 'receipt', 'amountMinor', 'source', 'recordedAt', 'revision']);
+    const { choice, receipt, amountMinor, source, revision } = event;
+    if (!validRefundReference(receipt) || !validPaise(amountMinor) || source !== 'user') invalid(`${label} needs a personal credit report.`);
+    validateTimestamp(event.recordedAt, `${label} saved time`);
+    validateRevision(revision, label);
+    if (revision <= previousRevision || revision > record.revision || resolutionRevisions.has(revision)) invalid(`${label} has an invalid history revision.`);
+    previousRevision = revision;
+    const key = receipt.toUpperCase();
+    const previous = amounts.get(key);
+    if (choice !== (previous === undefined ? 'record' : 'correct') || (choice === 'record' && !amountMinor)) {
+      invalid(`${label} must record each receipt before applying corrections.`);
+    }
+    total += amountMinor - (previous ?? 0);
+    if (!validPaise(total)) invalid(`${label} total is outside the supported range.`);
+    amounts.set(key, amountMinor);
+    events.push({ choice, receipt, amountMinor, source, recordedAt: event.recordedAt, revision });
+  }
+  return { reference: scope.reference, currency: scope.currency, expectedMinor: scope.expectedMinor, events };
+}
+
 export function validatePrivateSnapshot(input) {
   fields(input, 'The restore file', ['format', 'version', 'exportedAt', 'errands']);
   const { format, version, exportedAt } = input;
-  if (format !== 'relay-desk-private' || ![1, 2, 3].includes(version)) {
-    invalid('Choose a version 1, 2 or 3 Relay Desk private export.');
+  if (format !== 'relay-desk-private' || ![1, 2, 3, 4].includes(version)) {
+    invalid('Choose a version 1 through 4 Relay Desk private export.');
   }
   validateTimestamp(exportedAt, 'The export time');
   if (!Array.isArray(input.errands) || input.errands.length > maxErrands) {
@@ -119,7 +150,7 @@ export function validatePrivateSnapshot(input) {
     fields(value, label, [
       'id', 'revision', 'kind', 'note', 'goal', 'checkDate', 'merchantDeadline', 'owner', 'status',
       'updates', 'draft', 'resolutionHistory'
-    ], version >= 3 ? ['stoppedStatus', 'doneWhen'] : ['stoppedStatus']);
+    ], ['stoppedStatus', ...(version >= 3 ? ['doneWhen'] : []), ...(version >= 4 ? ['privateRefund'] : [])]);
     const { id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status, stoppedStatus, doneWhen } = value;
     validateId(id, `${label} ID`);
     if (seenErrands.has(id)) invalid('The file contains a duplicate errand reference.');
@@ -137,6 +168,10 @@ export function validatePrivateSnapshot(input) {
     if (merchantDeadline !== null) validateDate(merchantDeadline, `${label} merchant deadline`);
     if (!Array.isArray(value.updates) || !Array.isArray(value.resolutionHistory)) invalid(`${label} must list its history entries.`);
     historyRows += value.updates.length + value.resolutionHistory.length;
+    if (Object.hasOwn(value, 'privateRefund')) {
+      if (!Array.isArray(value.privateRefund?.events)) invalid(`${label} must list its personal credit reports.`);
+      historyRows += value.privateRefund.events.length;
+    }
     if (historyRows > maxHistoryRows) invalid(`Choose an export with up to ${maxHistoryRows.toLocaleString('en-IN')} history entries.`);
 
     const updates = Array.from(value.updates, (entry, at) => validateUpdate(entry, `${label} update ${at + 1}`, seenUpdates, version));
@@ -151,6 +186,7 @@ export function validatePrivateSnapshot(input) {
     return {
       id, revision, kind, note, goal, checkDate, merchantDeadline, owner, status,
       ...(doneWhen !== undefined && { doneWhen }),
+      ...(value.privateRefund && { privateRefund: validatePrivateRefund(value.privateRefund, label, value) }),
       ...(stoppedStatus !== undefined && { stoppedStatus }), updates, draft, resolutionHistory
     };
   });

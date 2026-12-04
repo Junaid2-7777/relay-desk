@@ -45,7 +45,7 @@ test('restore requires the current private context, a valid export and the match
   assert.equal((await post(previewPath, emptyFile, { Origin: 'https://example.test' })).status, 403);
   assert.equal((await post(previewPath, emptyFile, { 'Content-Type': 'text/plain' })).status, 415);
   assert.equal((await post(applyPath, emptyFile)).status, 409);
-  const malformed = await post(previewPath, { ...emptyFile, version: 4 });
+  const malformed = await post(previewPath, { ...emptyFile, version: 5 });
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).code, 'private-restore-invalid');
   const invalidUtf8 = await fetch(origin + previewPath, {
@@ -74,6 +74,7 @@ test('restore requires the current private context, a valid export and the match
 test('both practice servers reject preview and restore', async t => {
   for (const options of [{ fixtureMode: true }, { householdMode: true, reset: true }]) {
     const { post } = await serve(t, options);
+    assert.equal((await post('/api/errands/demo-refund/reported-credit', {})).status, 404);
     assert.equal((await post(previewPath, emptyFile)).status, 404);
     assert.equal((await post(applyPath, emptyFile, { 'X-Relay-Restore': 'a'.repeat(64) })).status, 404);
   }

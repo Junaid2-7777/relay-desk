@@ -34,6 +34,62 @@ async function workspace(t) {
   };
 }
 
+test('distinct personal INR credits and their corrections survive retry, restart and restore', async t => {
+  const host = await workspace(t);
+  const desk = host.desk('credits');
+  const peer = host.desk('credits');
+  const errand = desk.save({ note: 'Wait for this fictional refund.' });
+  const scope = { reference: 'CD-18', currency: 'INR' };
+  const write = body => desk.recordPrivateCredit(errand.id, { ...scope, ...body });
+  write({ choice: 'setup', amountMinor: 85027, revision: 1 });
+  const first = { choice: 'record', receipt: 'receipt-a', amountMinor: 35012, revision: 2 };
+  write(first);
+  assert.equal(write(first).revision, 3);
+  assert.equal(write({ ...first, receipt: 'RECEIPT-A', revision: 3 }).revision, 3);
+  const second = { choice: 'record', receipt: 'receipt-b', amountMinor: 50015, revision: 3 };
+  for (const bad of [{ ...second, currency: 'USD' }, { ...second, reference: 'CD-81' }, { ...second, amountMinor: 1.5 }]) {
+    assert.throws(() => write(bad), { status: 400 });
+  }
+  assert.equal(write(second).status, 'open');
+  const original = exportSnapshot(desk);
+  assert.equal(original.version, 4);
+  assert.deepEqual(original.errands[0].privateRefund.events.map(event => event.amountMinor), [35012, 50015]);
+  const correction = { choice: 'correct', receipt: 'receipt-b', amountMinor: 49915, revision: 4 };
+  write(correction);
+  assert.throws(() => peer.recordPrivateCredit(errand.id, { ...scope, ...correction, amountMinor: 49815 }), { status: 409 });
+  assert.equal(write(first).revision, 5);
+  assert.equal(write(correction).revision, 5);
+  assert.throws(() => write({ ...first, amountMinor: 35000, revision: 5 }), { status: 409 });
+  write({ ...correction, amountMinor: 0, revision: 5 });
+  const resolved = desk.resolution(errand.id, { revision: 6, choice: 'resolve' });
+  assert.equal(write(correction).status, 'resolved');
+  assert.throws(() => write({ ...correction, revision: resolved.revision, amountMinor: 17 }), { status: 409 });
+  const snapshot = exportSnapshot(desk);
+  const target = host.desk('restored');
+  target.applyPrivateRestore(snapshot, target.previewPrivateRestore(snapshot).previewToken);
+  target.close();
+  const reopened = host.desk('restored');
+  const row = reopened.privateExport().errands[0];
+  assert.deepEqual(row, snapshot.errands[0]);
+  assert.deepEqual(row.privateRefund.events.map(e => [e.choice, e.amountMinor, e.source]), [
+    ['record', 35012, 'user'], ['record', 50015, 'user'], ['correct', 49915, 'user'], ['correct', 0, 'user']
+  ]);
+  assert.deepEqual(reopened.inspect().effects, []);
+  const plan = reopened.previewDeletion(errand.id);
+  assert.equal(plan.creditReports, 4);
+  reopened.deleteErrand(errand.id, plan.token);
+  assert.deepEqual(reopened.privateExport().errands, []);
+  for (const corrupt of [
+    scope => { scope.events[0].source = 'bank'; }, scope => { scope.events[1].receipt = 'receipt-a'; },
+    scope => { scope.events[1].choice = 'correct'; }, scope => { scope.events[1].revision = 3; },
+    scope => { scope.expectedMinor = 0; }, scope => { scope.events[0].amountMinor = -1; }
+  ]) {
+    const file = structuredClone(snapshot);
+    corrupt(file.errands[0].privateRefund);
+    assert.throws(() => validatePrivateSnapshot(file), { code: 'private-restore-invalid' });
+  }
+});
+
 test('restoring a real export keeps IDs, exact drafts, updates and local reports across a restart', async t => {
   const host = await workspace(t);
   const source = host.desk('source');

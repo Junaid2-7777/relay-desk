@@ -15,7 +15,8 @@ export function renderPrivateDeletion(panel, id, request, onDeleted) {
       const plan = await request(path + '/delete-preview');
       if (!details.open || !details.isConnected) return;
       token = plan.token;
-      info.textContent = `Delete “${plan.goal}” with ${plan.updates} follow-up entries, ${plan.hasDraft ? 1 : 0} saved drafts and ${plan.reports} resolution history entries?`;
+      const credits = plan.creditReports === undefined ? '' : `, ${plan.creditReports} personal credit reports`;
+      info.textContent = `Delete “${plan.goal}” with ${plan.updates} follow-up entries, ${plan.hasDraft ? 1 : 0} saved drafts${credits} and ${plan.reports} resolution history entries?`;
       review.hidden = true;
       confirm.hidden = cancel.hidden = false;
       cancel.focus();

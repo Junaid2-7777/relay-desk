@@ -17,9 +17,10 @@ export function openPrivateDeletion(database) {
   function preview(id, context) {
     const row = entry.get(id);
     if (!row) return null;
-    const { goal, resolutionHistory = [] } = JSON.parse(row.record);
+    const { goal, privateRefund, resolutionHistory = [] } = JSON.parse(row.record);
     const token = createHash('sha256').update(JSON.stringify([context, id, row, lastToken(id)])).digest('hex');
-    return { goal, updates: row.updates, hasDraft: row.draftRevision !== null, reports: resolutionHistory.length, token };
+    return { goal, updates: row.updates, hasDraft: row.draftRevision !== null, reports: resolutionHistory.length,
+      ...(privateRefund && { creditReports: privateRefund.events.length }), token };
   }
 
   return {

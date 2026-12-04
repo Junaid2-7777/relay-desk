@@ -21,6 +21,7 @@ import { openPrivateDeletion } from './private-deletion.mjs';
 import { normalizeReceiptPlan, sameReceiptProof, sameReceiptScope } from './receipt.mjs';
 import { receiptIdentifier } from './receipt-fixture.mjs';
 import { practiceRefundSubject } from './refund-fixture.mjs';
+import { latestReportedCredits, reportedTotal, validPaise, validRefundReference } from '../shared/private-refund.mjs';
 import { checkRefund, refundGrant, refundSources } from './refund.mjs';
 import { confirmVisitConflict, projectVisitOptions } from './visit.mjs';
 
@@ -572,6 +573,43 @@ export function openDesk({ dataDir, clock = () => new Date(), refundFixture, hou
       if (practice) throw new DeskError('Follow-up notes are available in the private desk.', 404);
       find(id);
       return { updates: listUpdates.all(id).map(decodePrivateUpdate) };
+    },
+    recordPrivateCredit(id, { choice, reference, currency, amountMinor, receipt, revision }) {
+      if (practice) throw new DeskError('Record a personal credit in the private desk.', 404);
+      if (!['setup', 'record', 'correct'].includes(choice) || !validRefundReference(reference) ||
+          !validPaise(amountMinor) || (amountMinor === 0 && choice !== 'correct') ||
+          !Number.isSafeInteger(revision) || revision < 1 || (choice !== 'setup' && !validRefundReference(receipt))) {
+        throw new DeskError('Enter the return reference and an amount in rupees and paise. Each credit needs its receipt reference.');
+      }
+      if (currency !== 'INR') throw new DeskError('This tracker counts INR credits only.');
+      return changeCase(id, record => {
+        if (record.kind !== 'refund') throw new DeskError('Choose a private refund errand.', 404);
+        const scope = record.privateRefund;
+        if (choice === 'setup') {
+          if (scope?.reference === reference && scope.expectedMinor === amountMinor) return record;
+          if (scope?.events.length) throw new DeskError('These return details are attached to saved credit reports.', 409);
+        } else {
+          if (scope?.reference !== reference) throw new DeskError('The return reference differs from the one on this errand.');
+          const replay = scope.events.find(event => event.revision === revision + 1);
+          if (replay?.choice === choice && replay.receipt === receipt && replay.amountMinor === amountMinor) return record;
+          const credits = latestReportedCredits(scope.events);
+          const existing = credits.get(receipt.toUpperCase());
+          if (choice === 'record' && existing) {
+            if (existing.amountMinor === amountMinor) return record;
+            throw new DeskError('This receipt is already recorded. Choose Correct a credit to change its amount.', 409);
+          }
+          if (choice === 'correct' && !existing) throw new DeskError('Choose a recorded receipt to correct.');
+          if (choice === 'correct' && existing.amountMinor === amountMinor) return record;
+          if (!validPaise(reportedTotal(credits) - (existing?.amountMinor ?? 0) + amountMinor)) {
+            throw new DeskError('The reported total exceeds the amount this tracker can display.');
+          }
+        }
+        requireRevision(record, revision);
+        if (record.status !== 'open') throw new DeskError('Resume or reopen this errand before changing its credit reports.', 409);
+        if (choice === 'setup') return { ...record, privateRefund: { reference, currency, expectedMinor: amountMinor, events: [] } };
+        const entry = { choice, receipt, amountMinor, source: 'user', recordedAt: clock().toISOString(), revision: revision + 1 };
+        return { ...record, privateRefund: { ...scope, events: [...scope.events, entry] } };
+      });
     },
     resolution(id, { choice, text, reportedOn, revision }) {
       if (practice) throw new DeskError('Personal resolution reports are available in the private desk.', 404);

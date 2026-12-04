@@ -6,6 +6,7 @@ import { bindSourceChecks, showPublicNotice } from './source-checks.mjs';
 import { bindPrivateClock, bindPrivateZone } from './private-clock.mjs';
 import { bindPrivateRestore } from './private-restore.mjs';
 import { renderPrivateDeletion } from './private-delete.mjs';
+import { renderPrivateRefund } from './private-refund.mjs';
 import { bindPrivateWorkspace } from './private-workspace.mjs';
 
 const element = id => document.getElementById(id);
@@ -727,6 +728,7 @@ function renderErrand(record, accessState) {
     ? (record.status === 'verified' ? 'District verification complete' : 'Waiting for the district receipt')
     : statusLabel(record, deskTime);
   if (privateDesk && record.status === 'resolved') part('status').textContent = 'Resolved by you';
+  if (privateDesk && record.status === 'open' && record.privateRefund) part('status').textContent = 'Tracking your refund';
   card.classList.toggle('review-needed', reviewing);
   if (record.status === 'verified') card.querySelector('.ring').classList.add('verified');
   const due = !householdMode && privateDueState(record, deskDay);
@@ -885,6 +887,7 @@ function renderErrand(record, accessState) {
   if (privateDesk) {
     const controls = [part('edit'), draftButton, trackingButton];
     renderPrivateUpdates(part('evidence'), record, controls, replaceCard);
+    if (kind === 'refund') renderPrivateRefund(part('evidence'), record, request, replaceCard, updateTimeFormat);
     renderPrivateResolution(part('evidence'), record, controls, replaceCard);
     if (!trackingButton.hidden) {
       const hint = addText(trackingButton.parentElement, 'span', 'Stopping keeps this note and its history.');
@@ -1277,7 +1280,7 @@ function showBrief({ today, now, timeZone, timeZoneRevision, errands: items, fix
 function privateCardEditing(id) {
   const update = localUpdates.get(id);
   const draft = localDrafts.get(id);
-  return openEdits.has(id) || update?.text || update?.nextCheckDate ||
+  return openEdits.has(id) || element(`errand-${id}`)?.querySelector('[data-credit-dirty]') || update?.text || update?.nextCheckDate ||
     (draft?.editable && draft.editable.text !== draft.savedText) || resolutionDrafts.has(id);
 }
 
