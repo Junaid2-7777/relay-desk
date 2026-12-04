@@ -502,3 +502,40 @@ There is also a useful evaluation case here that is better than a polished messa
 **What I’d ship first:** clearer persistence and simulated-queue labels, a copy action for private drafts, then one short recovery example in the walkthrough or demo. I would not build real email sending to solve a wording and ownership problem. The current local drafting and exact-message recovery are useful without it.
 
 **Verified:** Four fresh local browser scenarios; checked draft content after reload and the simulator’s outbox row/attempt counts; **301/301** repository tests passed. No real delivery, user study, or application change.
+
+## Tenth pass: Can you catch a wrong planner suggestion?
+
+I tested the part of Relay Desk that runs before an errand can do anything: turn a note into a goal, a date, and, in practice mode, an optional plan for what evidence to check. The planner can fail without interrupting intake. The harder case is when it answers confidently and part of that answer is wrong. In my test, correcting a wrong reference in the goal did not correct the reference Relay proposed checking.
+
+### What I checked
+
+I ran seven fresh local Chromium sessions at 390 px wide against commit `584d27d`, with the desk clock set to Monday, November 23 in Kolkata. Each used the same synthetic note: the practice library is closing membership `member-126`; look again on Friday. The n8n adapter pointed to a loopback stub, not a live n8n instance, LLM, or actual library. I compared the displayed review fields with the server's saved record and the practice activity ledger.
+
+| Mode | What happened at Review errand |
+| --- | --- |
+| Private desk | Reused the note as the goal, set Friday, November 27, and made no call to the stub. |
+| Practice with fixed rules | Also found Friday and kept the original wording; it did not fill the membership reference. |
+| Authored recorded response | Suggested a shorter goal and the expected date and reference. No call to the stub. |
+| Recorded response with no match | Returned the fixed-rule result with “A local suggestion is ready to review.” |
+| n8n stub never answers | Returned the same local result after the configured 250 ms timeout. Saving still worked. |
+| n8n stub returns malformed JSON | Returned the same local result and notice. Saving still worked. |
+| n8n stub returns a plausible but wrong plan | Accepted the response as a proposal. It suggested Thursday and a different membership. No fallback was shown, which makes sense: the response was well-formed. |
+
+In the three stubbed n8n runs, typing the note made no request. Clicking **Review errand** sent one request containing the full synthetic note, the desk's local date, and the current practice source's label and identifier. The field hint explicitly warned about the transfer before the click. Neither saving the errand nor confirming corrected check details sent the note again in these runs. Previewing did not change the desk records; saving did not add a provider action, effect, or grant. That is good separation between a suggestion and permission. It is not evidence about how a real n8n host retains notes or how a live model performs.
+
+### The wrong answer that looked fixed
+
+1. The stub proposed a goal about `member-456`, a Thursday check date, and a receipt plan for `member-456`.
+2. On the review screen I changed the goal to `member-126` and the date to Friday. The underlying receipt reference was not a separate field on that screen.
+3. Saving stored the corrected goal and date, but opening **Set up a practice check** revealed that **Record reference** was still prefilled with `member-456`.
+4. I could change it to `member-126` and save the agreed check. The saved plan then pointed at `member-126` and still required receipt permission. No provider action, effect, or grant was added by that correction.
+
+This is not an unauthorized action. It is a mismatch between the promise the user sees on the card and the suggested target they see one screen later. Separate approval helps, but a person can reasonably think they already corrected the reference. Don't infer a replacement account or record ID from edited prose. Instead, show proposed evidence separately from the editable goal, or require the user to re-confirm the exact proposed target when the goal changes. On the saved card, distinguish **No check agreed** from **Checking member-126**; show the second only after the required confirmation and permission are in place, with the actual schedule if there is one.
+
+### What I'd change first
+
+1. **Make the second review a visible decision, not a surprise.** The first review could show the proposed source and exact reference, marked *not agreed*, with **Review check details** or **Save without a source check**. The regression test should deliberately pair a wrong proposal with a corrected visible goal and verify the wrong reference cannot pass unnoticed. This applies to configured practice planning, not the private desk.
+2. **Name the fallback next to the draft.** “The planner didn’t return a usable suggestion. You’re reviewing a local draft.” is clearer than “A local suggestion is ready to review,” especially when the header still says **n8n planner**. Keep that header as a configuration label, and label the actual suggestion separately. For a successful response, “Suggested by the planner” does not imply verified evidence.
+3. **Put the destination on the action that sends the note.** The current hint is already specific. Keep it and consider an action label like **Send synthetic note for review** on the configured-only path, with a separate **Review locally** option. After a fallback, clarify that local describes how the result was generated, not whether the preceding request sent the note.
+
+The suite passed **301/301 tests**. I also reran the offline comparison: fixed rules matched **5/12** initial interpretations and authored playback matched **12/12**; both reached **12/12** expected outcomes after the scripted review and permission choices. Those numbers describe an authored rehearsal, not model accuracy or evidence that people will notice a mismatch. The next useful test is to give someone a synthetic note and the wrong prefilled check without coaching, then record whether they can explain what Relay plans to check, correct it, and tell when it is actually allowed to run.
