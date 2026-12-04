@@ -88,10 +88,13 @@ Use a fresh practice household with both **Shop thread** and **Incoming credits*
 
 Use a running practice desk and a second terminal pointed at its practice directory. The operator can choose any synthetic issuer, subject, record type and required status. This rehearsal uses a community centre and a returned key.
 
-1. Run `npm run demo:evidence -- receipt-source practice-centre "Practice community centre"`. Save “I returned the key to the community centre. Can you check on Friday?” In **Set up a practice check**, choose **Watch for a receipt** and enter `practice-centre`, `key-17`, `key-return` and `received`. Confirm the plan and allow the issuer receipt read in **Permissions**.
-2. Run `npm run demo:evidence -- receipt-record practice-centre key-17 acknowledgement pending ack-1`. Select **Check your errands**. The acknowledgement appears as issuer activity and the errand stays open.
-3. Run `npm run demo:evidence -- receipt-offline practice-centre`, then publish the matching record with `npm run demo:evidence -- receipt-record practice-centre key-17 key-return received proof-1`. Check the desk again. It shows the issuer outage and preserves the previous successful check. The fixture's native read log at `/api/fixture/receipt` shows the two failed attempts.
-4. Run `npm run demo:evidence -- receipt-online practice-centre` and check again. The card shows the matching receipt `proof-1`. Compare its issuer and reference with the native record. The receipt timestamp comes from the operator’s `RELAY_CLOCK`.
+1. Register the source with `npm run demo:evidence -- receipt-source practice-centre "Practice community centre"`. Publish its offered proof with `npm run demo:evidence -- receipt-proof-type practice-centre key-return received`, then reload the practice desk.
+2. Save “I returned the key to the community centre. Can you check on Friday?” In **Set up a practice check**, choose **Watch for a receipt** and enter `practice-centre` and `key-17`. Under **Proof offered by this issuer**, choose **key-return · received**. Review the record type and status, save the plan and allow the issuer receipt read in **Permissions**.
+3. Run `npm run demo:evidence -- receipt-record practice-centre key-17 acknowledgement pending ack-1`. Select **Check your errands**. The acknowledgement appears as issuer activity and the errand stays open.
+4. Run `npm run demo:evidence -- receipt-offline practice-centre`, then publish the matching record with `npm run demo:evidence -- receipt-record practice-centre key-17 key-return received proof-1`. Check the desk again. It shows the issuer outage and preserves the previous successful check. The fixture's native read log at `/api/fixture/receipt` shows the two failed attempts.
+5. Run `npm run demo:evidence -- receipt-online practice-centre` and check again. The card shows the matching receipt `proof-1`. Compare its issuer and reference with the native record. The receipt timestamp comes from the operator’s `RELAY_CLOCK`.
+
+The list uses proof types the operator registered for that issuer. Opening or choosing a proof performs zero receipt reads. You can also type a custom **Record type** and **Required status**. If the issuer has no configured source, saving keeps the errand open for a manual follow-up.
 
 ## Track a refund you entered
 

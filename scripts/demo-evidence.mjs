@@ -33,6 +33,7 @@ const actions = new Map([
   ['membership-acknowledged', [() => postMembership(false)]],
   ['membership-closed', [() => postMembership(true)]],
   ['receipt-source', [registerIssuer, 'ISSUER', 'LABEL']],
+  ['receipt-proof-type', [registerProofType, 'ISSUER', 'TYPE', 'STATUS']],
   ['receipt-record', [publishReceipt, 'ISSUER', 'SUBJECT', 'TYPE', 'STATUS', 'RECEIPT_ID']],
   ['receipt-offline', [issuer => issuerAvailability(issuer, false), 'ISSUER']],
   ['receipt-online', [issuer => issuerAvailability(issuer, true), 'ISSUER']]
@@ -257,6 +258,10 @@ function postMembership(closed) {
 
 function registerIssuer(issuer, label) {
   return withFixture(openReceiptFixture, 'providers.sqlite', fixture => fixture.putSource({ issuer, label }));
+}
+
+function registerProofType(issuer, type, status) {
+  return withFixture(openReceiptFixture, 'providers.sqlite', fixture => fixture.putProofType({ issuer, type, status }));
 }
 
 function publishReceipt(issuer, subject, type, status, id) {

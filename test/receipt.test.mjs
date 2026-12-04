@@ -12,6 +12,7 @@ const occurredAt = '2026-11-23T11:00:00+05:30';
 const now = new Date('2026-11-23T06:00:00Z');
 const practicePlan = { issuer: practiceReceiptSource.issuer, subject: 'membership-207', type: 'membership', status: 'closed' };
 const closure = { ...practicePlan, id: 'closure-1', occurredAt };
+const libraryCatalogEntry = { ...practiceReceiptSource, proofTypes: [{ type: 'receipt', status: 'closed' }] };
 
 function setup(t, clock = () => now) {
   const dataDir = mkdtempSync(join(tmpdir(), 'relay-receipt-'));
@@ -23,6 +24,61 @@ function setup(t, clock = () => now) {
   fixture.reset();
   return fixture;
 }
+
+test('opening a pre-catalog database preserves receipts and adds only published library metadata', t => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'relay-legacy-receipts-'));
+  const issuer = { issuer: 'practice-lockers', label: 'Practice lockers' };
+  const legacyReceipt = { ...closure, issuer: issuer.issuer };
+  const legacy = new DatabaseSync(join(dataDir, 'providers.sqlite'));
+  try {
+    legacy.exec(`
+      CREATE TABLE receipt_sources (issuer TEXT PRIMARY KEY, label TEXT NOT NULL) STRICT;
+      CREATE TABLE receipt_records (
+        issuer TEXT NOT NULL REFERENCES receipt_sources(issuer), id TEXT NOT NULL, subject TEXT NOT NULL,
+        type TEXT NOT NULL, status TEXT NOT NULL, occurredAt TEXT NOT NULL, fields TEXT, PRIMARY KEY (issuer, id)
+      ) STRICT;
+    `);
+    const insertSource = legacy.prepare('INSERT INTO receipt_sources VALUES (?, ?)');
+    insertSource.run(practiceReceiptSource.issuer, practiceReceiptSource.label);
+    insertSource.run(issuer.issuer, issuer.label);
+    legacy.prepare('INSERT INTO receipt_records VALUES (?, ?, ?, ?, ?, ?, NULL)').run(
+      legacyReceipt.issuer, legacyReceipt.id, legacyReceipt.subject, legacyReceipt.type,
+      legacyReceipt.status, legacyReceipt.occurredAt
+    );
+  } finally {
+    legacy.close();
+  }
+  const fixture = openReceiptFixture({ dataDir, clock: () => now });
+  t.after(() => {
+    fixture.close();
+    rmSync(dataDir, { force: true, recursive: true });
+  });
+
+  assert.deepEqual(fixture.sources(), [libraryCatalogEntry, issuer]);
+  const proof = { type: 'card-return', status: 'accepted' };
+  fixture.putProofType({ issuer: issuer.issuer, ...proof });
+  assert.deepEqual(fixture.sources(), [libraryCatalogEntry, { ...issuer, proofTypes: [proof] }]);
+  assert.deepEqual(fixture.inspect().reads, []);
+  assert.deepEqual(fixture.read(legacyReceipt), [legacyReceipt]);
+});
+
+test('proof metadata is issuer-scoped, trimmed and idempotent, and reset restores only the practice catalog', t => {
+  const fixture = setup(t);
+  const source = fixture.putSource({ issuer: 'practice-lockers', label: 'Practice lockers' });
+  const proof = { type: 'key-return', status: 'accepted' };
+  fixture.putReceipt({ ...closure, issuer: source.issuer, subject: 'another-synthetic-subject' });
+  fixture.putProofType({ issuer: ` ${source.issuer} `, type: ` ${proof.type} `, status: ` ${proof.status} ` });
+  fixture.putProofType({ issuer: source.issuer, ...proof });
+  assert.throws(() => fixture.putProofType({ issuer: 'unregistered', ...proof }), ReceiptPlanError);
+
+  assert.deepEqual(fixture.sources(), [libraryCatalogEntry, { ...source, proofTypes: [proof] }]);
+  assert.deepEqual(fixture.inspect().reads, []);
+  fixture.reset();
+  assert.deepEqual(fixture.sources(), [libraryCatalogEntry]);
+  fixture.putSource(source);
+  assert.deepEqual(fixture.sources(), [libraryCatalogEntry, source]);
+  assert.deepEqual(fixture.inspect().receipts, []);
+});
 
 test('a scoped read excludes other issuers and subjects and rejects unregistered access', t => {
   const fixture = setup(t);

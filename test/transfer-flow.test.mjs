@@ -253,6 +253,11 @@ test('a disconnected issuer preserves the last successful check and cannot verif
   assert.deepEqual(desk.publish('receipt-source', plan.issuer, 'Practice fitness office'), {
     issuer: plan.issuer, label: 'Practice fitness office'
   });
+  assert.deepEqual(desk.publish('receipt-proof-type', plan.issuer, plan.type, plan.status), {
+    issuer: plan.issuer, type: plan.type, status: plan.status
+  });
+  const advertised = (await desk.brief()).receiptSources.find(row => row.issuer === plan.issuer);
+  assert.deepEqual(advertised.proofTypes, [{ type: plan.type, status: plan.status }]);
   const available = recordFrom(await desk.checkpoint('discover'), saved.id);
   assert.equal(available.owner, 'Practice fitness office');
   assert.equal(available.issue, 'receipt-permission');

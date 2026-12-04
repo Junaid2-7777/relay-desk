@@ -400,6 +400,79 @@ test('correct a plausible planner target before agreeing and granting its issuer
   assert.deepEqual(plannerNotes, [note, secondNote]);
 });
 
+test('choose a registered issuer proof or keep a custom check without reading any records', { timeout: 60_000 }, async t => {
+  const { page, dataDir, origin } = await openDesk(t, { name: 'receipt-proof-choices', width: 320, householdMode: true, warm: false });
+  const issuer = 'practice-centre';
+  const operator = openReceiptFixture({ dataDir, clock: () => new Date(monday) });
+  try {
+    operator.putSource({ issuer, label: 'Practice community centre' });
+    operator.putProofType({ issuer, type: 'key-return', status: 'received' });
+    operator.putReceipt({ issuer, subject: 'other-person', type: 'unlisted', status: 'signed', id: 'another-receipt', occurredAt: monday });
+  } finally {
+    operator.close();
+  }
+  await page.reload();
+  const goal = 'Confirm the community centre received my key';
+  const card = await savePrivateErrand(page, { note: 'I returned a key. Can you check on Friday?', goal });
+  await card.getByText('Set up a practice check', { exact: true }).click();
+  const capability = card.getByLabel('What should Relay do?');
+  await capability.selectOption('receipt');
+  const source = card.getByLabel('Issuer identifier');
+  const choices = card.getByLabel('Proof offered by this issuer');
+  const type = card.getByLabel('Record type');
+  const status = card.getByLabel('Required status');
+  await source.fill(issuer);
+  await card.getByLabel('Record reference').fill('key-17');
+  assert.deepEqual(await choices.locator('option').allTextContents(), ['Choose a proof or enter your own', 'key-return · received']);
+  assert.equal(await choices.inputValue(), '');
+  await choices.focus();
+  await choices.press('ArrowDown');
+  assert.equal(await type.inputValue(), 'key-return');
+  assert.equal(await status.inputValue(), 'received');
+  await source.fill(' practice-centre ');
+  await capability.selectOption('visit');
+  await capability.selectOption('receipt');
+  assert.equal(await choices.locator('option:checked').textContent(), 'key-return · received');
+  await source.fill('library-practice');
+  assert.equal(await type.inputValue(), '');
+  assert.equal(await status.inputValue(), '');
+  await choices.selectOption({ label: 'receipt · closed' });
+  await choices.selectOption('');
+  assert.equal(await status.inputValue(), '');
+  await type.fill('custom-key');
+  await status.fill('accepted');
+  await source.fill(issuer);
+  await capability.selectOption('refund');
+  await capability.selectOption('receipt');
+  assert.equal(await type.inputValue(), 'custom-key');
+  assert.equal(await status.inputValue(), 'accepted');
+  assert.equal(await choices.inputValue(), '');
+  await choices.selectOption({ label: 'key-return · received' });
+  await card.getByRole('button', { name: 'Save agreed check' }).click();
+  await card.getByText('Required proof', { exact: true }).waitFor();
+  const readRecord = async () => (await readLocal(page, origin, '/api/desk')).errands.find(row => row.goal === goal);
+  const saved = await readRecord();
+  assert.deepEqual(saved.receiptPlan, { issuer, subject: 'key-17', type: 'key-return', status: 'received', available: true });
+  assert.deepEqual(saved.grants, {});
+
+  await card.getByText('Edit receipt check', { exact: true }).click();
+  assert.equal(await choices.locator('option:checked').textContent(), 'key-return · received');
+  await source.fill('unavailable-office');
+  assert.equal(await choices.isVisible(), false);
+  assert.equal(await type.inputValue(), '');
+  assert.equal(await status.inputValue(), '');
+  await type.fill('dropoff');
+  await status.fill('signed');
+  await card.getByRole('button', { name: 'Save receipt check' }).click();
+  await card.getByText('dropoff · signed', { exact: true }).waitFor();
+  const pending = await readRecord();
+  assert.equal(pending.issue, 'evidence-needed');
+  assert.equal(pending.status, 'open');
+  assert.equal(pending.receiptPlan.available, false);
+  assert.deepEqual(pending.grants, {});
+  assert.deepEqual((await readLocal(page, origin, '/api/fixture/receipt')).reads, []);
+});
+
 test('recognize two saved refund notes and show due errands by keyboard', { timeout: 60_000 }, async t => {
   const { page, clock, origin } = await openDesk(t, { name: 'private-return-refunds', width: 320 });
   const lampNote = 'Blue River promised to refund the lamp. I want to check on Friday.';

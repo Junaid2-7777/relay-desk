@@ -338,6 +338,56 @@ export function renderHousehold(panel, list, record, run, deskTime) {
   if (record.status !== 'stopped') renderAccess(panel, record, run, deskTime);
 }
 
+function showReceiptProofChoices(form, sources, recordId, draft) {
+  const issuer = form.elements.namedItem('issuer');
+  const type = form.elements.namedItem('type');
+  const status = form.elements.namedItem('status');
+  const group = document.createElement('div');
+  const label = addText(group, 'label', 'Proof offered by this issuer');
+  const choices = document.createElement('select');
+  choices.id = `receipt-proofs-${recordId}`;
+  label.htmlFor = choices.id;
+  group.append(choices);
+  form.querySelector(`label[for="${CSS.escape(type.id)}"]`).before(group);
+  let rules = [];
+  let currentIssuer;
+  function clearChoice() {
+    if (draft.proofChoice && draft.proofChoice.type === type.value && draft.proofChoice.status === status.value) {
+      type.value = '';
+      status.value = '';
+    }
+    delete draft.proofChoice;
+  }
+  function refresh() {
+    const nextIssuer = issuer.value.trim();
+    if (nextIssuer === currentIssuer) return;
+    currentIssuer = nextIssuer;
+    rules = sources.find(source => source.issuer === currentIssuer)?.proofTypes ?? [];
+    if (draft.proofChoice && draft.proofChoice.issuer !== currentIssuer) clearChoice();
+    group.hidden = rules.length === 0;
+    choices.replaceChildren();
+    addText(choices, 'option', 'Choose a proof or enter your own').value = '';
+    for (const [index, rule] of rules.entries()) {
+      const option = addText(choices, 'option', `${rule.type} · ${rule.status}`);
+      option.value = String(index);
+      if (draft.proofChoice?.type === rule.type && draft.proofChoice.status === rule.status) option.selected = true;
+    }
+  }
+  issuer.addEventListener('input', refresh);
+  issuer.addEventListener('change', refresh);
+  choices.addEventListener('change', () => {
+    const rule = choices.value === '' ? undefined : rules[Number(choices.value)];
+    if (!rule) return clearChoice();
+    draft.proofChoice = { issuer: currentIssuer, ...rule };
+    type.value = rule.type;
+    status.value = rule.status;
+  });
+  for (const field of [type, status]) {
+    field.addEventListener('input', () => { delete draft.proofChoice; choices.value = ''; });
+  }
+  refresh();
+}
+
 export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   const editingVisit = record.visitPlanEditable === true;
   const editingRefund = Boolean(record.refund);
@@ -393,6 +443,7 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
   const drafts = new Map();
   const formValues = () => Object.fromEntries(new FormData(form));
   let visibleCapability;
+  let rebuildingFields = false;
   function appendField(parent, name, label, type, value) {
     const tag = addText(parent, 'label', label);
     const input = document.createElement('input');
@@ -413,6 +464,7 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     }
   }
   function showFields() {
+    rebuildingFields = true;
     visibleCapability = select.value;
     fields.replaceChildren();
     if (select.value === 'receipt' && sources.length) {
@@ -439,17 +491,25 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
         appendField(fields, `${name}Time`, `${label} time (IST)`, 'time', time);
       }
     }
-    const saved = drafts.get(visibleCapability);
-    if (!saved) {
+    let draft = drafts.get(visibleCapability);
+    if (!draft) {
       const values = formValues();
-      drafts.set(visibleCapability, { initial: JSON.stringify(values), values });
-      return;
+      draft = { initial: JSON.stringify(values), values };
+      const agreed = record.receiptPlan;
+      if (visibleCapability === 'receipt' && agreed && sources.find(source => source.issuer === agreed.issuer)
+        ?.proofTypes?.some(rule => rule.type === agreed.type && rule.status === agreed.status)) {
+        draft.proofChoice = agreed;
+      }
+      drafts.set(visibleCapability, draft);
+    } else {
+      for (const [name, value] of Object.entries(draft.values)) {
+        const input = form.elements.namedItem(name);
+        input.value = value;
+        if (input.type !== 'text') input.dispatchEvent(new Event('input'));
+      }
     }
-    for (const [name, value] of Object.entries(saved.values)) {
-      const input = form.elements.namedItem(name);
-      input.value = value;
-      if (input.type !== 'text') input.dispatchEvent(new Event('input'));
-    }
+    if (select.value === 'receipt') showReceiptProofChoices(form, sources, record.id, draft);
+    rebuildingFields = false;
   }
   select.addEventListener('change', () => {
     drafts.get(visibleCapability).values = formValues();
@@ -465,6 +525,8 @@ export function renderPracticeSetup(panel, record, sources, run, onEdit) {
     summary.focus();
   });
   function updateDraftState() {
+    // Removing a focused input can fire change while the next set of fields is still being built.
+    if (rebuildingFields) return;
     drafts.get(visibleCapability).values = formValues();
     const dirty = select.value !== initialCapability || [...drafts.values()].some(draft => JSON.stringify(draft.values) !== draft.initial);
     discard.hidden = !dirty;
