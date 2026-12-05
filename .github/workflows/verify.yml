@@ -67,6 +67,7 @@ jobs:
         timeout-minutes: 3
         run: |
           node website/build.mjs
+          node website/check-opening.mjs
           node website/check-lab.mjs
           node website/check-walkthrough.mjs
       - name: Keep the reports and browser traces

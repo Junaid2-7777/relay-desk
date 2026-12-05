@@ -20,6 +20,7 @@ The browser checks exercise the practice scenarios and walk from the product sit
 ```sh
 npm ci
 npx playwright-core install --only-shell chromium
+node website/check-opening.mjs
 node website/check-lab.mjs
 node website/check-walkthrough.mjs
 ```
@@ -36,7 +37,9 @@ The homepage opens with three paper sculptures made with the built-in ImageGen t
 
 The art direction draws on WAKA WAKA’s object photography, Lusion’s reactive composition, and the scene pacing of The Boat. All three received Awwwards Site of the Day. [WAKA WAKA](https://www.awwwards.com/sites/waka-waka) · [Lusion v3](https://www.awwwards.com/sites/lusion-v3) · [The Boat](https://www.awwwards.com/sites/the-boat)
 
-The build combines the authored homepage styles into one stylesheet. The hero entrance, case changes, receipt lighting and receipt transitions respect the visitor’s reduced-motion preference. Supporting browsers also animate the wordmark between site pages. The archive folio behind the interactive receipt uses a separate crop for phones. [Desktop folio](assets/hero-archive.webp) · [Phone folio](assets/hero-archive-small.webp)
+On a fresh visit, the folded cover displays progress as the responsive images, typefaces and practice record settle. It turns away when they are ready. Skip intro and Escape open the desk immediately. A five-second deadline releases a stalled load. Reduced-motion visits, section links and same-tab returns open directly. The build embeds the cover’s markup, styles and bootstrap in the first response and checks their hashes against the deployment policy. [Opening cover](opening.html) · [Deployment policy](../vercel.json)
+
+Native scroll timelines move the sculpture within its frame, lift the mounted desk print and separate the bill from its carbon copy. Text and controls remain available with motion reduced and in browsers without scroll timelines. The archive folio behind the interactive receipt uses a separate crop for phones. [Desktop folio](assets/hero-archive.webp) · [Phone folio](assets/hero-archive-small.webp)
 
 The walkthrough has its own light cover made with the built-in OpenAI ImageGen tool. Both pages have share previews rendered from their cover art and product typography. [Walkthrough cover](assets/walkthrough-cover.webp) · [Phone cover](assets/walkthrough-cover-small.webp) · [Product share image](assets/share-home.jpg) · [Walkthrough share image](assets/share-walkthrough.jpg)
 
