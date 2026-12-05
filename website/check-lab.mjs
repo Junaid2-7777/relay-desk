@@ -24,7 +24,7 @@ function fact(panel, term) {
 
 async function checkStudyArt(page, fileName) {
   await page.waitForFunction(expected => {
-    const art = document.querySelector('img.hero-art, .hero-art img');
+    const art = document.querySelector('.hero-art [aria-hidden="false"] img');
     return art?.complete && art.naturalWidth > 0 && art.currentSrc.endsWith(`/assets/${expected}`);
   }, fileName);
 }

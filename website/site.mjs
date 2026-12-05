@@ -1,3 +1,5 @@
+import { practiceReady } from './lab.mjs';
+
 const setupCopy = document.querySelector('[data-copy-setup]');
 const commands = document.querySelector('[data-setup-commands]');
 const copyLabel = document.querySelector('[data-copy-label]');
@@ -73,53 +75,58 @@ compactHeader.addEventListener('change', () => setMenu(false));
 const studies = {
   refund: {
     title: 'The paper trail',
-    label: 'Try the refund case',
-    alt: 'Layers of ivory and violet paper curl into a continuous ribbon.'
+    label: 'Try the refund case'
   },
   bill: {
     title: 'A change in terms',
-    label: 'Try the bill case',
-    alt: 'Two pleated paper fans overlap in ivory, lilac and peach.'
+    label: 'Try the bill case'
   },
   scholarship: {
     title: 'The next checkpoint',
-    label: 'Try the scholarship case',
-    alt: 'A strip of ivory paper rises over three steps of lilac carbon paper.'
+    label: 'Try the scholarship case'
   }
 };
 const studyIndex = document.querySelector('.study-index');
 const studyButtons = [...studyIndex.querySelectorAll('[data-study]')];
-const art = document.querySelector('.hero-art img');
-const mobileArt = document.querySelector('.hero-art source');
+const plates = [...document.querySelectorAll('[data-plate]')];
 const caseLink = document.querySelector('#study-case-link');
 const caseLabel = caseLink.querySelector('[data-case-label]');
 const studyTitle = document.querySelector('[data-study-title]');
 const studyCount = document.querySelector('[data-study-count]');
 
 for (const [index, button] of studyButtons.entries()) {
-  button.addEventListener('click', () => {
+  button.addEventListener('click', async () => {
     const key = button.dataset.study;
     if (key === caseLink.dataset.openCase) return;
     const study = studies[key];
     for (const other of studyButtons) other.setAttribute('aria-pressed', String(other === button));
     caseLink.dataset.openCase = key;
     caseLabel.textContent = study.label;
+    const picture = plates.find(plate => plate.dataset.plate === key);
+    const image = picture.querySelector('img');
+    try {
+      await image.decode();
+    } catch {
+      if (caseLink.dataset.openCase === key) studyTitle.textContent = 'Artwork unavailable';
+      return;
+    }
+    if (caseLink.dataset.openCase !== key) return;
+    for (const plate of plates) plate.setAttribute('aria-hidden', String(plate !== picture));
     studyTitle.textContent = study.title;
     studyCount.textContent = `Fig. ${String(index + 1).padStart(2, '0')}`;
-    art.alt = study.alt;
-    mobileArt.srcset = `./assets/case-${key}-small.webp`;
-    art.src = `./assets/case-${key}.webp`;
   });
 }
-art.addEventListener('load', () => {
-  if (!motion.matches || !studyIndex.contains(document.activeElement)) return;
-  art.animate([{ opacity: .7, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
-    { duration: 400, easing: 'ease-out' });
-});
 studyIndex.hidden = false;
 
 function syncHeaderOffset() {
-  document.documentElement.style.setProperty('--header-offset', `${header.getBoundingClientRect().height}px`);
+  const offset = header.getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--header-offset', `${offset}px`);
+  const y = window.scrollY;
+  for (const entry of sectionLinks) {
+    const gap = Number.parseFloat(getComputedStyle(entry.section).scrollMarginBlockStart) || 0;
+    entry.start = y + entry.section.getBoundingClientRect().top - offset - gap - 2;
+  }
+  scrollDistance = document.documentElement.scrollHeight - window.innerHeight;
   queueNavigationUpdate();
 }
 
@@ -128,20 +135,19 @@ const sectionLinks = [...header.querySelectorAll('[data-section-link]')]
   .filter(({ section }) => section);
 let currentLink;
 let navigationFrame = 0;
+let scrollDistance = 0;
 
 function updateNavigation() {
   navigationFrame = 0;
-  const headerBottom = header.getBoundingClientRect().bottom;
-  const scrolled = window.scrollY > 12;
-  const distance = document.documentElement.scrollHeight - window.innerHeight;
-  const amount = distance > 0 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0;
+  const y = window.scrollY;
+  const scrolled = y > 12;
+  const amount = scrollDistance > 0 ? Math.min(1, Math.max(0, y / scrollDistance)) : 0;
   progress.style.setProperty('--reading-progress', amount.toFixed(4));
   let nextLink;
-  for (const { link, section } of sectionLinks) {
-    const gap = Number.parseFloat(getComputedStyle(section).scrollMarginBlockStart) || 0;
-    if (section.getBoundingClientRect().top <= headerBottom + gap + 2) nextLink = link;
+  for (const { link, start } of sectionLinks) {
+    if (y >= start) nextLink = link;
   }
-  if (scrolled && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) {
+  if (scrolled && y >= scrollDistance - 1) {
     nextLink = sectionLinks.at(-1)?.link;
   }
 
@@ -157,12 +163,14 @@ function queueNavigationUpdate() {
 }
 
 window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
-window.addEventListener('resize', queueNavigationUpdate);
-window.addEventListener('pageshow', queueNavigationUpdate);
+window.addEventListener('resize', syncHeaderOffset);
+window.addEventListener('pageshow', syncHeaderOffset);
 window.addEventListener('hashchange', queueNavigationUpdate);
 if ('ResizeObserver' in window) {
-  new ResizeObserver(syncHeaderOffset).observe(header);
-  new ResizeObserver(queueNavigationUpdate).observe(document.body);
+  const layout = new ResizeObserver(syncHeaderOffset);
+  layout.observe(header);
+  layout.observe(document.body);
+  for (const section of document.querySelectorAll('main > section')) layout.observe(section);
 }
 syncHeaderOffset();
 
@@ -200,10 +208,31 @@ if (enterTargets.length && 'IntersectionObserver' in window) {
   updateMotionPreference();
 }
 
-const initialNavigation = performance.getEntriesByType('navigation')[0];
-if (motion.matches && window.scrollY < 24 && !window.location.hash && initialNavigation?.type !== 'back_forward') {
-  document.documentElement.setAttribute('data-hero-arrival', '');
+async function prepareOpening() {
+  const root = document.documentElement;
+  if (root.dataset.opening !== 'loading') return;
+  const count = document.querySelector('[data-opening-count]');
+  const jacket = new Image();
+  jacket.src = matchMedia('(max-width: 550px)').matches ? './assets/carbon-cover-small.webp' : './assets/carbon-cover.webp';
+  const fonts = ['1em "Instrument Serif"', 'italic 1em "Instrument Serif"',
+    '1em "Atkinson Hyperlegible Next"', '700 1em "Barlow Semi Condensed"'];
+  const pageLoaded = document.readyState === 'complete' ? Promise.resolve() :
+    new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+  const work = [
+    ...Array.from(document.images, image => image.decode()), jacket.decode(),
+    ...fonts.map(font => document.fonts.load(font)), practiceReady, pageLoaded
+  ];
+  let settled = 0;
+  function advance() {
+    if (root.dataset.opening !== 'loading') return;
+    const fraction = ++settled / work.length;
+    root.style.setProperty('--opening-progress', String(fraction));
+    count.textContent = String(Math.round(fraction * 100));
+  }
+  await Promise.all(work.map(task => task.then(advance, advance)));
+  if (root.dataset.opening === 'loading') document.dispatchEvent(new Event('desk-ready'));
 }
+prepareOpening();
 
 const stage = document.querySelector('.demo-stage');
 const precisePointer = window.matchMedia('(hover: hover) and (pointer: fine)');

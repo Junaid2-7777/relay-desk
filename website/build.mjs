@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +55,21 @@ function insertMarkup(template, marker, markup) {
   return parts.join(markup);
 }
 
+// Pin the two first-paint blocks in the existing CSP. Normalize checkouts on Windows.
+async function openingMarkup() {
+  const [stylesheet, script, cover, config] = await Promise.all([
+    readFile(join(site, 'opening.css'), 'utf8'), readFile(join(site, 'opening.js'), 'utf8'),
+    readFile(join(site, 'opening.html'), 'utf8'), readFile(join(site, '../vercel.json'), 'utf8')
+  ]);
+  const policy = JSON.parse(config).headers[0].headers.find(entry => entry.key === 'Content-Security-Policy').value;
+  const blocks = [stylesheet, script].map(source => source.replaceAll('\r\n', '\n').trim());
+  for (const block of blocks) {
+    const hash = createHash('sha256').update(block).digest('base64');
+    assert.ok(policy.includes(`'sha256-${hash}'`), `Pin the opening block in vercel.json with 'sha256-${hash}'.`);
+  }
+  return { head: `<style>${blocks[0]}</style>\n  <script>${blocks[1]}</script>`, cover };
+}
+
 async function publish(staged, workspace) {
   const previous = join(workspace, 'previous');
   let hasPrevious = false;
@@ -97,7 +113,9 @@ async function buildWebsite() {
     ]);
     const includeOptIn = (page, heading) => insertMarkup(page, navigationMarker, `${navigationOptIn}
   <link rel="expect" href="#${heading}" blocking="render" media="(prefers-reduced-motion: no-preference)">`);
-    const landingPage = includeOptIn(landingTemplate, 'hero-title');
+    const opening = await openingMarkup();
+    const landingHead = insertMarkup(landingTemplate, '<!-- opening-bootstrap -->', opening.head);
+    const landingPage = includeOptIn(insertMarkup(landingHead, '<!-- opening-cover -->', opening.cover), 'desk-opening');
     const linkedPractice = insertMarkup(includeOptIn(practicePage, 'title'), practiceHome, 'href="../"');
     const walkthroughPage = insertMarkup(includeOptIn(walkthroughTemplate, 'tour-title'), tourChaptersMarker, tourChapters);
     const samplePage = includeOptIn(await readFile(join(site, 'sample', 'index.html'), 'utf8'), 'sample-title');

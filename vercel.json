@@ -14,7 +14,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; style-src 'self' 'sha256-PeuQIPqN8/czYGIq6iWh8k4es/Y8TnZzvCBeixBKSWE='; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-dyumGldtDYTm1AH1Wa0xG4bgNQrvUBli/+f4dXtmXUo='; style-src 'self' 'sha256-qa+qL8INUXkPV69799zzGdbHEb1vzL6dJI2nx9vm+/s=' 'sha256-PeuQIPqN8/czYGIq6iWh8k4es/Y8TnZzvCBeixBKSWE='; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Permissions-Policy", "value": "camera=(), geolocation=(), microphone=()" }

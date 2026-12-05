@@ -279,7 +279,7 @@ function mount(root) {
 
   panel.tabIndex = 0;
   select(selected);
-  load();
+  return load();
 }
 
-for (const root of document.querySelectorAll('[data-lab]')) mount(root);
+export const practiceReady = Promise.all(Array.from(document.querySelectorAll('[data-lab]'), mount));
