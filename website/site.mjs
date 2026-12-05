@@ -43,6 +43,8 @@ function setMenu(open) {
   menuToggle.setAttribute('aria-expanded', String(open));
   menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
   header.toggleAttribute('data-menu-open', open);
+  // Fragment links use the collapsed header height during their default click action.
+  syncHeaderOffset();
 }
 
 menuToggle.hidden = false;

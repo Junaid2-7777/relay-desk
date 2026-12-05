@@ -22,6 +22,13 @@ function fact(panel, term) {
   return panel.locator('dt').filter({ hasText: new RegExp(`^${term}$`) }).locator('..').locator('dd').textContent();
 }
 
+async function checkStudyArt(page, fileName) {
+  await page.waitForFunction(expected => {
+    const art = document.querySelector('img.hero-art, .hero-art img');
+    return art?.complete && art.naturalWidth > 0 && art.currentSrc.endsWith(`/assets/${expected}`);
+  }, fileName);
+}
+
 async function visit(width, url, { beforeOpen, reducedMotion = 'reduce' } = {}) {
   const context = await browser.newContext({
     viewport: { width, height: 850 },
@@ -84,6 +91,22 @@ try {
   await arriving.page.close();
 
   const { page, errors } = await visit(320, url);
+  const menuButton = page.locator('.menu-toggle');
+  const phoneMenu = page.getByRole('banner').locator('#site-menu');
+  assert.equal(await phoneMenu.isVisible(), false);
+  await menuButton.press('Enter');
+  const howLink = phoneMenu.getByRole('link', { name: 'How it works' });
+  assert.equal(await focused(howLink), true);
+  await howLink.press('Escape');
+  assert.equal(await menuButton.getAttribute('aria-expanded'), 'false');
+  assert.equal(await focused(menuButton), true);
+  await menuButton.press('Enter');
+  await followSection(page, howLink, '#how');
+  assert.equal(await phoneMenu.isVisible(), false);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  assert.ok(await page.locator('.brand .compact-mark').evaluate(mark => mark.getBoundingClientRect().width >= 16));
+  await page.evaluate(() => document.documentElement.style.removeProperty('font-size'));
   for (const path of ['./.env', './api/errands', './vercel.json']) {
     assert.equal((await page.request.get(new URL(path, url).href)).status(), 404);
   }
@@ -95,7 +118,21 @@ try {
   await visible(panel.getByRole('heading', { name: 'Waiting for credit' }));
   await visible(panel.getByText('Sample records · Open', { exact: true }));
   assert.equal(await page.locator('html[data-hero-arrival]').count(), 0);
-  assert.match(await page.locator('.desk-photo img').evaluate(image => image.currentSrc), /hero-archive-small\.webp$/u);
+  await checkStudyArt(page, 'case-refund-small.webp');
+  assert.equal(await page.locator('[data-study="refund"]').getAttribute('aria-pressed'), 'true');
+  const studyLink = page.locator('#study-case-link');
+  for (const study of ['bill', 'scholarship', 'refund']) {
+    const button = page.locator(`button[data-study="${study}"]`);
+    await button.press('Enter');
+    assert.equal(await focused(button), true);
+    assert.equal(await button.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('button[data-study][aria-pressed="true"]').count(), 1);
+    await checkStudyArt(page, `case-${study}-small.webp`);
+    assert.equal(await studyLink.evaluate(link => link.hash), '#try');
+    await studyLink.press('Enter');
+    await page.waitForURL(address => address.hash === '#try');
+    assert.equal(await lab.locator(`[data-lab-tab="${study}"]`).getAttribute('aria-selected'), 'true');
+  }
 
   await refund.press('ArrowRight');
   assert.equal(await focused(bill), true);
@@ -203,9 +240,11 @@ try {
   assert.equal(await header.locator('[data-section-link][aria-current="location"]').count(), 0);
   await showcasePage.locator('html[data-hero-arrival]').waitFor({ state: 'attached' });
   assert.equal(await showcasePage.locator('.hero-line > span').first().evaluate(line => getComputedStyle(line).animationName), 'headline-arrive');
+  await checkStudyArt(showcasePage, 'case-refund.webp');
   const stage = showcasePage.locator('.demo-stage');
+  await stage.scrollIntoViewIfNeeded();
   const bounds = await stage.boundingBox();
-  await showcasePage.mouse.move(bounds.x + bounds.width * .72, bounds.y + 35);
+  await showcasePage.mouse.move(bounds.x + bounds.width * .72, bounds.y + bounds.height / 2);
   await showcasePage.locator('.demo-stage[data-lit]').waitFor({ state: 'attached' });
   assert.notEqual(await stage.evaluate(node => node.style.getPropertyValue('--photo-x')), '0.0px');
   await showcasePage.mouse.move(5, 8);
@@ -259,7 +298,7 @@ try {
   await header.locator('[data-section-link][href="#how"][aria-current="location"]').waitFor({ state: 'attached' });
   assert.deepEqual(showcase.errors, []);
 
-  console.log('Verified all three demos, receipt motion, hero lighting, reading progress, section reveals, sticky navigation, setup copy, footer links and reduced motion.');
+  console.log('Verified responsive case artwork, keyboard study selection, all three demos, receipt lighting and motion, reading progress, section reveals, sticky navigation, setup copy, footer links and reduced motion.');
 } finally {
   await browser?.close();
   if (server) {
