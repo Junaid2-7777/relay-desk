@@ -35,6 +35,87 @@ for (const link of document.querySelectorAll('[data-open-case]')) {
 const header = document.querySelector('.site-header');
 const progress = header.querySelector('.reading-progress');
 const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+const menuToggle = header.querySelector('.menu-toggle');
+const menu = header.querySelector('#site-menu');
+const compactHeader = window.matchMedia('(max-width: 700px)');
+
+function setMenu(open) {
+  menuToggle.setAttribute('aria-expanded', String(open));
+  menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+  header.toggleAttribute('data-menu-open', open);
+}
+
+menuToggle.hidden = false;
+header.setAttribute('data-menu-ready', '');
+menuToggle.addEventListener('click', () => {
+  const opening = !header.hasAttribute('data-menu-open');
+  setMenu(opening);
+  if (opening) menu.querySelector('a').focus();
+});
+menu.addEventListener('click', event => {
+  if (event.target.closest('a')) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !header.hasAttribute('data-menu-open')) return;
+  setMenu(false);
+  menuToggle.focus();
+});
+header.addEventListener('focusout', event => {
+  if (event.relatedTarget && !header.contains(event.relatedTarget)) setMenu(false);
+});
+document.addEventListener('pointerdown', event => {
+  if (header.hasAttribute('data-menu-open') && !header.contains(event.target)) setMenu(false);
+});
+compactHeader.addEventListener('change', () => setMenu(false));
+
+const studies = {
+  refund: {
+    title: 'The paper trail',
+    label: 'Try the refund case',
+    alt: 'Layers of ivory and violet paper curl into a continuous ribbon.'
+  },
+  bill: {
+    title: 'A change in terms',
+    label: 'Try the bill case',
+    alt: 'Two pleated paper fans overlap in ivory, lilac and peach.'
+  },
+  scholarship: {
+    title: 'The next checkpoint',
+    label: 'Try the scholarship case',
+    alt: 'A strip of ivory paper rises over three steps of lilac carbon paper.'
+  }
+};
+const studyIndex = document.querySelector('.study-index');
+const studyButtons = [...studyIndex.querySelectorAll('[data-study]')];
+const art = document.querySelector('.hero-art img');
+const mobileArt = document.querySelector('.hero-art source');
+const caseLink = document.querySelector('#study-case-link');
+const caseLabel = caseLink.querySelector('[data-case-label]');
+const studyTitle = document.querySelector('[data-study-title]');
+const studyCount = document.querySelector('[data-study-count]');
+
+for (const [index, button] of studyButtons.entries()) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.study;
+    if (key === caseLink.dataset.openCase) return;
+    const study = studies[key];
+    for (const other of studyButtons) other.setAttribute('aria-pressed', String(other === button));
+    caseLink.dataset.openCase = key;
+    caseLabel.textContent = study.label;
+    studyTitle.textContent = study.title;
+    studyCount.textContent = `Fig. ${String(index + 1).padStart(2, '0')}`;
+    art.alt = study.alt;
+    mobileArt.srcset = `./assets/case-${key}-small.webp`;
+    art.src = `./assets/case-${key}.webp`;
+  });
+}
+art.addEventListener('load', () => {
+  if (!motion.matches || !studyIndex.contains(document.activeElement)) return;
+  art.animate([{ opacity: .7, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 400, easing: 'ease-out' });
+});
+studyIndex.hidden = false;
+
 function syncHeaderOffset() {
   document.documentElement.style.setProperty('--header-offset', `${header.getBoundingClientRect().height}px`);
   queueNavigationUpdate();

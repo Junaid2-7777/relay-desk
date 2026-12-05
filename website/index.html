@@ -8,18 +8,19 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://relay-desk-site.vercel.app/">
   <meta property="og:site_name" content="Relay Desk">
-  <meta property="og:title" content="Relay Desk — Still waiting on that refund?">
+  <meta property="og:title" content="Relay Desk — Loose ends, in order.">
   <meta property="og:description" content="Keep the next check and the proof for everyday errands. Try a refund, a bill or a scholarship follow-up.">
   <meta property="og:image" content="https://relay-desk-site.vercel.app/assets/share-home.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Relay Desk on a dark paper background, next to a sample refund receipt.">
+  <meta property="og:image:alt" content="Loose ends, in order. An ivory and violet paper sculpture beside the Relay Desk headline.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#321d3d">
+  <meta name="theme-color" content="#17131b">
   <meta name="description" content="Keep the next step and the proof for the errands you’re still waiting on. Try the Relay Desk practice demo.">
-  <title>Relay Desk — Still waiting on that refund?</title>
+  <title>Relay Desk — Loose ends, in order.</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="./fonts/barlow-semi-condensed-bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/instrument-serif-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./fonts/atkinson-hyperlegible-next-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./site.css">
   <script type="module" src="./lab.mjs"></script>
@@ -29,19 +30,27 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <div class="header-primary">
-        <a class="brand" href="./" aria-label="Relay Desk home">
-          <img src="./assets/wordmark-reversed.svg" alt="" width="174" height="40">
-        </a>
-        <a class="mobile-tour-link" href="./walkthrough/">Walkthrough <span class="arrow" aria-hidden="true"></span></a>
-      </div>
-      <nav aria-label="Main navigation">
+      <a class="brand" href="./" aria-label="Relay Desk home">
+        <svg class="full-wordmark" aria-hidden="true" viewBox="-8 -10 363 84" width="163" height="38">
+          <use href="./assets/wordmark-reversed.svg#receipt-face"></use>
+          <use href="./assets/wordmark-reversed.svg#receipt-fold"></use>
+          <use href="./assets/wordmark-reversed.svg#lettering"></use>
+        </svg>
+        <svg class="compact-mark" aria-hidden="true" viewBox="0 0 66 66" width="36" height="36">
+          <use href="./assets/wordmark-reversed.svg#receipt-face"></use>
+          <use href="./assets/wordmark-reversed.svg#receipt-fold"></use>
+        </svg>
+      </a>
+      <nav id="site-menu" aria-label="Main navigation">
         <a data-section-link href="#how">How it works</a>
         <a data-section-link href="#evidence">Evidence</a>
-        <a class="desktop-tour-link" href="./walkthrough/">Walkthrough</a>
+        <a href="./walkthrough/">Walkthrough</a>
         <a data-section-link href="#setup">Setup</a>
-        <a class="nav-demo" href="#try">Try the demo <span class="arrow" aria-hidden="true"></span></a>
       </nav>
+      <div class="header-actions">
+        <a class="desk-link" href="./practice/">Open desk <span class="arrow arrow-external" aria-hidden="true"></span></a>
+        <button type="button" class="menu-toggle" aria-label="Open navigation" aria-controls="site-menu" aria-expanded="false" hidden><span aria-hidden="true"></span></button>
+      </div>
     </div>
     <div class="reading-progress" aria-hidden="true"></div>
   </header>
@@ -50,80 +59,86 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="shell hero-grid">
         <div class="hero-copy">
-          <h1 id="hero-title"><span class="hero-line"><span>Still waiting</span></span> <span class="hero-line hero-highlight"><span>on that</span></span> <span class="hero-line"><span>refund?</span></span></h1>
-          <p>Keep the shop’s promise, the day you’ll check again and the receipt that settles your return. Try two credits for the same amount and see which one counts.</p>
+          <h1 id="hero-title"><span class="hero-line"><span>Loose ends,</span></span> <span class="hero-line hero-highlight"><span>in order.</span></span></h1>
+          <p>A personal desk for refunds, bills and everyday follow-ups. Keep the next check and the proof that settles it in one place.</p>
           <div class="hero-actions">
-            <a class="button button-melon" href="#try">Try the sample refund <span class="arrow" aria-hidden="true"></span></a>
-            <a class="text-link" href="./walkthrough/">Take the walkthrough <span class="arrow" aria-hidden="true"></span></a>
+            <a class="study-action" id="study-case-link" href="#try" data-open-case="refund"><span data-case-label>Try the refund case</span><span class="arrow" aria-hidden="true"></span></a>
+            <a class="tour-link" href="./walkthrough/" aria-label="Take the walkthrough"><span class="tour-symbol" aria-hidden="true"></span><span class="tour-long-label">Take the walkthrough</span><span class="tour-short-label">Walkthrough</span></a>
           </div>
         </div>
-
-        <div class="hero-demo">
-          <div class="demo-stage">
-            <picture class="desk-photo">
-              <source media="(max-width: 600px)" srcset="./assets/hero-archive-small.webp" width="570" height="596">
-              <img src="./assets/hero-archive.webp" alt="" width="1260" height="840" fetchpriority="high">
-            </picture>
-            <div class="stage-light" aria-hidden="true"></div>
-            <div class="stage-register" aria-hidden="true"></div>
-            <section id="try" class="lab" data-lab tabindex="-1" aria-label="Try Relay Desk">
-              <div class="lab-tabs" role="tablist" aria-label="Practice errands">
-                <button id="lab-refund" type="button" role="tab" data-lab-tab="refund" data-guide-chapter="refunds" aria-selected="true" aria-controls="lab-result">Refund</button>
-                <button id="lab-bill" type="button" role="tab" data-lab-tab="bill" data-guide-chapter="bills" aria-selected="false" aria-controls="lab-result" tabindex="-1">Bill</button>
-                <button id="lab-scholarship" type="button" role="tab" data-lab-tab="scholarship" data-guide-chapter="scholarships" aria-selected="false" aria-controls="lab-result" tabindex="-1">Scholarship</button>
-              </div>
-              <div id="lab-result" class="lab-paper" role="tabpanel" aria-labelledby="lab-refund" data-lab-panel>
-                <p class="lab-status" data-tone="waiting">Sample records · Waiting for credit</p>
-                <h2 class="lab-state">Check for the shop credit</h2>
-                <p class="lab-story">The shop promised a refund. Relay is waiting for a credit that matches your return.</p>
-                <noscript><p>Enable JavaScript to try the practice cases.</p></noscript>
-              </div>
-              <p class="sr-only" role="status" data-lab-announcement></p>
-            </section>
+        <figure class="study-figure">
+          <picture class="hero-art">
+            <source media="(max-width: 700px)" srcset="./assets/case-refund-small.webp">
+            <img src="./assets/case-refund.webp" alt="Layers of ivory and violet paper curl into a continuous ribbon." width="1450" height="966" fetchpriority="high">
+          </picture>
+          <figcaption><span class="study-counter" data-study-count>Fig. 01</span><span class="caption-rule" aria-hidden="true"></span><span data-study-title>The paper trail</span></figcaption>
+        </figure>
+      </div>
+      <div class="study-index" hidden>
+        <div class="shell study-index-inner">
+          <span class="index-label" id="case-index-title">Explore the cases</span>
+          <div class="study-choices" role="group" aria-labelledby="case-index-title">
+            <button type="button" data-study="refund" aria-pressed="true"><span class="case-number" aria-hidden="true">01</span>Refunds</button>
+            <button type="button" data-study="bill" aria-pressed="false"><span class="case-number" aria-hidden="true">02</span>Bills</button>
+            <button type="button" data-study="scholarship" aria-pressed="false"><span class="case-number" aria-hidden="true">03</span>Scholarships</button>
           </div>
-          <div class="demo-caption">
-            <div class="demo-links">
-              <a href="./sample/">Try your own fictional note</a>
-              <a id="lab-walkthrough" href="./walkthrough/#refunds">Guide to this case</a>
-              <a href="./practice/">Try all sample cases <span class="arrow" aria-hidden="true"></span></a>
-            </div>
-          </div>
+          <a class="down-link" href="#how" aria-label="Scroll to how it works"><span class="arrow" aria-hidden="true"></span></a>
         </div>
       </div>
     </section>
 
     <section class="section flow" id="how" aria-labelledby="flow-title">
       <div class="shell">
-        <div class="section-lede" data-enter>
-          <h2 id="flow-title">Start with the thing you’re waiting on.</h2>
-          <p>A shop’s promise, a bill you need to check, or an application that’s gone quiet. One sentence is enough to save an errand and choose when to look again.</p>
+        <div class="method-intro" data-enter>
+          <h2 id="flow-title">Start with <em>one note.</em></h2>
+          <p>A return you dropped off. A bill that looks high. An application that’s gone quiet. Write down what happened and choose when to check again.</p>
         </div>
-        <ol class="flow-list" role="list" data-reveal>
-          <li>
-            <span class="flow-number" aria-hidden="true">01</span>
-            <h3>Save the errand</h3>
-            <p>Keep the request in your own words. Review what Relay understood and pick your next check.</p>
-          </li>
-          <li>
-            <span class="flow-number" aria-hidden="true">02</span>
-            <h3>Choose what Relay can do</h3>
-            <p>Give permission for a specific check or action when you need one. Keep control of spending decisions.</p>
-          </li>
-          <li>
-            <span class="flow-number" aria-hidden="true">03</span>
-            <h3>See what happened</h3>
-            <p>Open the source behind the outcome. If the proof is still missing, the errand stays open with a next step.</p>
-          </li>
-        </ol>
+        <div class="method-grid">
+          <ol class="method-list" role="list">
+            <li><h3>Save the errand</h3><p>Keep the request in your own words and pick a day to look again.</p></li>
+            <li><h3>Choose what Relay can do</h3><p>Allow a specific check or action. You decide what can be spent and where.</p></li>
+            <li><h3>See what happened</h3><p>Follow the source behind the outcome. An errand stays open until its proof arrives.</p></li>
+          </ol>
+          <div class="hero-demo">
+            <div class="demo-stage">
+              <picture class="desk-photo">
+                <source media="(max-width: 600px)" srcset="./assets/hero-archive-small.webp" width="570" height="596">
+                <img src="./assets/hero-archive.webp" alt="" width="1260" height="840" loading="lazy" decoding="async">
+              </picture>
+              <div class="stage-light" aria-hidden="true"></div>
+              <section id="try" class="lab" data-lab tabindex="-1" aria-label="Try Relay Desk">
+                <div class="lab-tabs" role="tablist" aria-label="Practice errands">
+                  <button id="lab-refund" type="button" role="tab" data-lab-tab="refund" data-guide-chapter="refunds" aria-selected="true" aria-controls="lab-result">Refund</button>
+                  <button id="lab-bill" type="button" role="tab" data-lab-tab="bill" data-guide-chapter="bills" aria-selected="false" aria-controls="lab-result" tabindex="-1">Bill</button>
+                  <button id="lab-scholarship" type="button" role="tab" data-lab-tab="scholarship" data-guide-chapter="scholarships" aria-selected="false" aria-controls="lab-result" tabindex="-1">Scholarship</button>
+                </div>
+                <div id="lab-result" class="lab-paper" role="tabpanel" aria-labelledby="lab-refund" data-lab-panel>
+                  <p class="lab-status" data-tone="waiting">Sample records · Waiting for credit</p>
+                  <h2 class="lab-state">Check for the shop credit</h2>
+                  <p class="lab-story">The shop promised a refund. Relay is waiting for a credit that matches your return.</p>
+                  <noscript><p>Enable JavaScript to try the practice cases.</p></noscript>
+                </div>
+                <p class="sr-only" role="status" data-lab-announcement></p>
+              </section>
+            </div>
+            <div class="demo-caption">
+              <div class="demo-links">
+                <a href="./sample/">Try your own fictional note</a>
+                <a id="lab-walkthrough" href="./walkthrough/#refunds">Guide to this case</a>
+                <a href="./practice/">Try all sample cases <span class="arrow" aria-hidden="true"></span></a>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="section desk-spotlight" aria-labelledby="spotlight-title">
       <div class="shell desk-spotlight-grid">
         <div class="desk-spotlight-copy" data-enter>
-          <h2 id="spotlight-title">Your errands, right where you left them.</h2>
-          <p>The private desk puts due checks first. Read the note you saved, record what happened, and pick the next day to look again.</p>
-          <a class="button button-paper" href="./walkthrough/">Explore the full walkthrough <span class="arrow" aria-hidden="true"></span></a>
+          <h2 id="spotlight-title">Pick up where you <em>left off.</em></h2>
+          <p>Open your private desk and the errands due for a check come first. Your original note is right there. Add what happened and choose when to look again.</p>
+          <a class="catalogue-link" href="./walkthrough/">Explore the full walkthrough <span class="arrow" aria-hidden="true"></span></a>
         </div>
         <div class="desk-spotlight-stage" data-reveal>
           <figure class="desk-spotlight-frame">
@@ -132,8 +147,8 @@
                 alt="Relay Desk puts a due lamp refund and its original note next to the form for a new errand.">
             </div>
             <figcaption>
-              <span>Private desk with sample errands</span>
-              <a href="./walkthrough/#return-to-the-desk">See how this works <span class="arrow" aria-hidden="true"></span></a>
+              <span>The private desk · Sample errands</span>
+              <a href="./walkthrough/#return-to-the-desk">View this step <span class="arrow" aria-hidden="true"></span></a>
             </figcaption>
           </figure>
         </div>
@@ -143,9 +158,9 @@
     <section class="evidence section" id="evidence" aria-labelledby="evidence-title">
       <div class="shell evidence-grid">
         <div class="evidence-copy" data-enter>
-          <h2 id="evidence-title">A changed bill gets a fresh decision.</h2>
-          <p>This practice invoice went from ₹850 to ₹1,180. Relay shows the old amount, the new one and the limit before you decide. A one-time approval follows that exact invoice through to settlement.</p>
-          <a class="button button-paper" href="#try" data-open-case="bill">Try the bill decision <span class="arrow" aria-hidden="true"></span></a>
+          <h2 id="evidence-title">The bill changed. <em>You decide.</em></h2>
+          <p>The practice bill rose from ₹850 to ₹1,180, above the ₹900 limit. You can approve this invoice once or leave it on hold. Settlement needs its own receipt.</p>
+          <a class="catalogue-link" href="#try" data-open-case="bill">Try the bill decision <span class="arrow" aria-hidden="true"></span></a>
         </div>
         <div class="decision-stage" data-enter>
           <aside class="decision" aria-label="Sample bill under review" data-reveal>
@@ -169,24 +184,21 @@
     <section class="section proof" id="proof" aria-labelledby="proof-title">
       <div class="shell proof-grid">
         <div class="proof-copy" data-enter>
-          <h2 id="proof-title">Follow the evidence.</h2>
-          <p>See the exact source, the decision Relay made and the record that can close the errand.</p>
+          <h2 id="proof-title">Follow the <em>evidence.</em></h2>
+          <p>Read the original notices, inspect a rehearsal, or run the checks yourself.</p>
         </div>
         <div class="proof-list">
           <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/olostep.md#live-observations" data-enter>
-            <span class="proof-glyph proof-glyph--notices" aria-hidden="true"></span>
-            <div><span class="proof-kind">Public notices</span><h3>One date. Two different offices.</h3><p>Olostep read two Ministry notices where 30 November applied to different offices. See the sources and what changed.</p></div>
-            <span class="arrow" aria-hidden="true"></span>
+            <div><span class="proof-kind">Public notices</span><h3>One date, two different offices</h3><p>Two Ministry notices give 30 November different meanings. Read which office was responsible each time.</p></div>
+            <span class="arrow arrow-external" aria-hidden="true"></span>
           </a>
           <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/evaluation.md#scripted-morning-baseline" data-enter>
-            <span class="proof-glyph proof-glyph--rehearsal" aria-hidden="true"></span>
-            <div><span class="proof-kind">Scripted rehearsal</span><h3>Seven lookups down to one check.</h3><p>The matched synthetic morning rehearsal reached the same outcomes. Read how it was counted.</p></div>
-            <span class="arrow" aria-hidden="true"></span>
+            <div><span class="proof-kind">Scripted rehearsal</span><h3>Seven lookups, one check</h3><p>In a synthetic morning, seven manual lookups and one desk check reached the same outcomes. See what counted.</p></div>
+            <span class="arrow arrow-external" aria-hidden="true"></span>
           </a>
           <a href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/verification.md" data-enter>
-            <span class="proof-glyph proof-glyph--checks" aria-hidden="true"></span>
-            <div><span class="proof-kind">Verification guide</span><h3>Reproduce the checks.</h3><p>Run the notice benchmark, the scripted morning and the desktop and phone-width browser tests.</p></div>
-            <span class="arrow" aria-hidden="true"></span>
+            <div><span class="proof-kind">Verification guide</span><h3>Reproduce the checks</h3><p>Run the notice benchmark, the morning rehearsal and the desktop and mobile browser tests.</p></div>
+            <span class="arrow arrow-external" aria-hidden="true"></span>
           </a>
         </div>
       </div>
@@ -195,9 +207,9 @@
     <section class="section setup" id="setup" aria-labelledby="setup-title">
       <div class="shell setup-grid">
         <div class="setup-copy" data-enter>
-          <h2 id="setup-title">Set up your own desk.</h2>
-          <p>Use Node.js 24 or later. The private desk runs on your computer and stores your notes, dates and drafts in a local SQLite file.</p>
-          <a class="text-link" href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/build.md#run-the-local-build">Read the full setup guide <span class="arrow" aria-hidden="true"></span></a>
+          <h2 id="setup-title">A desk on <em>your computer.</em></h2>
+          <p>With Node.js 24 or later, you can run the private desk locally. Your notes, dates and drafts stay in a SQLite file on your computer.</p>
+          <a class="catalogue-link" href="https://github.com/Junaid2-7777/relay-desk/blob/main/docs/build.md#run-the-local-build">Read the full setup guide <span class="arrow arrow-external" aria-hidden="true"></span></a>
         </div>
         <div class="terminal" data-enter>
           <div class="terminal-header">
@@ -214,17 +226,23 @@ npm start</code></pre>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer catalogue-footer">
     <div class="footer-callout">
       <div class="shell footer-callout-inner" data-reveal>
-        <h2>See a follow‑up through.</h2>
-        <a class="button button-melon" href="./practice/">Open the practice desk <span class="arrow" aria-hidden="true"></span></a>
+        <h2>See a follow-up <em>through.</em></h2>
+        <a class="catalogue-action" href="./practice/">Open the practice desk <span class="arrow" aria-hidden="true"></span></a>
       </div>
     </div>
     <div class="shell">
       <div class="footer-main">
         <div class="footer-brand">
-          <a class="brand" href="./" aria-label="Relay Desk home"><img src="./assets/wordmark-reversed.svg" alt="" width="188" height="44" loading="lazy"></a>
+          <a class="brand" href="./" aria-label="Relay Desk home">
+            <svg aria-hidden="true" viewBox="-8 -10 363 84" width="180" height="42">
+              <use href="./assets/wordmark-reversed.svg#receipt-face"></use>
+              <use href="./assets/wordmark-reversed.svg#receipt-fold"></use>
+              <use href="./assets/wordmark-reversed.svg#lettering"></use>
+            </svg>
+          </a>
           <p>A personal assistant for everyday errands.</p>
         </div>
         <nav aria-label="Footer navigation">

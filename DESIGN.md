@@ -50,3 +50,9 @@ Set headlines and prominent case outcomes in **Barlow Semi Condensed Bold**. The
 - **Unable to check** names the affected source and the last successful read. Keep other delegated outcomes available.
 
 The system should be quiet when the owner has nothing to decide. Reserve motion for a change of state, keep keyboard focus stable, and use text and shape to carry the change under reduced motion.
+
+## The public landing page
+
+The opening spread photographs the folded receipt as a sculpture. Each of the three paper studies introduces a practice case. The visitor chooses when to turn the page, and the main action opens the selected case. The original wordmark sits on dark carbon with its melon fold intact. [Landing page](website/index.html) · [Case artwork](website/README.md)
+
+Instrument Serif sets the large editorial headings. Its italic introduces a second voice in lilac. Atkinson Hyperlegible Next carries explanatory text, navigation and controls. Barlow Semi Condensed identifies the outcomes on the working receipt. The page serves all three typefaces locally. [Instrument Serif license](website/fonts/instrument-serif-OFL.txt)
