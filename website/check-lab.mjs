@@ -200,6 +200,7 @@ try {
   assert.equal(page.url(), new URL('./', url).href);
   assert.equal(await page.locator('html[data-motion]').count(), 0);
   const footer = page.getByRole('navigation', { name: 'Footer navigation', exact: true });
+  await visible(footer);
   for (const hash of ['#how', '#try', '#evidence', '#setup']) {
     assert.equal(await footer.locator(`a[href="${hash}"]`).count(), 1);
   }
