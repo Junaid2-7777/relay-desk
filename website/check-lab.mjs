@@ -267,7 +267,7 @@ try {
   }
   await showcasePage.locator('.site-header[data-scrolled]').waitFor({ state: 'attached' });
   const progress = header.locator('.reading-progress');
-  const progressRatio = await progress.evaluate(node => Number(node.style.getPropertyValue('--reading-progress')));
+  const progressRatio = await progress.evaluate(node => new DOMMatrix(getComputedStyle(node).transform).a);
   assert.ok(progressRatio > 0 && progressRatio < 1, `Expected page reading progress, got ${progressRatio}.`);
   await showcasePage.locator('#evidence [data-reveal][data-revealed], #evidence[data-reveal][data-revealed]')
     .first().waitFor({ state: 'attached' });

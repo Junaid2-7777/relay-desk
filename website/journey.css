@@ -61,8 +61,9 @@
 .desk-spotlight-frame { max-inline-size: none; padding: 0; border: 0; border-radius: 0; background: none; }
 
 .desk-spotlight-preview {
+  --mat: clamp(1rem, 3.5vw, 3.2rem);
   overflow: hidden;
-  padding: clamp(1rem, 3.5vw, 3.2rem);
+  padding: var(--mat);
   background: #d6cbd6;
 }
 
@@ -148,9 +149,12 @@
 }
 
 .catalogue-footer .footer-callout {
+  --jacket: url("./assets/carbon-cover.webp");
+  --jacket-position: 62% 54%;
+  --jacket-shade: linear-gradient(90deg, #17131bf5, #17131bce 46%, #17131b26);
   border: none;
   color: var(--catalogue-paper);
-  background: linear-gradient(90deg, #17131bf5, #17131bce 46%, #17131b26), url("./assets/carbon-cover.webp") 62% 54% / cover;
+  background: var(--jacket-shade), var(--jacket) var(--jacket-position) / cover;
 }
 
 .catalogue-footer .footer-callout-inner {
@@ -206,15 +210,89 @@
 @media (max-width: 780px) {
   .desk-spotlight-grid, .setup-grid { grid-template-columns: minmax(0, 1fr); }
   .desk-spotlight-copy h2, .setup-copy h2 { max-inline-size: 15ch; }
-  .catalogue-footer .footer-callout { background-position: center, 66% 60%; }
+  .catalogue-footer .footer-callout { --jacket-position: 66% 60%; }
 }
 
 @media (max-width: 550px) {
-  .desk-spotlight-preview { padding: .8rem; }
+  .desk-spotlight-preview { --mat: .8rem; }
   .catalogue-footer .footer-callout {
-    background: linear-gradient(90deg, #17131bee, #17131bb3 62%, #17131b50), url("./assets/carbon-cover-small.webp") center / cover;
+    --jacket: url("./assets/carbon-cover-small.webp");
+    --jacket-position: center;
+    --jacket-shade: linear-gradient(90deg, #17131bee, #17131bb3 62%, #17131b50);
   }
   .catalogue-footer .footer-callout h2 { font-size: clamp(2.95rem, 13vw, 4rem); }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (animation-timeline: view()) and (animation-range: entry 0% exit 100%) {
+    .desk-spotlight-stage { view-timeline-name: --desk-view; }
+    .desk-spotlight-preview {
+      position: relative;
+      isolation: isolate;
+      animation: uncover-mount 1s var(--ease) both;
+      animation-timeline: --desk-view;
+      animation-range: entry 0% entry 95%;
+    }
+
+    .desk-spotlight-preview::before {
+      position: absolute;
+      z-index: -1;
+      inset: var(--mat);
+      background: #afa0b2;
+      pointer-events: none;
+      content: "";
+      animation: turn-carbon-copy 1s linear both;
+      animation-timeline: --desk-view;
+      animation-range: entry 0% exit 100%;
+    }
+
+    .desk-spotlight-preview img {
+      animation: lift-mounted-desk 1s linear both;
+      animation-timeline: --desk-view;
+      animation-range: entry 0% exit 100%;
+    }
+
+    @keyframes uncover-mount {
+      from { clip-path: polygon(3% 3%, 88% 3%, 97% 12%, 97% 98%, 3% 98%); }
+      to { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%); }
+    }
+
+    @keyframes lift-mounted-desk {
+      0% { transform: translate(0, calc(.48 * var(--mat))) rotate(1.4deg) scale(.98); }
+      50% { transform: none; }
+      100% { transform: translate(0, calc(-.32 * var(--mat))) rotate(-.55deg); }
+    }
+
+    @keyframes turn-carbon-copy {
+      from { transform: translate(-.15rem, .6rem) rotate(-3.25deg); }
+      to { transform: translate(.12rem, .16rem) rotate(1.2deg); }
+    }
+
+    .catalogue-footer .footer-callout {
+      position: relative;
+      isolation: isolate;
+      overflow: clip;
+      background: var(--catalogue-ink);
+      view-timeline-name: --jacket-view;
+    }
+
+    .catalogue-footer .footer-callout::before {
+      position: absolute;
+      z-index: -1;
+      inset: -10% -2%;
+      background: var(--jacket-shade), var(--jacket) var(--jacket-position) / cover;
+      pointer-events: none;
+      content: "";
+      animation: draw-closing-cover 1s linear both;
+      animation-timeline: --jacket-view;
+      animation-range: entry 0% exit 100%;
+    }
+
+    @keyframes draw-closing-cover {
+      from { transform: translateY(-7%) scale(1.07); }
+      to { transform: translateY(7%) scale(1); }
+    }
+  }
 }
 
 @media (forced-colors: active) {

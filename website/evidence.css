@@ -160,6 +160,38 @@
   .decision-sheet dd { text-align: start; }
 }
 
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (animation-timeline: view()) and (animation-range: entry 0% exit 100%) {
+    .decision-stage { view-timeline-name: --invoice-view; }
+
+    .decision-front {
+      transform-origin: 15% 16%;
+      animation: present-invoice 1s linear both;
+      animation-timeline: --invoice-view;
+      animation-range: entry 0% exit 100%;
+    }
+
+    .decision::before {
+      transform-origin: 17% 12%;
+      animation: separate-invoice-copy 1s linear both;
+      animation-timeline: --invoice-view;
+      animation-range: entry 0% exit 75%;
+    }
+
+    @keyframes present-invoice {
+      0% { transform: translate(-1.5%, 6%) rotate(-3deg); }
+      45%, 65% { transform: none; }
+      100% { transform: translate(1%, -2%) rotate(.75deg); }
+    }
+
+    @keyframes separate-invoice-copy {
+      0% { transform: translate(-1%, 4%) rotate(-2deg); }
+      55% { transform: translate(1%, 1%) rotate(4deg); }
+      100% { transform: translate(1.5%, 0) rotate(5.5deg); }
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .decision, .decision-front, .decision::before { transform: none; }
 }

@@ -37,6 +37,7 @@ for (const link of document.querySelectorAll('[data-open-case]')) {
 const header = document.querySelector('.site-header');
 const progress = header.querySelector('.reading-progress');
 const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+const hasScrollTimeline = CSS.supports('animation-timeline: scroll(root block)');
 const menuToggle = header.querySelector('.menu-toggle');
 const menu = header.querySelector('#site-menu');
 const compactHeader = window.matchMedia('(max-width: 700px)');
@@ -141,8 +142,10 @@ function updateNavigation() {
   navigationFrame = 0;
   const y = window.scrollY;
   const scrolled = y > 12;
-  const amount = scrollDistance > 0 ? Math.min(1, Math.max(0, y / scrollDistance)) : 0;
-  progress.style.setProperty('--reading-progress', amount.toFixed(4));
+  if (!hasScrollTimeline || !motion.matches) {
+    const amount = scrollDistance > 0 ? Math.min(1, Math.max(0, y / scrollDistance)) : 0;
+    progress.style.setProperty('--reading-progress', amount.toFixed(4));
+  }
   let nextLink;
   for (const { link, start } of sectionLinks) {
     if (y >= start) nextLink = link;
@@ -166,6 +169,7 @@ window.addEventListener('scroll', queueNavigationUpdate, { passive: true });
 window.addEventListener('resize', syncHeaderOffset);
 window.addEventListener('pageshow', syncHeaderOffset);
 window.addEventListener('hashchange', queueNavigationUpdate);
+motion.addEventListener('change', queueNavigationUpdate);
 if ('ResizeObserver' in window) {
   const layout = new ResizeObserver(syncHeaderOffset);
   layout.observe(header);

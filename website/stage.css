@@ -286,6 +286,16 @@
 .terminal-foot, .lab-facts dt { overflow-wrap: anywhere; }
 
 @media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root block)) {
+    .reading-progress {
+      animation: read-page 1s linear both;
+      animation-timeline: scroll(root block);
+    }
+    @keyframes read-page {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+  }
   .hero-art picture { transition: opacity .48s cubic-bezier(.29,.02,.22,1); }
   [data-hero-arrival] .hero-line > span { animation: headline-arrive 1.12s .22s var(--ease) both; }
   [data-hero-arrival] .hero-highlight > span { animation-delay: .34s; }
